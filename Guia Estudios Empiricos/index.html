@@ -135,7 +135,7 @@ add('Fichas',`<h2>Ejemplos al estilo de Clarke, <i>Applied Microeconometrics</i>
 <tr><td>Potencia y pruebas múltiples (7)</td><td>—</td><td>Potencia por simulación; Bonferroni y Holm</td><td>n = 800 da potencia 0,93 para 0,25 d.e.</td></tr>
 <tr><td>Cuantiles (8)</td><td>Asignado al azar / resto</td><td>El efecto medio esconde que el efecto crece con el nivel</td><td>QTE 0,24 / 0,50 / 0,95</td></tr>
 <tr><td>Double ML (9)</td><td>Tratamiento continuo con 10 controles no lineales</td><td>Cross-fitting con boosting y regresión de residuos</td><td>MCO 1,36; DML 1,00 (verdad 1,0)</td></tr></table></div>
-<div class="box">Teoría: ${IC('cap:exp','experimentos')} · ${IC('cap:obs','observables')} · ${IC('cap:iv','IV y LATE')} · ${IC('cap:rd','RDD')} · ${IC('cap:test','pruebas')} · ${IC('cap:mas','más allá del promedio')} · ${IC('cap:ml','machine learning')}. Por ahora este script existe solo en Python.</div>`);
+<div class="box">Teoría: ${IC('cap:exp','experimentos')} · ${IC('cap:obs','observables')} · ${IC('cap:iv','IV y LATE')} · ${IC('cap:rd','RDD')} · ${IC('cap:test','pruebas')} · ${IC('cap:mas','más allá del promedio')} · ${IC('cap:ml','machine learning')}. Versiones: <code>code/08_…py</code>, <code>code_R/08_…R</code> (base R + quantreg; DML con polinomios) y <code>code_stata/08_…do</code> (teffects, ivregress, rdrobust fuzzy, poregress/xporegress).</div>`);
 
 add('Fichas',`<h2>Mapa de la teoría: dónde está cada tema</h2>
 <p>La guía es el complemento de código. La teoría, las derivaciones, los casos y las presentaciones de clase están en dos libros HTML. Los enlaces abren el capítulo desde esta carpeta (<code>../</code>); no funcionan en el celular ni en GitHub salvo que publiques también los libros y cambies las bases en <code>LIBROS</code>.</p>
