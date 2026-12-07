@@ -42,4 +42,4 @@ Cunningham, *Causal Inference: The Mixtape*. Las referencias vienen de búsqueda
 
 ## Aviso
 Material didáctico. Los resultados numéricos salen de simulaciones y no reproducen los de los artículos citados.
-No se incluye licencia: elige una (por ejemplo MIT para el código y CC BY para los textos) antes de hacerlo público.
+Licencias (definidas en la raíz del repositorio publicado): código bajo MIT y contenido bajo CC BY 4.0.
