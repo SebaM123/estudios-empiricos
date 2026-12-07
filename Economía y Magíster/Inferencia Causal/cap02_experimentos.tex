@@ -1,0 +1,153 @@
+\chapter{Experimentos y asignación aleatoria}\label{cap:exp}
+
+\section{Contexto y valor de aleatorizar}
+La asignación experimental tiene una larga historia (Fisher, \emph{The Design of Experiments}) y hoy es un pilar de la economía: grandes experimentos sociales en EE.UU.\ desde los años 60 (impuesto al ingreso, salud: RAND) y la evaluación experimental de PROGRESA en México (Schultz, 2004). Su fuerza es la simplicidad y la credibilidad: si tratados y controles se sortean de un grupo mayor, no hay diferencias sistemáticas salvo el tratamiento, y quienes tienen altos resultados potenciales no son más propensos a ser tratados. Eso sí, aleatorizar exige poder implementar el tratamiento, controlar la asignación y medir resultados en ambos grupos; en cierto sentido, «pagar» el costo de aleatorizar «compra» identificación.
+
+\section{Identificación con asignación aleatoria}
+\begin{supuesto}[Unconfoundedness incondicional / ignorabilidad]
+$\big(Y_i(0),Y_i(1)\big)\indep D_i$.
+\end{supuesto}
+Si el tratamiento es independiente de los resultados potenciales, entonces $\E[Y(0)\mid D=1]=\E[Y(0)\mid D=0]$ y el sesgo de selección desaparece:
+\[
+\E[Y\mid D=1]-\E[Y\mid D=0] = \ATE = \ATT .
+\]
+La aleatorización \emph{no} hace iguales a las unidades; hace que los grupos sean iguales \emph{en promedio}, también en lo que no observamos.
+
+\subsection{Derivación con regresión}
+Bajo un efecto homogéneo $Y_i(1)-Y_i(0)=\beta$, el resultado observado es $Y_i=Y_i(0)+(Y_i(1)-Y_i(0))D_i$, que se reescribe como
+\[
+Y_i=\alpha+\beta D_i+\eta_i,\qquad \alpha=\E[Y_i(0)],\quad \beta=\E[Y_i(1)]-\E[Y_i(0)],\quad \eta_i=Y_i(0)-\E[Y_i(0)].
+\]
+Entonces
+\[
+\E[Y_i\mid D_i=1]-\E[Y_i\mid D_i=0]=\beta+\big(\E[\eta_i\mid D_i=1]-\E[\eta_i\mid D_i=0]\big),
+\]
+y el segundo término es el sesgo de selección: en un experimento es cero por independencia.
+
+\begin{idea}[Caso: Tennessee STAR (Krueger, 1999)]
+\textbf{Pregunta:} ¿cómo afecta el tamaño de clase al desempeño escolar? \textbf{Diseño:} experimento de campo en Tennessee en los años 80, con tres brazos: clase pequeña (13--17 niños), clase regular con asistente a tiempo completo y clase regular (control). La aleatorización fue \emph{a nivel de sala dentro de cada escuela}, es decir, estratificada por escuela. Nuevos estudiantes se asignaban al azar en los años siguientes; quienes repetían, saltaban grado o cambiaban de escuela salían de la muestra (posible atrición). No hay puntajes baseline, pero sí se puede juzgar si la aleatorización «se ve» razonable comparando covariables pretratamiento (alimentación gratuita, raza, edad) y tamaños de grupo entre brazos. En la estimación, las escuelas entran como efectos fijos (asignación condicional al estrato) y la sala es el cluster.
+\end{idea}
+
+\subsection{Experimentos clásicos}
+NSW, NIT, RAND Health Insurance Experiment, Moving to Opportunity, STAR, Perry Preschool y Progresa/Oportunidades; los RCT son centrales en economía del desarrollo (Nobel 2019). Sirven de \emph{benchmark} frente al que los métodos observacionales intentan aproximar.
+
+Con asignación completamente aleatoria (individual), se requieren SUTVA y dos supuestos más: \textbf{unconfoundedness incondicional} $(Y_i(0),Y_i(1))\indep W_i$, que equivale a $\Pr(W_i\mid Y_i(0),Y_i(1))=\Pr(W_i)$ (conocer los resultados potenciales no informa sobre la asignación) y \textbf{solapamiento} $0<\Pr(W_i=1)<1$ (si todos o ninguno son tratados no hay variación). El solapamiento se ve en los datos; la unconfoundedness no, y casi nunca se justifica fuera de una asignación genuinamente aleatoria. La cadena de identificación es
+\[
+\tau_{ATE}=\E[Y(1)]-\E[Y(0)]\overset{\text{unconf.}}{=}\E[Y(1)\mid W=1]-\E[Y(0)\mid W=0]=\E[Y\mid W=1]-\E[Y\mid W=0].
+\]
+Que $\ATT=\ATE$ aquí no significa que en general coincidan ni que los efectos sean homogéneos: dentro de ese promedio puede haber heterogeneidad entre unidades.
+
+\section{Estimación}
+\subsection{Diferencia de medias}
+\[
+\hat\tau = \bar Y_1-\bar Y_0,\qquad
+\widehat{\Var}(\hat\tau)=\frac{s_1^2}{N_1}+\frac{s_0^2}{N_0}.
+\]
+Este es el estimador de Neyman; su varianza es en general \emph{conservadora} para el efecto promedio muestral (la covarianza entre $Y(1)$ e $Y(0)$ no es identificable).
+
+\paragraph{Por qué la regresión funciona.} Escribiendo $Y_i(0)=\mu(0)+\varepsilon_i(0)$ e $Y_i(1)=\mu(1)+\varepsilon_i(1)$ y sustituyendo en la ecuación de cambio,
+\[
+Y_i=\mu(0)+\underbrace{[\mu(1)-\mu(0)]}_{\tau_{ATE}}W_i+\underbrace{\varepsilon_i(0)+(\varepsilon_i(1)-\varepsilon_i(0))W_i}_{\varepsilon_i}.
+\]
+La regresión de $Y$ sobre $W$ da un ATE insesgado si $W$ no se correlaciona con el error compuesto, que es justo unconfoundedness. La constante es la media de los controles $\mu(0)$ y constante$+\hat\tau$ la de los tratados. Con una covariable centrada $(X_i-\bar X)$ y $Y_i(d)=\mu(d)+\beta_d(X_i-\bar X)+\varepsilon_i(d)$ resulta
+\[
+Y_i=\mu(0)+\beta_0(X_i-\bar X)+\tau_{ATE}W_i+(\beta_1-\beta_0)(X_i-\bar X)W_i+\varepsilon_i,
+\]
+es decir, basta una interacción tratamiento$\times$covariable para capturar heterogeneidad observada; el ATE sigue siendo $\mu(1)-\mu(0)$ (si $\beta_0=\beta_1$ no hay heterogeneidad en $X$). Ejemplo del libro: microfinanzas y negocios pequeños en Pakistán (Bari et al., 2024).
+
+\subsection{Regresión}
+\[
+Y_i=\alpha+\tau D_i+\varepsilon_i .
+\]
+$\hat\tau$ coincide con la diferencia de medias. Con errores robustos a heterocedasticidad (HC2/HC3), la inferencia coincide con la de Neyman.
+
+\subsection{Para qué sirve agregar controles en un experimento}
+Hay dos funciones distintas de agregar $X_i$ en $Y_i=\alpha+\beta D_i+X_i'\gamma+\eta_i$: (i) \emph{asignación aleatoria condicional}, cuando se aleatorizó dentro de estratos (p.\,ej., escuelas) y por lo tanto hay que incluir efectos fijos de estrato, y (ii) \emph{precisión}, que reduce la varianza residual aunque $X$ esté balanceado. Agregar covariables no hace causal algo que no lo es. En concreto:
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{No} se necesitan para identificar: con aleatorización ya hay insesgamiento.
+\item Sí \textbf{aumentan la precisión} si explican parte de la varianza del resultado.
+\item Controles \textbf{pre-tratamiento} y baseline son siempre válidos; \emph{nunca} se controla por variables posteriores al tratamiento (post-treatment bias).
+\item Con efectos heterogéneos, interactuar $D$ con covariables \emph{centradas} (Lin, 2013) mantiene el coeficiente de $D$ como ATE y no empeora la precisión.
+\item Con aleatorización \textbf{estratificada}, se incluyen efectos fijos de estrato.
+\end{itemize}
+
+\section{Enfoques de inferencia}
+\subsection{Incertidumbre basada en el diseño vs.\ en el muestreo}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Basada en el muestreo}: la muestra es aleatoria de una superpoblación; la incertidumbre viene de \emph{quién entra} en la muestra.
+\item \textbf{Basada en el diseño}: la muestra se toma como fija; la incertidumbre viene de \emph{quién fue asignado} a tratamiento. Es natural en experimentos con poblaciones finitas.
+\end{itemize}
+
+\paragraph{Muestreo vs.\ diseño, ilustrado.} En la incertidumbre por \emph{muestreo} se observa una muestra aleatoria de una población y otra muestra habría dado otra estimación. En la incertidumbre por \emph{diseño} se observa, por unidad, solo uno de los dos resultados potenciales según $W_i$, y otra asignación habría dado otro resultado observado. La literatura aplicada usa sobre todo el primer enfoque (Abadie et al., 2020); el segundo es el más natural dado el modelo de Rubin (Athey e Imbens, 2017).
+
+\subsection{Inferencia por aleatorización (Fisher)}
+Se postula la \textbf{hipótesis nula aguda} $H_0:\ Y_i(1)=Y_i(0)$ para todo $i$. Bajo ella, el resultado de cada unidad es el mismo en cualquier asignación, de modo que podemos \emph{re-asignar} $D$ muchas veces, recalcular el estadístico y obtener su distribución exacta bajo la nula. El p-valor es la fracción de asignaciones con un estadístico al menos tan extremo como el observado. Es exacta en muestras pequeñas y no requiere supuestos de distribución.
+
+\paragraph{Algoritmo.} Sea $\Omega$ el conjunto de asignaciones posibles $(D_1,\ldots,D_n)$. Para cada $\omega\in\Omega$ se calcula $\hat\beta(\omega)$ y el p-valor es la fracción con $|\hat\beta(\omega)|\ge|\hat\beta|$, por enumeración o por simulación. La inferencia queda atada al \emph{diseño}, no a aproximaciones asintóticas, y controla exactamente el error tipo I bajo la nula aguda. Con muestras grandes basta la aproximación normal, $t=\hat\beta/\mathrm{se}(\hat\beta)$, con $\mathrm{se}(\hat\beta)=\sqrt{s_1^2/n_1+s_0^2/n_0}$.
+
+La hipótesis nula aguda es \emph{más fuerte} que $\tau_{ATE}=0$ (impone efecto cero para \emph{cada} unidad; también pueden imponerse otros efectos fijos, Young, 2019). Bajo ella se conocen los resultados potenciales no observados, así que se genera la distribución del estadístico permutando $W$ y recalculando: $p=\Pr\big(\tau(W^{perm},Y^{obs})\ge\tau(W^{obs},Y^{obs})\big)$ (p-valor exacto de Fisher). Cada permutación mantiene $N_T$ y $N_C$ (se sortea sin reemplazo); hay $\binom{N}{N_T}$ asignaciones posibles ($\binom63=20$ con 6 unidades y 3 tratados) y con muestras grandes se simulan permutaciones al azar. Se pueden usar otros estadísticos que la diferencia de medias.
+
+\subsection{Inferencia basada en regresión}
+Errores estándar robustos (HC); \emph{clusters} si la asignación es por grupos (se agrupa en el nivel de asignación). Con pocos clusters, usar \emph{wild cluster bootstrap} (cap.~\ref{cap:did}, sec.~\ref{sec:inferencia}).
+
+\paragraph{Fórmulas de varianza.} Con homocedasticidad, $\widehat V(\hat\tau)=\hat\sigma^2/\sum_i(W_i-\bar W)^2$, con $\hat\sigma^2=\frac1{N-2}\sum\hat\varepsilon_i^2$; con $W$ binaria, $\hat\sigma^2(1/N_C+1/N_T)$. La homocedasticidad implica igual varianza de $Y$ en ambos grupos (la heterogeneidad de efectos la viola), así que se usa la fórmula de Huber--Eicker--White, que con $W$ binaria es $\hat\sigma_0^2/N_C+\hat\sigma_1^2/N_T$. IC95\%: $\hat\tau\pm t^{N-2}_{0.975}\sqrt{\hat V}$ (exacto con errores normales) o $\hat\tau\pm z_{0.975}\sqrt{\hat V_H}$ (robusto; en muestras pequeñas $\hat V_H$ está sesgada a la baja y el IC queda angosto). Imbens y Kolesár (2016): problema de Behrens--Fisher; usar Bell--McCaffrey (una $t$ con grados de libertad según el grupo más pequeño).
+
+\paragraph{Controles baseline y varianza.} Incluir $X_i$ preasignación da un estimador consistente (no insesgado salvo casos especiales) y reduce la varianza, pues el numerador $\sum(Y_i-\hat\tau W_i-X_i\hat\beta)^2$ es a lo más igual al del modelo sin controles (con corrección de grados de libertad $N-K-2$). Solo en muestras pequeñas el sesgo puede superar la ganancia de eficiencia (Samii y Aronow, 2012).
+
+\subsection{Bootstrap}
+Remuestrear (por cluster si corresponde) para aproximar la distribución del estimador. Es útil cuando no hay fórmula analítica, pero con pocos clusters el bootstrap de pares puede fallar; ahí se prefiere el \emph{wild bootstrap}.
+
+\begin{cuando}[¿Qué procedimiento de inferencia uso?]
+Muestra grande y asignación individual: errores robustos. Asignación por grupos: clusters en el nivel de asignación. Pocos clusters ($\lesssim 40$--$50$): wild cluster bootstrap. Muestra muy pequeña o diseño inusual: aleatorización (Fisher). Reportar más de uno es buena práctica.
+\end{cuando}
+
+\paragraph{Bootstrap de pares.} Se remuestrean parejas $(Y_i,W_i)$ con reemplazo ($B=1000$ o $5000$), se recalcula $\hat\tau^*_b$ y el IC por percentiles es $[\hat\tau^*_{(B\alpha/2)},\hat\tau^*_{(B(1-\alpha/2))}]$ (con $B=5000$: $[\hat\tau^*_{(125)},\hat\tau^*_{(4875)}]$); el error estándar es la desviación estándar de los $\hat\tau^*_b$. Es válido para parámetros «suaves» (regresiones), no para máximos o mínimos. Poco usado en RCT, pero será la primera opción en otros contextos (ejemplo del libro: Banerjee, Duflo y Sharma, 2021).
+
+\paragraph{¿Qué procedimiento usar?} Depende de la fuente de incertidumbre: \emph{muestreo} si hay un marco muestral claro (encuestas representativas); \emph{aleatorización} si se experimenta con todas las unidades (todas las escuelas de un distrito) o con estados (Manski y Pepper, 2018). Abadie et al.\ (2020) proponen un estimador que reconoce ambas incertidumbres. Casi todos los experimentos usan regresión; Freedman (2008) y Samii y Aronow (2012) notan que con homocedasticidad no coincide con los estimadores de aleatorización, pero los robustos a heterocedasticidad son casi idénticos.
+
+\section{Diseño experimental y otras consideraciones}
+\subsection{Aspectos prácticos}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Poder y tamaño muestral}: se calculan antes (cap.~\ref{cap:test}); un experimento sin poder es poco informativo aun si es limpio.
+\item \textbf{Nivel de aleatorización}: individuo, hogar, escuela, comunidad. A mayor agrupamiento, menos poder (efecto de diseño $1+(m-1)\rho$).
+\item \textbf{Tests de balance}: verificar que las covariables baseline estén balanceadas; un desbalance chico es esperable por azar, uno grande sugiere fallas en la implementación.
+\item \textbf{Cumplimiento (compliance) y atrición}: si no todos cumplen o se pierden unidades, el ATE no se identifica directamente. Se reporta el ITT y, con IV, el LATE (cap.~\ref{cap:iv}); la atrición se acota o se modela (cotas de Lee).
+\end{itemize}
+
+\paragraph{Cómo hacerlo bien.}
+\begin{enumerate}[leftmargin=*]
+\item Definir la unidad (persona, escuela, firma) y anticipar derrames (SUTVA).
+\item Diseñar y registrar la aleatorización (simple, estratificada, por clusters).
+\item Verificar balance en covariables pretratamiento.
+\item Medir resultados de manera consistente y monitorear la atrición.
+\item Pre-especificar el análisis y las correcciones por tests múltiples.
+\end{enumerate}
+\paragraph{Violaciones típicas de SUTVA.} \emph{Derrames negativos}: capacitación con un número fijo de empleos (más tratados compiten por los mismos). \emph{Derrames positivos}: vacunas (protección indirecta). \emph{Equilibrio general}: transferencias que afectan precios locales, demanda agregada o empleo. Mitigación: redefinir la unidad al nivel donde no hay derrames y aleatorizar por cluster, o modelar explícitamente las interacciones; \textbf{la aleatorización no basta si SUTVA falla}.
+
+\paragraph{Heterogeneidad.} Con efectos heterogéneos, en un RCT el grupo tratado es una muestra aleatoria de la población, así que $\ATT=\ATE$ en esperanza, y con buen tamaño muestral se pueden estimar efectos por subgrupo $\ATE(x)$, lo que ayuda a discutir validez externa.
+
+\paragraph{Recursos prácticos.} List (2011); Glennerster y Takavarasha (2013); Duflo, Glennerster y Kremer (2007); Bruhn y McKenzie (2009), quienes recomiendan estratificar por variables baseline, sobre todo con $\lesssim300$ observaciones. Formas de inducir aleatorización: \emph{sobresuscripción} (sorteo entre postulantes), \emph{orden de ingreso aleatorio} (todos son tratados eventualmente), aleatorización \emph{dentro de grupos} y \emph{diseños de aliento}. Hay experimentos en línea (Haaland, Roth y Wohlfart, 2023).
+
+\subsection{Límites de los experimentos}
+Validez externa, costo, muestras no representativas, efectos de equilibrio general, imposibilidad de aleatorizar ciertos tratamientos (educación, democracia).
+
+\subsection{Consideraciones éticas}
+Consentimiento informado, equipoise, no negar tratamientos ya demostrados como beneficiosos; los diseños escalonados o de \emph{lista de espera} son alternativas que permiten que todos sean eventualmente tratados.
+
+\paragraph{Críticas y validez.} Deaton (2009) y Deaton y Cartwright (2018): costo, preguntas importantes no manipulables, muestras no representativas, atrición, a veces atéoricos. Consenso: ningún método es el mejor para todo. \textbf{Validez interna} (se identifica el efecto en la población estudiada) vs.\ \textbf{externa} (a qué poblaciones, contextos y mediciones se generaliza; Campbell y Stanley, 1963); la segunda afecta a todo método (cap.~\ref{cap:mas}).
+
+\paragraph{Ética.} Los RCT requieren comité de ética (IRB), idealmente local; estándares: Declaración de Helsinki e Informe Belmont (respeto, beneficencia, justicia). \emph{Nota de fechas:} Clarke da 1967 y 1974; las fechas habituales son 1964 (Helsinki) y 1979 (Belmont, de una comisión creada en 1974), así que verifícalas antes de citarlas: consentimiento informado, no dañar, proteger a vulnerables; principio de \emph{equipoise} (Abramowicz y Szafarz, 2020).
+
+\subsection{Mecanismos de asignación alternativos}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Estratificada}: se aleatoriza dentro de estratos definidos por covariables fuertemente predictivas; mejora precisión.
+\item \textbf{Pareada (matched pairs)}: casos extremos de estratificación con dos unidades por estrato.
+\item \textbf{Por clusters}: se asigna a grupos completos.\item \textbf{Por clusters} (aldeas, aulas; típico con derrames): el ATE se estima igual, pero el error debe agruparse en el nivel de asignación (Liang y Zeger, 1986). Abadie et al.\ (2022): no agrupar si el tratamiento se asigna al azar \emph{individualmente}.
+\item \textbf{Estratificada} (Fisher, 1926): $\hat\tau=\sum_s\frac{N_s}{N}\hat\tau_s$ (si la proporción tratada es igual por estrato, coincide con la diferencia de medias global). Es más eficiente que aleatorizar sin estratos y controlar después, pues asegura solapamiento dentro de cada grupo (más de 800 de 5000 RCT del registro AEA; Bai, 2022). Se estima con efectos fijos de estrato.
+\item \textbf{Pareada}: estratos de dos unidades (Bai, 2022: cierto diseño de pares es óptimo; 56\% de una muestra de economistas del desarrollo la usó). Pares por orden del baseline (SE $\approx10\%$ menor en simulaciones) o por distancia de Mahalanobis $d_M(X_i,X_j)=\sqrt{(X_i-X_j)'\hat\Sigma^{-1}(X_i-X_j)}$. Con efectos fijos de par, agrupar al nivel del par y \emph{no} corregir grados de libertad (de Chaisemartin y Ramirez-Cuellar, 2024); agrupar al nivel de aleatorización cuando éste es por clusters.
+\item \textbf{Re-aleatorización}: se descartan asignaciones con mal balance (la inferencia debe reflejarlo).
+\item \textbf{Diseño de aliento (encouragement)}: se aleatoriza un incentivo a tomar el tratamiento, no el tratamiento (conecta con IV).
+\item \textbf{Despliegue escalonado aleatorio}: genera variación temporal aleatoria (conecta con DiD y event study).
+\item \textbf{Saturación aleatoria}: se varía la proporción tratada por cluster para estimar derrames (cap.~\ref{cap:mas}).
+\end{itemize}

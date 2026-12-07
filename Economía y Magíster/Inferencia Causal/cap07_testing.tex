@@ -1,0 +1,108 @@
+\chapter{Testing en diseños (cuasi)experimentales}\label{cap:test}
+
+\section{Introducción}
+La naturaleza de los tests frecuentistas implica cometer errores: al decir «significativo al 95\%» se acepta una probabilidad de $5\%$ de rechazar una nula verdadera, y como los parámetros se estiman con incertidumbre, a menudo no se rechaza una nula falsa. Esto no es un problema mientras la inferencia respete esa naturaleza. Hay dos situaciones donde sí lo es: (i) \textbf{varias variables dependientes} (problema técnico con muchas soluciones) y (ii) el \textbf{abuso} del test por incentivos a reportar resultados significativos (un problema más profundo, que recién recibe atención). Este capítulo repasa el test básico, el poder, la corrección por tests múltiples y las herramientas para evitar el reporte selectivo (pre-registro y planes de preanálisis), que eliminan los «grados de libertad del investigador» (Simmons, Nelson y Simonsohn, 2011).
+
+\section{Tests de hipótesis y tasas de error}
+Para $H_0:\tau=k$ contra $H_1:\tau\ne k$ hay cuatro estados posibles:
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+ & $H_0$ verdadera & $H_1$ verdadera \\
+\midrule
+No rechazar $H_0$ & Correcto $(1-\alpha)$ & \textbf{Error tipo II} ($\beta$) \\
+Rechazar $H_0$ & \textbf{Error tipo I} ($\alpha$) & Correcto $(1-\beta)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Como en economía aplicada nunca se conoce $\tau$ (fuera de simulaciones) y los tests se basan en datos ruidosos, no se pueden eliminar ambos errores a la vez.
+
+\subsection{Tamaño de un test}
+El \textbf{tamaño} es $\alpha=\Pr(\text{error tipo I})$; $1-\alpha$ es el nivel de confianza. Puede ocurrir por mala suerte muestral o porque, por azar, unidades con resultados inusuales caen en tratamiento o control. El valor $0.05$ no tiene nada de mágico: según Lehmann y Romano (2005, p.\,57) se eligió para reducir el número de tablas estadísticas; hay argumentos para usar umbrales menores con \emph{big data} (Leamer, 1978; Deaton, 1997; Benjamin et al., 2018) o para cuestionar mirar la significancia sin contexto ni magnitudes (Ziliak y McCloskey, 2008). Se fija bajo la nula: con $\hat\tau\sim N(k,\sigma^2)$, se rechaza fuera de $k\pm1.96\sigma$.
+
+\subsection{Poder de un test}
+No se exige un tamaño cercano a 0 porque exigir evidencia infinita implicaría \emph{nunca} rechazar una nula falsa. El \textbf{poder} $1-\beta$ es la probabilidad de rechazar correctamente una nula falsa; se considera suficiente $>0.8$ (Cohen, 1988). Aumenta con (i) la distancia entre la nula y el parámetro verdadero, (ii) un error estándar menor (típicamente, mayor $N$) y (iii) un tamaño mayor (hay un \emph{trade-off}: no se puede subir poder y bajar tamaño cambiando $\alpha$). Neyman y Pearson: para un tamaño dado, preferir el procedimiento con mayor poder.
+
+\paragraph{Función de poder (nula escalar).} Con $T_N=\frac{\hat\tau-k}{\hat\sigma/\sqrt N}$ y verdadero $\tau=k'$, $T_N\approx N\big(\frac{k'-k}{\hat\sigma/\sqrt N},1\big)$, de donde
+\[
+B(k')=\Pr(|T_N|>1.96\mid\tau=k')=\Phi\Big(\tfrac{k'-k}{\hat\sigma/\sqrt N}-z_{1-\alpha/2}\Big)+\Phi\Big(-\tfrac{k'-k}{\hat\sigma/\sqrt N}-z_{1-\alpha/2}\Big)
+\]
+(con $t_{N-1}$ si no se aproxima por la normal). Las curvas muestran que el poder crece con la distancia a la nula y con $N$, y que bajar $\alpha$ lo reduce.
+
+\paragraph{Poder para diferencias entre grupos y tamaño muestral en RCT.} Con $\frac{\bar Y_1-\bar Y_0-\tau}{\sqrt{\sigma_0^2/N_0+\sigma_1^2/N_1}}\approx N(0,1)$,
+\[
+1-\beta\approx\Phi\Big(\frac{\tau}{\sqrt{\sigma_1^2/N_1+\sigma_0^2/N_0}}-z_{1-\alpha/2}\Big)
+\]
+(el otro término es a lo más $\alpha/2$ y se ignora). Con varianza común y $N_a$ unidades por brazo, $N_a=\dfrac{2\,(z_{1-\beta}+z_{1-\alpha/2})^2}{\tau^2/\sigma^2}$. Con una fracción $\gamma$ tratada: $N=\dfrac{(z_{1-\beta}+z_{1-\alpha/2})^2}{(\tau^2/\sigma^2)\,\gamma(1-\gamma)}$ (Athey e Imbens, 2017), máximo en $\gamma=0.5$ si la varianza es común; con varianzas distintas, el grupo más variable debe recibir más muestra (List, Sadoff y Wagner, 2011); con costos distintos, $N_1/N_0=\sqrt{C_0/C_1}$ (Hsu, 1994). Con aleatorización por clusters (Teerenstra et al., 2012):
+\[
+1-\beta=\Phi\!\Big(\frac{\tau}{\sqrt{\sigma^2\big[\frac{1+(N_{c0}-1)\rho}{N_{c0}k_0}+\frac{1+(N_{c1}-1)\rho}{N_{c1}k_1}\big]}}-z_{1-\alpha/2}\Big),
+\]
+con $k$ clusters por brazo, $N_c$ observaciones por cluster y $\rho$ la correlación intra-cluster (para clusters del mismo tamaño $m$, el efecto de diseño es $1+(m-1)\rho$). Ejemplo del libro: efecto mínimo detectable y poder al 80\% en Alan y Kubilay (2025).
+
+\paragraph{Poder en otros diseños (tabla del libro).} La forma es siempre $\Phi\big(\tau/\sqrt{V}-z_{1-\alpha/2}\big)$, cambiando la varianza relevante: comparación de medias, $V=\sigma_1^2/N_1+\sigma_0^2/N_0$; clusters, la expresión anterior; \textbf{DiD} (Burlig, Preonas y Woerman, 2020), $V=\frac1{P(1-P)J}\big[\frac{m+r}{mr}\sigma^2_\omega+\frac{m-1}m\Psi_B+\frac{r-1}r\Psi_A-2\Psi_X\big]$ con $J$ grupos, $m$ períodos pre, $r$ post, proporción $P$ tratada y covarianzas de errores intra-período ($\Psi_B,\Psi_A$) y entre períodos ($\Psi_X$); \textbf{IV} (Burgess, 2014), $V=\frac{\sigma^2}{N}\big(\frac{\Var(Z)}{\mathrm{Cov}(Z,D)}\big)^2$ (instrumentos débiles quitan poder); \textbf{RD} (Cattaneo, Titiunik y Vazquez-Bare, 2019), $V=V^{bc}$ (varianza con corrección de sesgo); tests de varios coeficientes (F; Cohen, 1988, cap.~9).
+
+\paragraph{Poder por simulación.} Si el diseño no encaja en fórmulas cerradas o no se quieren supuestos distribucionales: simular datos con la variación del contexto, introducir un efecto de tamaño dado, estimar y testear, repetir muchas veces y calcular la proporción de rechazos. Se puede hacer con datos simulados o con datos reales a los que se agrega un efecto artificial, p.\,ej. en períodos pre-tratamiento de un estudio observacional (Black et al., 2022). Ejercicio del libro: $N=200$ (100 tratados), $\epsilon\sim N(0,1)$, $\tau\in\{0.01,\dots,0.5\}$, 1000 simulaciones, comparar con (7.7) y hallar el $N$ mínimo para 80\%.
+
+\section{Tests múltiples}
+\subsection{Tasas de error con muchas hipótesis}
+Con un solo experimento y varios resultados, cada test aporta su propio riesgo de error tipo I. Con $m$ tests independientes y nulas verdaderas, $\Pr(\text{al menos un falso rechazo})=1-(1-\alpha)^m$: con 10 resultados, $1-0.95^{10}=0.401$. Si la evidencia de efecto sobre \emph{cualquiera} de las variables sugiere que la política vale la pena, los errores se acumulan. Hay varias tasas de error:
+\begin{itemize}[leftmargin=*]
+\item \textbf{FWER} (\emph{family-wise}): probabilidad de rechazar al menos una nula verdadera.
+\item \textbf{$k$-FWER}: probabilidad de rechazar al menos $k$ nulas verdaderas.
+\item \textbf{FDR} (\emph{false discovery rate}): proporción esperada de rechazos que son falsos.
+\end{itemize}
+El FWER es más exigente que el FDR (con 1000 resultados y la mitad de nulas verdaderas, un FWER de 5\% exige no rechazar ninguna de las 500 nulas verdaderas en el 95\% de las réplicas; con un FDR de 5\%, si se rechazaran las 500 falsas se podrían rechazar unas 26 verdaderas y seguir con 95\% de descubrimientos genuinos). Con pocas nulas falsas ambas convergen. Elección: FWER si la decisión es instrumental (escalar una intervención costosa); FDR si es exploratorio (aceptar una fracción de falsos descubrimientos a cambio de poder). Con familias muy grandes el FWER puede ser inviable. Anderson (2008) lo discute en un contexto aplicado; Viviano, Wuthrich y Niehaus (2025): el FWER es lo más usado en la literatura reciente.
+
+\subsection{Control del FWER}
+Se tienen $S$ hipótesis con p-valores $p_1,\dots,p_S$, $S_0$ de ellas verdaderas.
+\begin{itemize}[leftmargin=*]
+\item \textbf{Bonferroni (1935):} rechazar si $p_s<\alpha/S$. $\mathrm{FWER}\le S_0\alpha/S\le\alpha$. Muy exigente (con $S=5$, solo $p<0.01$), pero trivial de aplicar «a ojo» y sin supuestos sobre dependencia ni sobre $S_0$.
+\item \textbf{Holm (1979), paso descendente:} ordenar $p_{(1)}<\dots<p_{(S)}$ y rechazar mientras $p_{(j)}\le\alpha/(S-j+1)$ (se detiene en el primer no rechazo). Primer paso igual a Bonferroni, luego cada vez menos exigente; \emph{uniformemente más potente} que Bonferroni, con igual simplicidad. Es el método simple preferido.
+\item \textbf{Métodos de remuestreo:} Bonferroni y Holm suponen casi el peor caso (tests independientes). Si los resultados están correlacionados, los errores se comparten (con 10 variables idénticas, el test debería ser el de una sola variable). Westfall y Young (1993): usar permutaciones o bootstrap para aprender la dependencia.
+\item \textbf{Romano--Wolf (2005a,b), estado del arte:} con estadísticos $t_s=\hat\tau_s/\hat\sigma_s$ y $B$ remuestras bootstrap, se calculan los estadísticos nulos recentrados $t^{*b}_s=(\hat\tau^{*b}_s-\hat\tau_s)/\hat\sigma^{*b}_s$ y los máximos $\max^{*b}_{t,j}=\max\{t^{*b}_{(j)},\dots,t^{*b}_{(S)}\}$. Paso descendente: se compara $|t_{(1)}|$ con el percentil $1-\alpha$ de $\max^{*}_{t,1}$; si se rechaza, se sigue con $H_{(2)}$ y el máximo sobre las hipótesis restantes, y así hasta el primer no rechazo. El máximo se vuelve menos exigente en cada paso y cuando los resultados están muy correlacionados (con 10 idénticos, el test es el mismo en cada paso). Usado en Gertler et al.\ (2014) y Dobbie y Fryer (2015). Ejemplo: Charness y Gneezy (2009), incentivos al ejercicio sobre siete medidas biométricas.
+\item \textbf{P-valores ajustados:} $p^{adj}=\inf\{\alpha:\ H_i\text{ se rechaza con FWER}=\alpha\}$; con Bonferroni, $p_i\cdot S$; con Holm, $p_{(j)}(S-j+1)$ (monótono); con Romano--Wolf, la proporción de $\max^*_{t,j}$ mayores que $t_{(j)}$ (Romano y Wolf, 2016).
+\end{itemize}
+
+\subsection{Control del FDR}
+Definido por Benjamini y Hochberg (1995), nacido en bioestadística (muchísimas variables). \textbf{BH (paso ascendente):} con $q$ el nivel, sea $k$ el mayor $j$ con $p_{(j)}\le\frac jSq$ y rechazar $H_{(1)},\dots,H_{(k)}$. Se apoya en que, bajo la nula, los p-valores son uniformes; si hay mucho peso en p-valores bajos, hay efectos reales. Supone independencia o dependencia positiva. \textbf{Benjamini--Yekutieli (2001):} $p_{(j)}\le\frac jS\frac q{\sum_{i=1}^S1/i}$, válido con cualquier dependencia (incluso negativa). \textbf{Benjamini, Krieger y Yekutieli (2006):} procedimiento «afilado» de dos etapas, más potente. En todos los casos los criterios son bastante más laxos que los del FWER. Un paso descendente (Holm) parte del menor p-valor y se detiene en el primer no rechazo; un paso ascendente parte del mayor y rechaza todo lo que queda al primer rechazo. Se reportan \emph{q-values} (Storey, 2002; «sharpened $q$-values» de Anderson, 2008).
+
+\subsection{Reducir la dimensionalidad: índices}
+Resumir los resultados en un solo índice y testear si el tratamiento lo mueve. Opciones:
+\begin{itemize}[leftmargin=*]
+\item \textbf{Índice de puntajes $z$:} estandarizar cada variable y cambiar el signo si hace falta (la deserción escolar por $-1$); pondera igual a todas.
+\item \textbf{Índice de Anderson (2008), siguiendo O'Brien (1984):} ponderar por la inversa de la matriz de covarianzas: menos peso a variables parecidas, más a las que traen información independiente.
+\item \textbf{Componentes principales} (Filmer y Pritchett, 2001): el primer componente captura la máxima varianza común.
+\end{itemize}
+Elegir según la naturaleza del fenómeno: si son señales de algo más profundo, componentes principales; si son medidas separadas de una familia y se quiere evitar sobreponderar las muy correlacionadas, Anderson; si hay mucho error de medición, evitar Anderson (sobrepondera variación «independiente», que puede ser ruido). La elección no es inocua (Bhatt et al., 2023 ponderan por costo social).
+
+\section{Precompromiso: pre-registro, planes de preanálisis y reportes registrados}
+\subsection{$p$-hacking y sesgo de publicación}
+Hay muchas decisiones «banales» (niveles o logs; Chen y Roth, 2023; valores atípicos; medición; forma funcional) y ninguna regla las agota (Kennedy, 2002: «las realidades desagradables de los datos reales»); no es un problema mientras se tomen y justifiquen \emph{ex ante}. Lo es si se elige especificación mirando los resultados: los tests estándar dejan de valer. Olken (2015): el investigador «nefasto» que de 100 variables reporta las 5 significativas. Brodeur, Cook y Heyes (2020): más de 20{,}000 tests en casi 1000 trabajos, con acumulación de estadísticos $Z$ justo en $1.96$ (también Brodeur et al., 2023; Gerber y Malhotra, 2008). Las correcciones por tests múltiples no consideran hipótesis examinadas y descartadas. Además hay \textbf{sesgo de publicación} (revistas, árbitros; Abadie, 2020) y el \emph{problema del cajón} (Rosenthal, 1979: se archivan los resultados no significativos), de modo que lo publicado no representa los efectos del «mundo real».
+
+\subsection{Pre-registro y planes de preanálisis}
+El \textbf{pre-registro} fija verificablemente detalles del experimento antes de hacerlo (AEA RCT Registry: país, fechas, muestra, resultados, diseño) y hoy es estándar, pero deja mucho margen ex post (no basta para eliminar el apilamiento de estadísticos; Brodeur et al., 2024). Se complementa con un \textbf{plan de preanálisis (PAP)} que detalla diseño empírico, medición, correcciones por tests múltiples y una marca de tiempo verificable (Miguel et al., 2014; Christensen y Miguel, 2016). Contenidos (Christensen, Freese y Miguel, 2019; McKenzie, 2012):
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}X@{}}
+\toprule
+\textbf{Elemento} & \textbf{Qué especificar} \\
+\midrule
+Datos & Muestra y fuentes; cómo se definen y construyen las variables (primarias vs.\ secundarias); qué se hará ante atrición o poca variación. \\
+Diseño y estimación & Detalles de la aleatorización y tests de balance; método de estimación y ecuación; resultados a lo largo de la cadena causal; subgrupos. \\
+Inferencia & Dirección del efecto; construcción de errores estándar; corrección por tests múltiples y dominios de resultados. \\
+Teoría & Modelo teórico o estructural, si lo hay. \\
+Credibilidad & Registro con marca de tiempo. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Un PAP no es una «receta completa»: no se pueden prever todos los tests de mecanismos o de heterogeneidad. Olken (2015) y Banerjee et al.\ (2020) abogan por simplicidad y un «PAP poblado» (resultados de los tests pre-especificados, más un artículo con las lecciones y los análisis exploratorios, indicados como tales). Los algoritmos de ML para heterogeneidad o selección de modelos también pueden pre-especificarse (cap.~\ref{cap:ml}).
+
+\subsection{Reportes registrados (\emph{registered reports})}
+Para evitar también el sesgo de publicación: la revista evalúa la pregunta y el método \emph{sin ver resultados}, acepta condicionalmente, el estudio se implementa como se acordó y se publica si se cumplió el proceso (Arpinon y Espinosa, 2023). Rutas existentes en \emph{Journal of Development Economics}, \emph{JPE: Microeconomics} y \emph{Nature}. Elimina el incentivo a manipular tests y a seleccionar por significancia.
+
+\subsection{Análisis observacionales}
+Pre-especificar es creíble cuando el investigador implementa la intervención; con estudios retrospectivos no hay forma de probar que el PAP precedió al análisis de los datos (aunque a veces se puede; Burlig, 2018). Entonces hay que indicar con claridad las decisiones clave, mostrar \emph{robustez} a elecciones arbitrarias y, sobre todo, publicar materiales de replicación bien documentados (obligatorio hoy en la mayoría de las revistas; hay evidencia de que las políticas de datos reducen la significancia reportada: Askarov et al., 2022; Institute for Replication, Brodeur, Mikola y Cook, 2024).
+
+\begin{cuando}[Lista de verificación]
+\textbf{Antes de recoger datos:} calcular el efecto mínimo detectable y el poder (por fórmula o simulación; con clusters, el efecto de diseño; en DiD, RD o IV, la fórmula propia); pre-registrar y escribir un PAP. \textbf{Antes de analizar:} fijar resultados primarios y la corrección por tests múltiples (Holm o Romano--Wolf si importa la decisión; BH o BY si es exploratorio; o un índice). \textbf{Al reportar:} p-valores ajustados junto con los no ajustados, marcar qué era pre-especificado, mostrar robustez y dejar los materiales de replicación.
+\end{cuando}

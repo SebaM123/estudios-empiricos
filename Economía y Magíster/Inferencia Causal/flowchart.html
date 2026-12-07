@@ -1,0 +1,112 @@
+<style>
+.fc{margin:1.4rem 0 2rem;font-family:var(--sans);font-size:.86rem;line-height:1.35;color:var(--text)}
+.fc *{box-sizing:border-box}
+.fc-title{font-weight:700;font-size:1rem;margin:0 0 .2rem}
+.fc-sub{color:var(--muted);margin:0 0 .9rem}
+.fc-start{max-width:420px;margin:0 auto;text-align:center;padding:.7rem .9rem;border:2px solid var(--accent);background:var(--accent-soft);border-radius:999px;font-weight:700}
+.fc-arrow{text-align:center;color:var(--muted);font-size:1.1rem;line-height:1;margin:.15rem 0}
+.fc-cols{display:grid;grid-template-columns:repeat(4,1fr);gap:.7rem;align-items:start}
+.fc-col{display:flex;flex-direction:column;align-items:stretch;gap:.15rem}
+.fc-chip{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:8px;padding:.5rem .6rem;font-weight:600}
+.fc-chip small{display:block;font-weight:400;color:var(--muted);margin-top:.15rem}
+.fc-q{background:var(--def-bg);border:1.5px dashed var(--def);border-radius:10px;padding:.45rem .6rem;text-align:center;font-weight:600}
+.fc-opt{display:flex;flex-direction:column;gap:.15rem}
+.fc-lbl{font-size:.74rem;color:var(--muted);text-align:center;font-weight:600;letter-spacing:.02em}
+.fc-leaf{display:block;background:var(--use-bg);border:1.5px solid var(--use);border-radius:8px;padding:.5rem .6rem;text-decoration:none;color:var(--text);transition:transform .12s,box-shadow .12s}
+.fc-leaf:hover{transform:translateY(-1px);box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.fc-leaf b{color:var(--use);display:block}
+.fc-leaf span{color:var(--muted);font-size:.78rem}
+.fc-leaf.ok{background:var(--idea-bg);border-color:var(--idea)} .fc-leaf.ok b{color:var(--idea)}
+.fc-leaf.warn{background:var(--warn-bg);border-color:var(--warn)} .fc-leaf.warn b{color:var(--warn)}
+.fc-band{margin-top:1.1rem;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:.8rem}
+.fc-band h4{margin:0 0 .6rem;font-size:.92rem}
+.fc-checks{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem}
+.fc-chk{display:flex;flex-direction:column;gap:.15rem}
+.fc-legend{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:.9rem;color:var(--muted);font-size:.78rem}
+.fc-legend i{display:inline-block;width:.9rem;height:.9rem;border-radius:3px;vertical-align:-2px;margin-right:.3rem}
+@media(max-width:900px){.fc-cols{grid-template-columns:repeat(2,1fr)}.fc-checks{grid-template-columns:1fr}}
+@media(max-width:560px){.fc-cols{grid-template-columns:1fr}}
+</style>
+<div class="fc" role="img" aria-label="Diagrama de flujo para elegir estimador de diferencias en diferencias">
+<p class="fc-title">Diagrama de flujo: ¿qué estimador uso?</p>
+<p class="fc-sub">Sigue una columna de arriba hacia abajo. Los recuadros azules son estimadores y llevan a su sección.</p>
+<div class="fc-start">1. ¿Cómo es tu tratamiento?</div>
+<div class="fc-arrow">↓</div>
+<div class="fc-cols">
+
+<div class="fc-col">
+<div class="fc-chip">A. Binario y absorbente, <u>una sola fecha</u><small>Ej.: una ciudad sube el mínimo en 2015</small></div>
+<div class="fc-arrow">↓</div>
+<div class="fc-q">¿Hay controles nunca tratados?</div>
+<div class="fc-arrow">↓</div>
+<a class="fc-leaf ok" href="#sec:did22"><b>DiD 2×2 / event study TWFE</b><span>Aquí TWFE es un DiD limpio. No hace falta nada «robusto».</span></a>
+<a class="fc-leaf" href="#sec:inferencia"><b>Cuida la inferencia</b><span>Pocos grupos: wild bootstrap, HC2 + Bell–McCaffrey.</span></a>
+</div>
+
+<div class="fc-col">
+<div class="fc-chip">B. Binario y absorbente, <u>fechas distintas</u><small>Ej.: estados aprueban la ley en años distintos</small></div>
+<div class="fc-arrow">↓</div>
+<div class="fc-q">¿Hay nunca tratados?</div>
+<div class="fc-opt"><div class="fc-lbl">SÍ</div>
+<a class="fc-leaf" href="#sec:robustos"><b>CS (2021) · Sun–Abraham (2021) · BJS (2024) · dCDH</b><span>Controles nunca o aún no tratados. Imputación (BJS) si hay muchos pre-períodos.</span></a></div>
+<div class="fc-opt"><div class="fc-lbl">NO</div>
+<a class="fc-leaf" href="#sec:robustos"><b>CS con «not-yet», dCDH, BJS</b><span>Evita el event study TWFE completo (colinealidad).</span></a></div>
+<a class="fc-leaf" href="#sec:quien"><b>¿Quién resuelve qué?</b><span>Qué problema ataca cada autor y año.</span></a>
+<a class="fc-leaf warn" href="#sec:bst"><b>Evita el TWFE de un solo coeficiente</b><span>Comparaciones prohibidas y pesos negativos. Revisa pesos con twowayfeweights.</span></a>
+</div>
+
+<div class="fc-col">
+<div class="fc-chip">C. <u>Dosis distinta</u>, dos períodos<small>Ej.: tarifas por industria; todos parten sin tratamiento</small></div>
+<div class="fc-arrow">↓</div>
+<div class="fc-q">¿Hay grupos con dosis 0 (stayers)?</div>
+<div class="fc-opt"><div class="fc-lbl">SÍ</div>
+<a class="fc-leaf" href="#sec:had"><b>WATT (2SLS con 1{D&gt;0})</b><span>ATT solo si no hay dosis cerca de cero.</span></a></div>
+<div class="fc-opt"><div class="fc-lbl">SOLO DOSIS CERCANAS A 0</div>
+<a class="fc-leaf" href="#sec:had"><b>did_had (quasi-stayers)</b><span>Ancho de banda óptimo; tasa más lenta.</span></a></div>
+<div class="fc-opt"><div class="fc-lbl">NINGUNO</div>
+<a class="fc-leaf" href="#sec:had"><b>WATT con dosis mínima (CELD)</b><span>Supuesto fuerte y no testeable.</span></a></div>
+<a class="fc-leaf warn" href="#sec:had"><b>Antes: test de linealidad (Stute)</b><span>Con stayers o casi-stayers, si no se rechaza (y las pretendencias pasan), el TWFE vale.</span></a>
+</div>
+
+<div class="fc-col">
+<div class="fc-chip">D. Se <u>enciende y apaga</u>, o la dosis varía en el tiempo<small>Ej.: número de diarios por condado</small></div>
+<div class="fc-arrow">↓</div>
+<div class="fc-q">¿Hay grupos que no cambian (stayers)?</div>
+<div class="fc-opt"><div class="fc-lbl">SÍ</div>
+<a class="fc-leaf" href="#sec:general"><b>did_multiplegt_dyn (dCDH 2025)</b><span>Efecto AVSQ vs. «status quo»; incluye placebos.</span></a></div>
+<div class="fc-opt"><div class="fc-lbl">NO (clima, precios)</div>
+<a class="fc-leaf" href="#sec:general"><b>Quasi-stayers · redefinir (con base científica) · forma funcional</b><span>La forma funcional no se testea con pretendencias.</span></a></div>
+<a class="fc-leaf warn" href="#sec:general"><b>Evita rezagos distribuidos TWFE</b><span>Contaminación entre rezagos.</span></a>
+</div>
+
+</div>
+
+<div class="fc-arrow" style="margin-top:.6rem">↓ en todos los casos ↓</div>
+<div class="fc-band">
+<h4>2 y 3. Dos chequeos finales (valen para cualquier columna)</h4>
+<div class="fc-checks">
+<div class="fc-chk">
+<div class="fc-q">¿Cuántos grupos tratados y controles?</div>
+<div class="fc-arrow">↓</div>
+<a class="fc-leaf ok" href="#sec:inferencia"><b>≥ 40 y ≥ 40</b><span>Clusters + IC analíticos.</span></a>
+<a class="fc-leaf warn" href="#sec:inferencia"><b>&lt; 40 en alguno</b><span>Wild bootstrap, Conley–Taber, Ferman–Pinto, permutación.</span></a>
+<a class="fc-leaf warn" href="#sec:sc"><b>Un solo tratado</b><span>Control sintético + inferencia de Chernozhukov et al.</span></a>
+</div>
+<div class="fc-chk">
+<div class="fc-q">¿Son planas las pretendencias?</div>
+<div class="fc-arrow">↓</div>
+<a class="fc-leaf ok" href="#sec:supuestos"><b>Sí, pequeñas y precisas</b><span>Quédate con el DiD simple. No agregues covariables «por si acaso».</span></a>
+<a class="fc-leaf warn" href="#sec:supuestos"><b>No, o muy imprecisas</b><span>Pasa a la columna siguiente.</span></a>
+</div>
+<div class="fc-chk">
+<div class="fc-q">Si no creo en PT, ¿qué relajo?</div>
+<div class="fc-arrow">↓</div>
+<a class="fc-leaf" href="#sec:covariables"><b>Covariables</b><span>Dos pasos (drdid), no TWFE con controles.</span></a>
+<a class="fc-leaf" href="#sec:covariables"><b>Tendencias lineales / DDD</b><span>Segundas diferencias, triples diferencias.</span></a>
+<a class="fc-leaf" href="#sec:alternativas"><b>SC · SDID · IFE</b><span>Muchos períodos previos.</span></a>
+<a class="fc-leaf ok" href="#sec:alternativas"><b>HonestDiD (recomendable)</b><span>¿Cuánta violación aguanta el resultado?</span></a>
+</div>
+</div>
+</div>
+<div class="fc-legend"><span><i style="background:var(--accent-soft);border:2px solid var(--accent)"></i>Pregunta de partida</span><span><i style="background:var(--def-bg);border:1.5px dashed var(--def)"></i>Pregunta</span><span><i style="background:var(--use-bg);border:1.5px solid var(--use)"></i>Estimador / método</span><span><i style="background:var(--idea-bg);border:1.5px solid var(--idea)"></i>Camino seguro</span><span><i style="background:var(--warn-bg);border:1.5px solid var(--warn)"></i>Cuidado / qué evitar</span></div>
+</div>

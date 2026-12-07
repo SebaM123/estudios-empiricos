@@ -1,0 +1,139 @@
+\chapter{El marco de resultados potenciales}\label{cap:marco}
+
+\section{¿Qué es una pregunta causal?}
+La mayor parte de las preguntas de la economía aplicada son contrafactuales: ¿cuánto sube el salario si una persona estudia un año más?, ¿el seguro de salud mejora la salud?, ¿una alza del salario mínimo reduce el empleo? En cada caso comparamos el mundo que observamos con otro que no observamos: \emph{qué habría pasado con la misma unidad si hubiera recibido otro tratamiento}. La econometría aplicada no consiste en «correr regresiones», sino en \textbf{construir comparaciones} que se parezcan lo más posible a un experimento ideal, y en explicitar los supuestos que lo justifican.
+
+\section{Por qué la correlación no basta}
+En microdatos, la variable explicativa o el tratamiento casi nunca es «como aleatorio». Tres fuentes clásicas de sesgo:
+\begin{itemize}[leftmargin=*]
+\item \textbf{Selección}: quienes reciben $D=1$ difieren sistemáticamente de quienes reciben $D=0$.
+\item \textbf{Variables omitidas (OVB)}: un determinante de $Y$ no observado está correlacionado con $X$ o $D$. Si $Y_i=\beta_0+\beta_1X_i+u_i$ y $\Cov(X_i,u_i)\neq0$ (porque $u_i$ recoge la variable omitida), $\hat\beta_1$ no es causal: hay \textbf{endogeneidad}.
+\item \textbf{Causalidad inversa}: $Y$ afecta a $X$ (o a $D$).
+\end{itemize}
+Ejemplo: quienes trabajan más horas tienen más ingreso no laboral. No es que el ingreso no laboral «cause» más trabajo: puede haber una preferencia por trabajar, esfuerzo o ambición que determina ambas variables. Una predicción de oferta laboral («la oferta cae cuando sube el ingreso no laboral») solo se puede contrastar con variación en ingreso no laboral que sea exógena a las preferencias y a las oportunidades laborales (p.\,ej., premios de lotería; Imbens, Rubin y Sacerdote, 2001).
+
+\section{Cuatro preguntas para organizar una agenda causal}
+\begin{enumerate}[leftmargin=*]
+\item \textbf{¿Cuál es la relación causal de interés?} Definir tratamiento, resultado y población.
+\item \textbf{¿Cuál sería el experimento ideal?} Un «ensayo mental» que define la comparación correcta.
+\item \textbf{¿Cuál es la estrategia de identificación?} Qué variación en datos observacionales aproxima ese experimento.
+\item \textbf{¿Cómo se hará la inferencia estadística?} Población y muestra, errores estándar, supuestos de los tests.
+\end{enumerate}
+Esta estructura obliga a decir \emph{qué} se quiere estimar, \emph{qué comparación sería válida} y \emph{qué supuestos} hacen falta.
+
+\begin{idea}[Ejemplo: retorno a la educación (Angrist y Krueger, 1991)]
+\textbf{Pregunta:} efecto de completar la secundaria sobre los salarios. \textbf{Experimento ideal:} incentivar al azar a potenciales desertores a terminar y medir sus salarios futuros. \textbf{Problema:} quienes terminan difieren en habilidad y motivación (selección y OVB). \textbf{Identificación:} la interacción entre las leyes de escolaridad obligatoria y el mes de nacimiento afecta la probabilidad de terminar sin ser una decisión del individuo. Esto introduce la lógica de las variables instrumentales (cap.~\ref{cap:iv}).
+\end{idea}
+
+\begin{idea}[Ejemplo: seguro de salud y selección (NHIS; Angrist y Pischke)]
+¿Mejora la salud tener seguro? Lo ideal sería comparar a la misma persona con y sin seguro. En su lugar se compara a asegurados con no asegurados: los asegurados tienen mayor índice de salud, pero también más educación, ingreso y empleo. Esas covariables se correlacionan con la salud y con el aseguramiento, así que la diferencia simple mezcla el efecto causal con diferencias preexistentes. En un ejemplo con dos individuos, comparar los resultados observados puede incluso dar el signo equivocado.
+\end{idea}
+
+\section{Resultados potenciales}
+Cada unidad $i$ tiene dos resultados potenciales: $Y_i(1)$ si recibe el tratamiento y $Y_i(0)$ si no. El resultado observado es
+\[
+Y_i = D_i\,Y_i(1) + (1-D_i)\,Y_i(0).
+\]
+El efecto causal individual es $\tau_i = Y_i(1)-Y_i(0)$. El \textbf{problema fundamental de la inferencia causal} es que para cada $i$ observamos solo uno de los dos: $\tau_i$ nunca se observa. Por eso trabajamos con \emph{promedios} y con supuestos que permiten reemplazar el contrafactual faltante por algo observable.
+
+\subsection{El mecanismo de asignación}
+El mecanismo de asignación describe cómo se determina $D_i$: qué factores (observables y no observables) y qué decisiones (de la unidad, de un planificador, del azar) lo producen. Toda estrategia de identificación es, en el fondo, un argumento sobre este mecanismo: o bien es aleatorio, o bien depende solo de lo que observamos, o bien depende de algo no observado pero que podemos neutralizar con la estructura de los datos (panel, umbral, instrumento).
+
+\subsection{Manipulabilidad: «no causation without manipulation»}
+Para hablar de un efecto causal individual $\tau_i=Y_i(1)-Y_i(0)$ el tratamiento debe poder \emph{manipularse} en principio (Holland, 1986: «no causation without manipulation»): hay que poder imaginar a la misma unidad en dos estados del mundo. Atributos como género o raza no son manipulables, pero se puede cambiar el foco hacia lo manipulable: en los \emph{estudios de correspondencia o auditoría} se varía el nombre o el género en un CV, manteniendo todo lo demás constante (Bertrand y Mullainathan, 2004; Neumark, 2018), y se estima el efecto sobre ofertas de trabajo o de salario. Muchas preguntas que parecen fuera del alcance causal se replantean así.
+
+\subsection{La ecuación de cambio y el problema fundamental}
+El resultado observado es $Y_i=Y_i(0)+(Y_i(1)-Y_i(0))W_i$ (ecuación de «cambio»): cuando el tratamiento se «enciende», $Y_i=Y_i(1)$; cuando se «apaga», $Y_i=Y_i(0)$. Nunca existen los dos juntos para una misma unidad; es lo que Holland llama el \emph{problema fundamental de la inferencia causal}: para quienes observamos tratados hay que \emph{estimar} qué habría pasado sin tratamiento.
+
+\subsection{El mecanismo de asignación como mecanismo de datos faltantes}
+A diferencia de los resultados potenciales (una construcción teórica), el mecanismo de asignación es un modelo \emph{probabilístico} de cómo se asigna el tratamiento:
+\[
+W_i=f\big(X_i,\,Y_i(1),\,Y_i(0)\big).
+\]
+Puede depender de covariables observables (o no) y \emph{incluso de los resultados potenciales} (Rubin, 1975): si los individuos eligen libremente, esperamos que consideren sus ganancias. Puede ser (i) parte de un diseño (asignación aleatoria por el investigador: sin relación con observables ni con resultados potenciales), (ii) una decisión económica o política compleja, o (iii) una mezcla (un RCT donde algunos eligen no recibir el tratamiento: incumplimiento). Rubin (1974) lo ve como un problema de \emph{datos faltantes}: nos falta $Y(0)$ de los tratados y $Y(1)$ de los controles, y el mecanismo de asignación describe qué datos faltan. Heckman y Vytlacil (2007) separan el \emph{problema de evaluación} (el problema fundamental) del \emph{problema de selección} (que la asignación dependa de la elección individual). La idoneidad de cada estimador depende de si los supuestos sobre el mecanismo de asignación son correctos.
+
+\section{Supuesto de estabilidad (SUTVA)}
+\begin{supuesto}[SUTVA]
+(i) \emph{No interferencia}: el resultado de $i$ no depende del tratamiento de otras unidades. (ii) \emph{Sin versiones ocultas}: existe una sola versión de cada nivel de tratamiento.
+\end{supuesto}
+Se viola, por ejemplo, con derrames (vacunar a un vecino reduce mi riesgo), efectos de equilibrio general (un programa de capacitación masivo cambia los salarios de mercado) o dosis heterogéneas dentro de un mismo «tratamiento». En el capítulo~\ref{cap:mas} veremos cómo relajarlo.
+
+\subsection{Cuando SUTVA falla}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Externalidades} (parte A): beneficios o costos que se derraman de tratados a controles o entre tratados (vacunación e inmunidad de rebaño). Es razonable si el tratamiento se localiza en unidades dispersas; dudoso cuando hay proximidad.
+\item \textbf{Efectos de equilibrio general}: si el programa es lo bastante grande como para tener efectos macro que refuerzan o disipan los micro. Heckman, Lochner y Taber (1998): un gran subsidio universitario eleva el salario de quienes estudian pero, al aumentar mucho la matrícula, reduce la prima salarial universitaria; el efecto de equilibrio parcial (todo lo demás constante) no coincide con el de equilibrio general.
+\item \textbf{Versiones ocultas} (parte B): distintas «dosis» o formas de aplicar el tratamiento. Hay que redefinirlo o plantearlo como tratamiento multivalor.
+\end{itemize}
+\textbf{Respuestas.} (1) \emph{Cambiar la unidad de análisis} para internalizar la externalidad: aleatorizar por sala y no por estudiante (Chetty et al., 2011), o por aldea o comunidad (PROGRESA; Schultz, 2004). (2) \emph{Estimar las externalidades directamente}: distinguir controles puros, tratados directos y expuestos a derrames (Miguel y Kremer, 2004; Angelucci y Di Maro, 2016). Salvo que se diga lo contrario, se supone que SUTVA se cumple.
+
+\subsection{Otros aspectos del tratamiento}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Tratamientos multivalor:} con $K$ niveles hay $K$ resultados potenciales; se estudian contrastes entre niveles o tasas de respuesta a la dosis.
+\item \textbf{Efectos no deseados de la asignación:} efecto \emph{Hawthorne} (la unidad cambia de conducta por saberse observada), efecto \emph{John Henry} (el grupo de control compensa para «ganarle» al tratado) y \emph{demanda del experimentador} (la unidad responde lo que cree que quiere el investigador). Contaminan la comparación aunque la asignación sea aleatoria.
+\end{itemize}
+
+\subsection{Tratamientos multivalor y continuos}
+Con $T=\{0,1,\dots,K\}$ (Imbens, 2000) o $T\in[t_0,t_1]$ (Hirano e Imbens, 2004) hay un resultado potencial por nivel, $Y_i(t)$, y se observa $Y_i\equiv Y_i(T_i)$. Se habla de \emph{dosis} y de la \emph{función dosis-respuesta} $\mu_t=\E[Y_i(t)]$ (también «función estructural promedio»). Lechner (2001) define efectos al pasar del nivel $l$ al $m$:
+\[
+\tau^{m,l}_{ATE}=\E[Y_i(m)-Y_i(l)],\quad
+\tau^{m,l}_{ATT}=\E[Y_i(m)-Y_i(l)\mid W_i=m],\quad
+\tau^{m,l}_{ATU_l}=\E[Y_i(m)-Y_i(l)\mid W_i=l].
+\]
+Mover a toda la población de $l$ a $m$ (ATE), mover solo a quienes recibieron $m$ (ATT), o exponer a $m$ a quienes recibieron $l$ (ATU$_l$). A menudo el contraste relevante es contra el no tratado, $Y_i(0)$.
+
+\subsection{ATE vs.\ ATT: cuál reportar, y qué se debe inferir}
+\begin{itemize}[leftmargin=*]
+\item Un programa focalizado contra la pobreza: no interesa el ATE de una población donde muchos no son elegibles; interesa el \textbf{ATT}. Un programa que se extenderá a toda la población: interesa el \textbf{ATE}.
+\item Difieren, p.\,ej., en el retorno a la secundaria: si quienes terminan son los de mayores retornos (más habilidad o contactos), $\ATT>\ATE$. Esto es central al «escalar» intervenciones: si ATT y ATE difieren, cobertura completa no dará lo esperado.
+\item \emph{Costo de inferencia}: para el ATE hay que inferir un contrafactual para \emph{toda} la muestra (el $Y(0)$ de los tratados y el $Y(1)$ de los controles); para el ATT solo el $Y(0)$ de los tratados. El ATE exige más supuestos.
+\end{itemize}
+Los efectos promedio esconden heterogeneidad; los efectos más allá de la media se ven en el capítulo~\ref{cap:mas}.
+
+\section{Estimandos de interés}
+\begin{align*}
+\ATE &= \E[Y_i(1)-Y_i(0)] && \text{efecto promedio en la población,}\\
+\ATT &= \E[Y_i(1)-Y_i(0)\mid D_i=1] && \text{efecto promedio en los tratados,}\\
+\ATU &= \E[Y_i(1)-Y_i(0)\mid D_i=0] && \text{efecto promedio en los no tratados,}\\
+\CATE(x) &= \E[Y_i(1)-Y_i(0)\mid X_i=x] && \text{efecto condicional a covariables.}
+\end{align*}
+El ATE responde a «¿qué pasaría si trataramos a todos?»; el ATT a «¿cuánto ganaron quienes efectivamente se trataron?». Coinciden si el efecto es homogéneo o si la participación no depende de los efectos.
+
+\subsection{La comparación ingenua y el sesgo de selección}
+La diferencia simple de medias entre tratados y no tratados se descompone así:
+\[
+\underbrace{\E[Y\mid D=1]-\E[Y\mid D=0]}_{\text{lo que observamos}}
+= \underbrace{\ATT}_{\text{lo que queremos}}
++ \underbrace{\E[Y(0)\mid D=1]-\E[Y(0)\mid D=0]}_{\text{sesgo de selección}}.
+\]
+El sesgo de selección mide cuánto difieren, \emph{en ausencia de tratamiento}, tratados y no tratados. Todos los métodos de este apunte son maneras distintas de argumentar que ese término es cero (o de eliminarlo).
+
+\begin{idea}
+Cada método corresponde a un supuesto sobre $\E[Y(0)\mid D=1]$, el contrafactual no observado de los tratados:
+aleatorización $\Rightarrow$ es igual al de los controles; unconfoundedness $\Rightarrow$ igual \emph{condicional en} $X$; DiD $\Rightarrow$ su \emph{cambio} es igual al de los controles; control sintético $\Rightarrow$ es una combinación ponderada de controles; RD $\Rightarrow$ es continuo en el umbral; IV $\Rightarrow$ se recupera para el subgrupo que responde al instrumento.
+\end{idea}
+
+\subsection{Jerga: estimando, estimador, estimación}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Estimando} (\emph{estimand}): el objeto poblacional que queremos conocer (p.\,ej. el ATT).
+\item \textbf{Estimador}: la regla que usa los datos para aproximarlo (p.\,ej. la diferencia de medias).
+\item \textbf{Estimación}: el número que resulta en una muestra.
+\item \textbf{Parámetro}: el valor poblacional que el estimador intenta recuperar.
+\end{itemize}
+
+\section{Panorama de estrategias para aproximar el experimento ideal}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Regresión, matching y propensity score}: selección en observables, $(Y(0),Y(1))\indep D\mid X$ (cap.~\ref{cap:obs}).
+\item \textbf{Antes--después}: compara a los tratados consigo mismos; supone que nada más cambió.
+\item \textbf{Diferencias en diferencias}: compara cambios entre tratados y controles; supuesto clave, tendencias paralelas (cap.~\ref{cap:did}).
+\item \textbf{Variables instrumentales}: instrumento relevante y exógeno; identifica típicamente un LATE para compliers (cap.~\ref{cap:iv}).
+\item \textbf{Regresión discontinua}: asignación por umbral; continuidad de los resultados potenciales y no manipulación; el RD fuzzy usa el umbral como instrumento (cap.~\ref{cap:rd}).
+\end{itemize}
+Incluso con buen diseño persisten cuatro desafíos: supuestos no testeables (exogeneidad del instrumento, paralelismo), validez externa, heterogeneidad (los métodos identifican promedios que requieren interpretación económica) e inferencia (clustering, poder).
+
+\subsection{Estimando, parámetro de molestia, e inferencia}
+Todo estimando es un parámetro; el término «parámetro» abarca más (los \emph{nuisance parameters} son parámetros que se necesitan para llegar al estimando pero que no importan por sí mismos). El orden de trabajo es: definir el estimando $\tau$, proponer un estimador $\hat\tau$ y aplicarlo a los datos para obtener una estimación. La \emph{inferencia causal} agrega enunciados probabilísticos (tests, intervalos), así que de cada estimador interesa también la estimación de su varianza.
+
+\section{¿Qué significa «identificación»?}
+\textbf{Ejemplo de no identificación.} Si la primaria es obligatoria y todos la completan, el retorno a la primaria no está identificado: aun observando toda la distribución de salarios, muchos valores del retorno la racionalizarían porque no hay variación que lo identifique. En la práctica se habla de la \emph{variación identificadora} o fuente de identificación. La identificación depende de un modelo del proceso generador de datos (DGP: forma funcional, supuestos sobre observables e inobservables) y \emph{precede} a la estimación y la inferencia. Angrist (2022): «identificación es sinónimo de diseño de investigación». Aquí se trata sobre todo de \emph{identificación puntual}; la \emph{identificación parcial} (acotar el parámetro a un rango) aparece en varios capítulos. Nota histórica: el modelo causal de Rubin (RCM) se atribuye a Rubin (1974), con orígenes en Neyman (1923) y Fisher (1925) para experimentos aleatorizados.
+
+Un estimando está \textbf{identificado} si puede escribirse como función de la distribución de lo \emph{observable} bajo supuestos explícitos. Identificación no es lo mismo que estimación: es una propiedad de los supuestos, no del tamaño muestral. Con muestra infinita, un parámetro no identificado sigue sin conocerse. De ahí la regla práctica: \emph{primero se argumenta identificación, después se estima}.

@@ -1,0 +1,223 @@
+# Figuras ilustrativas del apunte (datos simulados / estilizados, no de un paper)
+import os, sys, subprocess
+DARK = os.environ.get("FIGDARK")=="1"
+SUF = "_dark" if DARK else ""
+if not DARK and os.environ.get("FIGDARK") is None:
+    # al ejecutar sin variable, genera también la versión oscura
+    pass
+import numpy as np, matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
+if DARK:
+    B,O,G,R,K,L="#7aa2ff","#f0a43a","#4ade80","#f87171","#e6e8ee","#6b7385"
+    MUTED,CELL,REDBG,GREENBG,EDGE,BOXBG,BG,AX="#9aa3b5","#2a3040","#3a1a1a","#12301f","#1b1f24","#1b1f24","#1b1f24","#9aa3b5"
+else:
+    B,O,G,R,K,L="#1d4ed8","#d97706","#059669","#dc2626","#1d2330","#98a2b3"
+    MUTED,CELL,REDBG,GREENBG,EDGE,BOXBG,BG,AX="#667085","#eef1f6","#fdeceb","#e6f6ee","white","white","white","#667085"
+ONB="#12151c" if DARK else "white"
+plt.rcParams.update({"font.size":11,"axes.spines.top":False,"axes.spines.right":False,
+                     "axes.edgecolor":AX,"axes.labelcolor":K,"xtick.color":K,"ytick.color":K,"text.color":K,
+                     "figure.facecolor":BG,"axes.facecolor":BG,"savefig.facecolor":BG,
+                     "figure.dpi":150,"savefig.dpi":150,"font.family":"DejaVu Sans"})
+
+# 1. DiD 2x2
+fig,ax=plt.subplots(figsize=(6.4,3.8))
+t=[0,1]
+ax.plot(t,[1,2],color=L,lw=2.5,marker="o",label="Control (observado)")
+ax.plot(t,[3,5],color=B,lw=2.5,marker="o",label="Tratado (observado)")
+ax.plot(t,[3,4],color=B,lw=2,ls="--",label="Tratado sin tratamiento (contrafactual paralelo)")
+ax.annotate("",xy=(1.04,5),xytext=(1.04,4),arrowprops=dict(arrowstyle="<->",color=R,lw=2))
+ax.text(1.07,4.5,"Efecto\n(ATT)",color=R,va="center",fontweight="bold")
+ax.axvline(0.5,color=L,lw=1,ls=":"); ax.text(0.5,6.25,"inicio del tratamiento",ha="center",color=MUTED,fontsize=9)
+ax.set_xticks(t); ax.set_xticklabels(["Antes","Después"]); ax.set_xlim(-0.15,1.35); ax.set_ylim(0.5,6.6)
+ax.set_ylabel("Resultado"); ax.legend(frameon=False,loc="upper left",bbox_to_anchor=(0,0.97),fontsize=9)
+ax.set_title("DiD 2×2: el efecto es lo que se separa de la tendencia paralela",fontsize=11,loc="left")
+fig.tight_layout(); fig.savefig(f"fig_did22{SUF}.png"); plt.close(fig)
+
+# 2. Comparación prohibida (dos pacientes)
+fig,ax=plt.subplots(figsize=(6.4,3.9))
+t=[1,2,3]
+ye=[10,9.5,7]; yl=[10,10,8.5]; y0=[10,10,10]
+ax.plot(t,y0,color=L,lw=2,ls="--",label="Sin tratamiento (ambos)")
+ax.plot(t,ye,color=B,lw=2.5,marker="o",label="Tratado temprano (desde t=2)")
+ax.plot(t,yl,color=O,lw=2.5,marker="o",label="Tratado tarde (desde t=3)")
+ax.annotate("",xy=(2.97,7),xytext=(2.97,9.5),arrowprops=dict(arrowstyle="<->",color=B,lw=1.2))
+ax.annotate("",xy=(3.1,8.5),xytext=(3.1,10),arrowprops=dict(arrowstyle="<->",color=O,lw=1.2))
+ax.text(1.75,6.95,"TWFE compara el cambio 2→3 del tarde (−1,5)\ncon el del temprano (−2,5), que ya estaba tratado:\nresultado +1,0, aunque todos los efectos son negativos",fontsize=8.5,color=R,ha="center",va="center",bbox=dict(facecolor=BOXBG,edgecolor=R,boxstyle="round,pad=0.4"))
+ax.set_xticks(t); ax.set_xticklabels(["t=1","t=2","t=3"]); ax.set_ylim(4.7,10.8); ax.set_xlim(0.8,3.35)
+ax.set_ylabel("Fiebre (menos es mejor)"); ax.legend(frameon=False,fontsize=8.5,loc="lower left")
+ax.set_title("Por qué TWFE puede dar el signo contrario (efectos que crecen con la exposición)",fontsize=10,loc="left")
+fig.tight_layout(); fig.savefig(f"fig_forbidden{SUF}.png"); plt.close(fig)
+
+# 3. Rejilla escalonada
+fig,ax=plt.subplots(figsize=(7.2,3.6))
+groups=["Cohorte A (trata en t=3)","Cohorte B (trata en t=6)","Nunca tratado C"]
+F=[3,6,99]; T=8
+for gi,g in enumerate(groups):
+    for t in range(1,T+1):
+        treated=t>=F[gi]
+        ax.add_patch(Rectangle((t-1,2-gi),1,1,facecolor=(B if treated else CELL),edgecolor=EDGE,lw=2))
+for gi,g in enumerate(groups): ax.text(-0.15,2-gi+0.5,g,ha="right",va="center",fontsize=9)
+for t in range(1,T+1): ax.text(t-0.5,3.15,str(t),ha="center",fontsize=9)
+ax.text(T/2,3.55,"Tiempo",ha="center",fontsize=9,color=MUTED)
+# comparaciones
+ax.annotate("",xy=(2.4,0.5),xytext=(2.4,2.5),arrowprops=dict(arrowstyle="<->",color=G,lw=2)); ax.text(2.55,1.5,"limpia:\nA vs C",color=G,fontsize=8.5,va="center",bbox=dict(facecolor=BOXBG,edgecolor="none",pad=1.5))
+ax.annotate("",xy=(5.4,1.5),xytext=(5.4,0.5),arrowprops=dict(arrowstyle="<->",color=G,lw=2)); ax.text(5.5,0.95,"limpia:\nB vs C",color=G,fontsize=8.5,va="center",bbox=dict(facecolor=BOXBG,edgecolor="none",pad=1.5))
+ax.annotate("",xy=(6.9,2.5),xytext=(6.9,1.5),arrowprops=dict(arrowstyle="<->",color=R,lw=2)); ax.text(7.0,2.0,"prohibida:\nB (entra) vs\nA (ya tratada)",color=R,fontsize=8.5,va="center",bbox=dict(facecolor=BOXBG,edgecolor="none",pad=1.5))
+ax.set_xlim(-0.1,T+0.3); ax.set_ylim(-0.1,3.8); ax.axis("off")
+ax.add_patch(Rectangle((0,-0.65),0.3,0.3,facecolor=B,clip_on=False)); ax.text(0.4,-0.5,"celda tratada",va="center",fontsize=8.5)
+ax.add_patch(Rectangle((2.2,-0.65),0.3,0.3,facecolor=CELL,edgecolor=L,clip_on=False)); ax.text(2.6,-0.5,"celda no tratada",va="center",fontsize=8.5)
+ax.set_title("Adopción escalonada: qué comparaciones usa cada estimador",fontsize=11,loc="left")
+fig.savefig(f"fig_escalonado{SUF}.png",bbox_inches="tight"); plt.close(fig)
+
+# 4. Event study: PT plausible vs violada
+rng=np.random.default_rng(7)
+l=np.arange(-5,6)
+def es(pre_slope):
+    b=np.where(l<0,pre_slope*(l+1),0.0)+np.where(l>=0,0.5+0.35*l+pre_slope*(l+1)*1.0,0.0)
+    b=b+rng.normal(0,0.08,len(l)); b[l==-1]=0
+    return b
+fig,axs=plt.subplots(1,2,figsize=(8.4,3.5),sharey=True)
+for ax,slope,title,col in [(axs[0],0.0,"Pretendencias planas",G),(axs[1],0.18,"Pretendencias con tendencia",R)]:
+    b=es(slope); se=0.25
+    ax.errorbar(l,b,yerr=1.96*se*np.ones_like(b),fmt="o",color=B,ecolor=L,capsize=3)
+    ax.axhline(0,color=K,lw=1); ax.axvline(-0.5,color=L,ls=":")
+    ax.set_title(title,color=col,fontsize=10.5,loc="left"); ax.set_xlabel("Tiempo relativo al tratamiento")
+axs[0].set_ylabel("Coeficiente")
+fig.suptitle("Event study (datos ilustrativos): la tendencia previa contamina lo que viene después",fontsize=10.5,x=0.01,ha="left")
+fig.tight_layout(rect=(0,0,1,0.94)); fig.savefig(f"fig_eventstudy{SUF}.png"); plt.close(fig)
+
+# 5. HonestDiD
+fig,ax=plt.subplots(figsize=(6.2,3.7))
+M=np.linspace(0,5,100); est=1.0; w=0.45+0.38*M
+ax.fill_between(M,est-w,est+w,color=B,alpha=0.18,label="IC 95% robusto")
+ax.plot(M,est-w,color=B,lw=1.5); ax.plot(M,est+w,color=B,lw=1.5); ax.axhline(0,color=K,lw=1)
+Mstar=(est-0.45)/0.38
+ax.axvline(Mstar,color=R,ls="--"); ax.text(Mstar+0.08,-0.8,f"M* ≈ {Mstar:.1f}\n(el IC incluye 0)",color=R,fontsize=9)
+ax.set_xlabel("M: la tendencia diferencial post puede ser hasta M veces la pre"); ax.set_ylabel("Efecto")
+ax.legend(frameon=False,loc="upper left"); ax.set_title("Sensibilidad de Rambachan–Roth (ilustrativo)",fontsize=11,loc="left")
+fig.tight_layout(); fig.savefig(f"fig_honestdid{SUF}.png"); plt.close(fig)
+
+# 6. Control sintético vs DiD
+fig,ax=plt.subplots(figsize=(6.6,3.8))
+yrs=np.arange(1970,1996); T0=1988
+rng=np.random.default_rng(3)
+base=120-1.6*(yrs-1970)
+treated=base+rng.normal(0,0.8,len(yrs))+np.where(yrs>T0,-9-0.4*(yrs-T0),0)
+synth=base+rng.normal(0,0.8,len(yrs))
+ctrl=95-1.0*(yrs-1970)+rng.normal(0,0.8,len(yrs))
+did_cf=treated.copy()
+# contrafactual DiD: nivel previo del tratado con la pendiente del promedio de controles
+pre=yrs<=T0
+shift=np.mean(treated[pre]-ctrl[pre])
+did=ctrl+shift
+ax.plot(yrs,treated,color=B,lw=2.5,label="Tratado (observado)")
+ax.plot(yrs,synth,color=G,lw=2,ls="--",label="Control sintético")
+ax.plot(yrs,did,color=O,lw=2,ls=":",label="Promedio de controles + nivel (DiD)")
+ax.axvline(T0+0.5,color=L,ls=":"); ax.text(T0+0.7,119,"tratamiento",fontsize=9,color=MUTED)
+ax.set_xlabel("Año"); ax.set_ylabel("Resultado"); ax.legend(frameon=False,fontsize=8.5,loc="lower left")
+ax.set_title("Control sintético vs. DiD: el sintético replica la trayectoria previa (ilustrativo)",fontsize=10,loc="left")
+fig.tight_layout(); fig.savefig(f"fig_sintetico{SUF}.png"); plt.close(fig)
+print("ok",SUF)
+
+# 7. Línea de tiempo del event study
+from matplotlib.patches import FancyBboxPatch
+fig,(ax,ax2)=plt.subplots(2,1,figsize=(8.2,5.6),gridspec_kw={"height_ratios":[1.25,1]})
+# --- panel superior: tiempo relativo
+ax.set_xlim(-6.7,6.7); ax.set_ylim(-1.2,2.5); ax.axis("off")
+ax.plot([-6.4,6.4],[0,0],color=K,lw=2)
+for l in range(-5,6):
+    ax.plot([l,l],[-0.12,0.12],color=K,lw=1.5)
+    ax.text(l,-0.38,str(l),ha="center",fontsize=10)
+ax.text(0,-0.85,"Tiempo relativo al tratamiento (ℓ = t − fecha de adopción)",ha="center",fontsize=9.5,color=MUTED)
+# zonas
+ax.add_patch(Rectangle((-5.4,0.2),3.8,0.85,facecolor=REDBG,edgecolor=R,lw=1.2)); ax.text(-3.5,0.62,"Pretendencias (placebos)\nSi PT y NA valen, ≈ 0",ha="center",va="center",fontsize=9,color=R)
+ax.add_patch(Rectangle((-1.45,0.2),0.9,0.85,facecolor=CELL,edgecolor=L,lw=1.2)); ax.text(-1,0.62,"base\n(ℓ = −1)",ha="center",va="center",fontsize=7.5,color=MUTED)
+ax.add_patch(Rectangle((-0.4,0.2),5.8,0.85,facecolor=GREENBG,edgecolor=G,lw=1.2)); ax.text(2.5,0.62,"Efectos dinámicos\nATT por duración de exposición",ha="center",va="center",fontsize=9,color=G)
+ax.annotate("",xy=(-0.5,1.7),xytext=(-0.5,1.15),arrowprops=dict(arrowstyle="->",color=B,lw=2))
+ax.text(-0.35,1.95,"primer período tratado (ℓ = 0)",fontsize=9.5,color=B,fontweight="bold")
+ax.text(-6.4,1.35,"ℓ ≤ −K\n(se agrupa)",fontsize=8,color=MUTED,ha="left")
+ax.text(6.4,1.35,"ℓ ≥ L\n(se agrupa)",fontsize=8,color=MUTED,ha="right")
+ax.set_title("Anatomía de un event study",fontsize=11,loc="left")
+# --- panel inferior: dos cohortes en calendario
+ax2.set_xlim(0.4,10.6); ax2.set_ylim(-0.3,3.0); ax2.axis("off")
+cohs=[("Cohorte A (adopta en t=3)",3,2),("Cohorte B (adopta en t=6)",6,1),("Nunca tratado",99,0)]
+for name,E,y in cohs:
+    for t in range(1,11):
+        tr=t>=E
+        ax2.add_patch(Rectangle((t-0.5,y+0.05),1,0.8,facecolor=(B if tr else CELL),edgecolor=EDGE,lw=1.5))
+        if E<99: ax2.text(t,y+0.45,str(t-E),ha="center",va="center",fontsize=8.5,color=(ONB if tr else MUTED))
+    ax2.text(0.3,y+0.45,name,ha="right",va="center",fontsize=8.5)
+for t in range(1,11): ax2.text(t,2.98,str(t),ha="center",fontsize=8.5,color=MUTED)
+ax2.text(5.5,3.35,"Calendario (t); el número dentro de cada celda es el tiempo relativo ℓ",ha="center",fontsize=9,color=MUTED)
+ax2.text(5.5,-0.28,"Cada cohorte alinea sus propios períodos en ℓ; el event study promedia las celdas con el mismo ℓ",ha="center",fontsize=9,color=K)
+fig.tight_layout(); fig.savefig(f"fig_timeline{SUF}.png",bbox_inches="tight"); plt.close(fig)
+print("ok2")
+
+# 8. RD: distribución del running variable sin manipulación (reemplaza la figura original)
+if True:
+    rng=np.random.default_rng(11)
+    x=np.concatenate([rng.normal(-0.005,0.045,850),rng.normal(-0.03,0.06,150)])
+    fig,ax=plt.subplots(figsize=(7.2,4.2))
+    ax.hist(x,bins=40,density=True,color=(B if DARK else "#c3e3f4"),alpha=(0.45 if DARK else 1.0),edgecolor=(L if DARK else K),linewidth=0.8)
+    xs=np.linspace(x.min(),x.max(),400); h=1.06*x.std()*len(x)**(-1/5)
+    kde=np.exp(-0.5*((xs[:,None]-x[None,:])/h)**2).sum(1)/(len(x)*h*np.sqrt(2*np.pi))
+    ax.plot(xs,kde,color=B,lw=2.2,label="Densidad estimada (kernel)")
+    ax.axvline(0,color=R,lw=2,ls="--",label="Umbral RD (MVF = 0)")
+    ax.set_xlabel("MVF (margen de victoria de la mujer)"); ax.set_ylabel("Densidad")
+    ax.legend(frameon=False,loc="upper right",fontsize=9)
+    ax.set_title("Distribución simulada del running variable (sin manipulación)",fontsize=11,loc="left")
+    fig.tight_layout(); fig.savefig(f"fig_nomanip{SUF}.png"); plt.close(fig)
+    print("ok3",SUF)
+
+# 9. RD: distribución con manipulación (contraste con la figura anterior)
+if True:
+    rng=np.random.default_rng(11)
+    x=np.concatenate([rng.normal(-0.005,0.045,850),rng.normal(-0.03,0.06,150)])
+    rng2=np.random.default_rng(5)
+    xm=x.copy()
+    near=(xm<0)&(xm>-0.014)
+    move=near&(rng2.random(len(xm))<0.75)
+    xm[move]=rng2.uniform(0.0005,0.014,move.sum())
+    fig,ax=plt.subplots(figsize=(7.2,4.2))
+    bins=np.linspace(x.min(),x.max(),41)
+    ax.hist(xm,bins=bins,density=True,color=(O if DARK else "#f6dcb4"),alpha=(0.5 if DARK else 1.0),edgecolor=(L if DARK else K),linewidth=0.8)
+    ax.axvline(0,color=R,lw=2,ls="--",label="Umbral RD (MVF = 0)")
+    left=((xm>=-0.02)&(xm<0)).sum()/0.02; right=((xm>=0)&(xm<0.02)).sum()/0.02
+    ax.annotate("salto de la densidad\nen el umbral",xy=(0.0,ax.get_ylim()[1]*0.72),xytext=(0.06,ax.get_ylim()[1]*0.85),
+                arrowprops=dict(arrowstyle="->",color=R,lw=1.6),color=R,fontsize=9.5,ha="left")
+    ax.set_xlabel("MVF (margen de victoria de la mujer)"); ax.set_ylabel("Densidad")
+    ax.legend(frameon=False,loc="upper left",fontsize=9)
+    ax.set_title("Distribución simulada del running variable (con manipulación)",fontsize=11,loc="left")
+    fig.tight_layout(); fig.savefig(f"fig_manip{SUF}.png"); plt.close(fig)
+    print("ok4",SUF, round(right/left,2))
+
+# 10. RD: sin vs con manipulación, lado a lado
+if True:
+    rng=np.random.default_rng(11)
+    x=np.concatenate([rng.normal(-0.005,0.045,850),rng.normal(-0.03,0.06,150)])
+    rng2=np.random.default_rng(5)
+    xm=x.copy(); near=(xm<0)&(xm>-0.014); move=near&(rng2.random(len(xm))<0.75)
+    xm[move]=rng2.uniform(0.0005,0.014,move.sum())
+    bins=np.linspace(x.min(),x.max(),41)
+    fig,axs=plt.subplots(1,2,figsize=(7.8,3.7),sharey=True)
+    xs=np.linspace(x.min(),x.max(),400); h=1.06*x.std()*len(x)**(-1/5)
+    for ax,data,col,fc,title,tc in [(axs[0],x,B,("#c3e3f4" if not DARK else B),"Sin manipulación",G),(axs[1],xm,O,("#f6dcb4" if not DARK else O),"Con manipulación",R)]:
+        ax.hist(data,bins=bins,density=True,color=fc,alpha=(0.45 if DARK else 1.0),edgecolor=(L if DARK else K),linewidth=0.7)
+        ax.axvline(0,color=R,lw=2,ls="--")
+        ax.set_xlabel("MVF (margen de victoria)",fontsize=10)
+        ax.set_title(title,fontsize=11,loc="left",color=tc,fontweight="bold")
+    kde=np.exp(-0.5*((xs[:,None]-x[None,:])/h)**2).sum(1)/(len(x)*h*np.sqrt(2*np.pi))
+    axs[0].plot(xs,kde,color=B,lw=2.2)
+    axs[0].text(0.045,axs[0].get_ylim()[1]*0.9,"densidad\ncontinua",color=G,fontsize=9.5,ha="left",va="top")
+    axs[1].annotate("salto de la\ndensidad",xy=(0.0,axs[1].get_ylim()[1]*0.72),xytext=(0.05,axs[1].get_ylim()[1]*0.9),
+                arrowprops=dict(arrowstyle="->",color=R,lw=1.6),color=R,fontsize=9.5,ha="left",va="top")
+    axs[0].set_ylabel("Densidad")
+    fig.suptitle("La manipulación se ve como un salto de la densidad (línea roja = umbral RD)",fontsize=10.5,x=0.01,ha="left")
+    fig.tight_layout(rect=(0,0,1,0.93)); fig.savefig(f"fig_manipcmp{SUF}.png"); plt.close(fig)
+    print("ok5",SUF)
+
+if not DARK and os.environ.get("FIGDARK") is None:
+    env=dict(os.environ,FIGDARK="1")
+    subprocess.run([sys.executable,__file__],env=env,check=True)

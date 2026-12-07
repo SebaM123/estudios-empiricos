@@ -1,0 +1,75 @@
+\appendix
+\chapter{Guía de decisión, checklist y glosario}
+
+\section{Checklist general antes de estimar}
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Pregunta y estimando}: ¿ATE, ATT, LATE, efecto en el umbral, efecto dinámico? ¿Para qué población?
+\item \textbf{Mecanismo de asignación}: ¿quién decide el tratamiento y con qué información?
+\item \textbf{Fuente de variación}: aleatoria, condicional en $X$, diferencias en el tiempo, instrumento, umbral, caso único.
+\item \textbf{Supuestos}: escribirlos en palabras y decir cuáles son testeables y cuáles no.
+\item \textbf{Diagnósticos}: balance, solapamiento, leads/placebos, primera etapa, densidad del running variable, ajuste pre-tratamiento (SC).
+\item \textbf{Inferencia}: nivel de agrupamiento, número de clusters, bootstrap (wild) si corresponde, tests múltiples.
+\item \textbf{Robustez}: estimadores alternativos, sensibilidad a violaciones (Oster, HonestDiD, Rosenbaum), análisis de poder.
+\item \textbf{Interpretación y validez externa}: ¿a quién se aplican los resultados?
+\end{enumerate}
+
+\section{Comparación de estrategias de identificación}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.3cm}@{}}
+\toprule
+\textbf{Método} & \textbf{Supuesto clave} & \textbf{Estimando típico} & \textbf{Debilidad} \\
+\midrule
+Experimento & $D\indep(Y(0),Y(1))$ & ATE, ITT & Costo, validez externa \\
+Unconfoundedness & $D\indep Y(\cdot)\mid X$ + solapamiento & ATE, ATT & No testeable \\
+DiD & Tendencias paralelas + sin anticipación & ATT & Paralelas no testeable; staggered \\
+Event study & Idem + efectos dinámicos & ATT por $\ell$ & Pretest con poco poder \\
+Control sintético & Ajuste pre bueno + casco convexo & ATT (1 unidad) & Pocas unidades; inferencia \\
+IV & Relevancia, independencia, exclusión, monotonía & LATE (compliers) & Exclusión; débiles \\
+RD & Continuidad de $\E[Y(d)\mid X]$ en $c$ & Efecto en el umbral & Local; manipulación \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Glosario}
+\begin{description}[leftmargin=!,labelwidth=4.2cm,style=nextline]
+\item[Absorbente] Tratamiento que, una vez activado, no se apaga.
+\item[ATT / ATE / ATU] Efecto promedio en tratados / en la población / en no tratados.
+\item[Bloque de adopción] Varias unidades tratadas en la misma fecha; otras no tratadas.
+\item[CATT] Efecto promedio en los tratados de una cohorte dada (Sun y Abraham).
+\item[Cohorte] Unidades que adoptan el tratamiento en la misma fecha $G_i$.
+\item[Complier] Unidad que se trata si y solo si el instrumento la induce.
+\item[Comparación prohibida] En TWFE, usar como control a una unidad ya tratada.
+\item[Estudio de evento] Regresión con indicadores de tiempo relativo al evento.
+\item[First stage / forma reducida] Efecto de $Z$ sobre $D$ / sobre $Y$.
+\item[LATE] Efecto promedio local en los compliers.
+\item[Not-yet-treated] Unidades que se tratarán más adelante; sirven de control antes de su fecha.
+\item[Never-treated] Unidades que nunca se tratan en el período observado.
+\item[SUTVA] No interferencia y sin versiones ocultas de tratamiento.
+\item[Switcher / stayer] Unidad que cambia / no cambia de estado de tratamiento.
+\item[TWFE] Regresión con efectos fijos de unidad y de tiempo.
+\item[Staggered adoption] Adopción escalonada del tratamiento en distintos momentos.
+\end{description}
+
+\section{Referencias principales}
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item Clarke, D. (2025). \emph{Applied Microeconometrics}. Capítulo 4 en versión Stata: \url{https://www.damianclarke.net/books/microeconometrics/Chapter4Stata.html}. Copia de trabajo: \href{referencias/Clarke_Applied_Microeconometrics.pdf}{referencias/Clarke\_Applied\_Microeconometrics.pdf}. Base de la estructura general del apunte (capítulos 1 a 9).
+\item de Chaisemartin, C.\ y D'Haultfœuille, X. (2025). \emph{Credible Answers to Hard Questions: Differences-in-Differences for Natural Experiments} (libro en preparación, Princeton University Press). Copia de trabajo: \href{referencias/DiD_deChaisemartin_DHaultfoeuille_2025.pdf}{referencias/DiD\_deChaisemartin\_DHaultfoeuille\_2025.pdf}. Base de las secciones de DiD ``en lenguaje simple'', de diseños y del checklist del cap.~\ref{cap:did}.
+\item Angrist, J.\ y Pischke, J.-S. (2009). \emph{Mostly Harmless Econometrics}.
+\item Imbens, G.\ y Rubin, D. (2015). \emph{Causal Inference for Statistics, Social, and Biomedical Sciences}.
+\item Cunningham, S. (2021). \emph{Causal Inference: The Mixtape}.
+\item Goodman-Bacon, A. (2021). Difference-in-differences with variation in treatment timing. \emph{J.\ Econometrics}.
+\item Callaway, B.\ y Sant'Anna, P. (2021). Difference-in-differences with multiple time periods. \emph{J.\ Econometrics}.
+\item Sun, L.\ y Abraham, S. (2021). Estimating dynamic treatment effects in event studies with heterogeneous treatment effects. \emph{J.\ Econometrics}.
+\item Borusyak, K., Jaravel, X.\ y Spiess, J. (2024). Revisiting event-study designs: robust and efficient estimation. \emph{REStud}.
+\item de Chaisemartin, C.\ y D'Haultfœuille, X. (2020, 2024). Two-way fixed effects estimators with heterogeneous treatment effects; Difference-in-differences estimators of intertemporal treatment effects. \emph{AER; REStat}.
+\item Roth, J., Sant'Anna, P., Bilinski, A.\ y Poe, J. (2023). What's trending in difference-in-differences? \emph{J.\ Econometrics}.
+\item Rambachan, A.\ y Roth, J. (2023). A more credible approach to parallel trends. \emph{REStud}.
+\item Arkhangelsky, D., Athey, S., Hirshberg, D., Imbens, G.\ y Wager, S. (2021). Synthetic difference-in-differences. \emph{AER}.
+\item Abadie, A., Diamond, A.\ y Hainmueller, J. (2010). Synthetic control methods. \emph{JASA}.
+\item Cameron, A.\ C., Gelbach, J.\ y Miller, D. (2008). Bootstrap-based improvements for inference with clustered errors. \emph{REStat}.
+\item Imbens, G.\ y Angrist, J. (1994). Identification and estimation of local average treatment effects. \emph{Econometrica}.
+\item Calonico, S., Cattaneo, M.\ y Titiunik, R. (2014). Robust nonparametric confidence intervals for regression-discontinuity designs. \emph{Econometrica}.
+\item Chernozhukov, V.\ et al.\ (2018). Double/debiased machine learning. \emph{Econometrics Journal}.
+\end{itemize}

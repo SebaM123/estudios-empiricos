@@ -1,0 +1,88 @@
+\input{preambulo}
+\title{Monopolio y discriminación de precios}
+\subtitle{Poder de mercado, regla de Lerner y costo social}
+\begin{document}
+\maketitle
+\begin{frame}{Contenido}\tableofcontents\end{frame}
+
+\section{El problema del monopolista}
+\begin{frame}{Ingreso marginal}
+Un único oferente enfrenta la demanda inversa $P(Q)$. Para vender más debe bajar el precio \alert{a todos}:
+$$\max_Q\ \Pi=P(Q)Q-C(Q)\ \Rightarrow\ \underbrace{P+P'(Q)\,Q}_{IMg}=CMg$$
+\begin{itemize}
+  \item $IMg<P$: la unidad adicional se vende a $P$ pero obliga a bajar el precio de las demás ($P'<0$).
+  \item El monopolista iguala \textbf{ingreso marginal} y costo marginal (no precio y costo marginal).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Caso lineal y ejemplo}
+$P=a-bQ$, $CMg=c$ $\Rightarrow$ $IMg=a-2bQ$:
+\res{$$Q^M=\frac{a-c}{2b},\qquad P^M=\frac{a+c}{2},\qquad \Pi^M=\frac{(a-c)^2}{4b}$$}
+\textbf{Ejemplo} ($a=100,\ b=1,\ c=20$):
+\begin{center}
+\begin{tabular}{lcc}
+\toprule & Competencia & Monopolio\\\midrule
+$Q$ & 80 & 40\\ $P$ & 20 & 60\\ $\Pi$ & 0 & 1.600\\\bottomrule
+\end{tabular}
+\end{center}
+\end{frame}
+
+\section{Lerner}
+\begin{frame}{Regla de Lerner}
+Elasticidad: $\varepsilon=-\dfrac{dQ}{dP}\dfrac PQ$ (cuánto cae $Q$, en \%, si $P$ sube 1\%).
+\vspace{4pt}
+Como $P'Q=-P/\varepsilon$, la CPO se reordena:
+\res{$$\frac{P-c}{P}=\frac1\varepsilon$$}
+\begin{itemize}
+  \item Margen \textbf{inverso} a la elasticidad.
+  \item El monopolista nunca opera donde $\varepsilon\le1$ ($IMg\le0<c$).
+\end{itemize}
+\end{frame}
+
+\section{Costo social}
+\begin{frame}{Transferencia y peso muerto}
+\begin{itemize}
+  \item \textbf{Transferencia}: el consumidor paga más por lo que sigue comprando.
+  \item \textbf{Peso muerto}: unidades con valor $>$ costo que no se transan.
+\end{itemize}
+$$PM=\tfrac12(P^M-c)(Q^C-Q^M)=\frac{(a-c)^2}{8b}$$
+En el ejemplo: $\tfrac12\cdot40\cdot40=800$.
+\vspace{4pt}
+\nota{Harberger (1954): pérdida pequeña como \% del PIB. Posner (1975): el costo real incluye los recursos gastados en obtener y proteger la renta (\emph{rent-seeking}).}
+\end{frame}
+
+\section{Regulación}
+\begin{frame}{Regulación del monopolio}
+\begin{itemize}
+  \item \textbf{Precio máximo} $\bar p\in[c,P^M)$: $Q=(a-\bar p)/b$, sube la cantidad y baja el peso muerto. Con $\bar p=c$: óptimo, pero sin renta.
+  \item \textbf{Monopolio natural} (costo medio decreciente): $P=CMg$ da pérdidas $\Rightarrow$ subsidios, tarifas en dos partes, precios de Ramsey
+  $$\frac{p_i-c_i}{p_i}=\frac{\lambda}{\varepsilon_i}$$
+\end{itemize}
+\end{frame}
+
+\section{Discriminación de precios}
+\begin{frame}{Tres grados}
+Cobrar precios distintos por el mismo producto, no justificados por costos. Requiere poder de mercado, distinguir clientes y evitar la reventa.
+\begin{itemize}
+  \item \textbf{Primer grado}: cada unidad a la máxima disposición a pagar. Sin peso muerto, todo el excedente al productor.
+  \item \textbf{Segundo grado}: menús (cantidad/calidad); el cliente se autoselecciona.
+  \item \textbf{Tercer grado}: precios por grupo observable; paga más el menos elástico:
+  $$\frac{p_k-c}{p_k}=\frac1{\varepsilon_k}$$
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Bienestar de la discriminación}
+\res{La discriminación de tercer grado solo puede aumentar el bienestar si aumenta el \textbf{producto total} (Robinson, 1933; Schmalensee, 1981).}
+Con demandas lineales y ambos mercados atendidos, el producto no cambia y el bienestar \alert{cae}. Si permite atender a un grupo que de otro modo quedaría fuera, puede aumentar.
+\end{frame}
+
+\begin{frame}{Ideas clave}
+\begin{enumerate}
+  \item Monopolio: $IMg=CMg$; $IMg<P$.
+  \item Lerner: $(P-c)/P=1/\varepsilon$.
+  \item Peso muerto $=(a-c)^2/8b$ con demanda lineal.
+  \item Regulación: precio máximo; monopolio natural $\Rightarrow$ Ramsey.
+  \item Discriminación: más bienestar solo si sube la cantidad total.
+\end{enumerate}
+\end{frame}
+\end{document}

@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guía de estudios empíricos</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1d1d1b;--mut:#6b6b66;--ac:#1f4e79;--ac2:#b5472b;--card:#fff;--bd:#dcdcd4;--code:#f1f0ea}
+@media(prefers-color-scheme:dark){:root{--bg:#161616;--fg:#e8e8e2;--mut:#9a9a92;--ac:#7fb2e0;--ac2:#e8896c;--card:#1f1f1f;--bd:#383835;--code:#242422}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 -apple-system,Segoe UI,Helvetica,Arial,sans-serif}
+header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--bd);padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:5}
+header b{color:var(--ac)}header button,.tabs button{border:1px solid var(--bd);background:var(--card);color:var(--fg);padding:5px 11px;border-radius:6px;cursor:pointer;font-size:14px}
+.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+main{max-width:980px;margin:0 auto;padding:18px 16px 70px}
+.slide{display:none;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:22px 26px;min-height:420px}
+.slide.on{display:block}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:21px;margin:0 0 12px;color:var(--ac)}h3{font-size:16px;margin:16px 0 6px;color:var(--ac2)}
+.sub{color:var(--mut)}ol,ul{padding-left:22px}li{margin:3px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}th,td{border:1px solid var(--bd);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--code)}
+pre{background:var(--code);border:1px solid var(--bd);border-radius:8px;padding:12px;overflow:auto;font-size:12.5px;line-height:1.45}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.92em}pre code{background:none;padding:0}
+.box{border-left:4px solid var(--ac2);background:var(--code);padding:8px 12px;margin:10px 0;border-radius:0 6px 6px 0}
+.step{display:flex;gap:10px;margin:6px 0}.step .n{flex:0 0 28px;height:28px;border-radius:50%;background:var(--ac);color:#fff;text-align:center;line-height:28px;font-weight:700;font-size:14px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:700px){.cols{grid-template-columns:1fr}.slide{padding:16px}}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:14px}.nav button{border:1px solid var(--bd);background:var(--card);color:var(--fg);padding:7px 16px;border-radius:6px;cursor:pointer}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--bd);border-radius:10px;padding:0 8px;color:var(--mut);margin-right:4px}
+a{color:var(--ac)}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tw table{min-width:560px}
+.tabs{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding:2px 0;-webkit-overflow-scrolling:touch}.tabs button{flex:0 0 auto}
+header{align-items:flex-start}
+@media(max-width:700px){h1{font-size:22px}h2{font-size:18px}.slide{min-height:0}header a{font-size:13px}}
+</style></head><body>
+<header><b>Guía de estudios empíricos</b><span class="sub" id="pos"></span> <a href="codigo.html">Código (Py · R · Stata)</a>
+<span class="tabs" id="tabs"></span></header>
+<main id="main"></main>
+<script>
+// ---- Enlaces a los libros de teoría. Si publicas los libros en la web, cambia SOLO estas dos bases.
+const LIBROS={
+  ic:{nombre:'Inferencia Causal',base:'../Economía y Magíster/Inferencia Causal/Inferencia Causal.html#'},
+  lc:{nombre:'Libre Competencia e IO',base:'../Libro Libre Competencia/index.html#/cap/'}
+};
+function L(libro,ancla,texto){const b=LIBROS[libro];return `<a href="${encodeURI(b.base)}${ancla}" title="${b.nombre}">${texto}</a>`}
+const IC=(a,t)=>L('ic',a,t), LC=(a,t)=>L('lc',a,t);
+const S=[]; // cada diapositiva: {g:grupo, h:html}
+function add(g,h){S.push({g,h})}
+
+add('Inicio',`<h1>Cómo armar un estudio empírico, en orden</h1><p class="sub">Estudios de eventos · diferencias en diferencias · demanda, HHI y fusiones · robustez</p>
+<p>Idea central: casi todos los estudios siguen la <b>misma secuencia</b>. Si respetas el orden, cada decisión (unidad, frecuencia, tratados, controles) queda escrita <i>antes</i> de ver resultados, y eso evita la mayoría de los errores.</p>
+<div class="box"><b>Cómo usar esto.</b> Las diapositivas explican el orden y los criterios. La carpeta <code>code/</code> tiene un script por método, que corre solo con datos simulados; para un estudio real se cambia únicamente la función que carga los datos.</div>
+<div class="tw"><table><tr><th>Archivo</th><th>Qué hace</th></tr>
+<tr><td><code>00_esqueleto_estudio.py</code></td><td>Plantilla universal con "puertas" de control por paso</td></tr>
+<tr><td><code>01_event_study_financiero.py</code></td><td>Evento sobre retornos: AR, CAR, t BMP, placebo, curva de especificaciones</td></tr>
+<tr><td><code>02_did_event_study_escalonado.py</code></td><td>Paneles: TWFE vs Callaway–Sant'Anna, pre-tendencias, placebo, leave-one-out</td></tr>
+<tr><td><code>03_demanda_hhi_fusion.py</code></td><td>HHI, logit con instrumentos, razones de desvío, GUPPI, simulación de fusión</td></tr>
+<tr><td><code>04_control_sintetico.py</code></td><td>Pesos de donantes, brecha, placebos en el espacio, leave-one-out</td></tr>
+<tr><td><code>05_regresion_discontinua.py</code></td><td>Local lineal, sensibilidad, donut, placebos, test de densidad</td></tr>
+<tr><td><code>06_nested_logit_blp_pyblp.py</code></td><td>Logit, nested logit y BLP con oferta en pyblp, diagnósticos y fusión con eficiencias</td></tr>
+<tr><td><code>07_ejemplos_canonicos.py</code></td><td>Tres ejemplos de libro de texto simulados: DiD 2×2, RDD de elecciones, control sintético</td></tr></table></div>`);
+
+add('Orden universal',`<h2>El orden universal (10 pasos)</h2>
+<div class="step"><div class="n">1</div><div><b>Pregunta y parámetro.</b> Una frase: efecto de qué sobre qué, para quién, en qué horizonte. Elige el parámetro: ATT, CAR, elasticidad, cambio de precio.</div></div>
+<div class="step"><div class="n">2</div><div><b>Datos, unidad y frecuencia.</b> Qué es una observación y cada cuánto se mide. Contrato de datos: sin duplicados unidad–tiempo, panel balanceado o no, faltantes.</div></div>
+<div class="step"><div class="n">3</div><div><b>Tratados y fecha de tratamiento.</b> Regla de asignación en una frase; fecha en que el agente se entera (anuncio) versus se aplica (vigencia).</div></div>
+<div class="step"><div class="n">4</div><div><b>Controles.</b> Nunca tratados, aún no tratados, pares de la industria, sintéticos. Balance de covariables pre.</div></div>
+<div class="step"><div class="n">5</div><div><b>Supuestos y diseño.</b> Tendencias paralelas, no anticipación, sin derrames, exogeneidad del instrumento. Qué los haría falsos.</div></div>
+<div class="step"><div class="n">6</div><div><b>Estimación principal.</b> UNA especificación elegida de antemano, con errores estándar agrupados al nivel de asignación.</div></div>
+<div class="step"><div class="n">7</div><div><b>Diagnósticos.</b> Pre-tendencias, balance, primera etapa (F), cola de residuos, composición de pesos.</div></div>
+<div class="step"><div class="n">8</div><div><b>Robustez.</b> Placebo, ventanas, controles alternativos, leave-one-out, curva de especificaciones, sensibilidad.</div></div>
+<div class="step"><div class="n">9</div><div><b>Magnitud.</b> Traducir a unidades económicas (pesos, % de precio, bienestar) con intervalo.</div></div>
+<div class="step"><div class="n">10</div><div><b>Reporte.</b> Gráfico principal, tabla de robustez, y explícito qué <i>no</i> se puede concluir.</div></div>`);
+
+add('Orden universal',`<h2>¿Qué método uso? Árbol de decisión</h2>
+<div class="tw"><table><tr><th>Situación</th><th>Método</th><th>Script</th></tr>
+<tr><td>Un anuncio cambia la expectativa; hay precios de acciones</td><td>Estudio de eventos (retornos anormales)</td><td>01</td></tr>
+<tr><td>Una política llega a distintas unidades en distintas fechas</td><td>DiD escalonado / event study dinámico</td><td>02</td></tr>
+<tr><td>Una sola unidad tratada, pocas candidatas a control</td><td>Control sintético (Abadie)</td><td>04</td></tr>
+<tr><td>Corte por umbral en una variable continua</td><td>Regresión discontinua</td><td>05</td></tr>
+<tr><td>Hay variación exógena en un insumo (instrumento)</td><td>Variables instrumentales / GMM</td><td>03</td></tr>
+<tr><td>Necesito sustitución entre productos, márgenes, efecto de una fusión</td><td>Demanda logit / nested logit / BLP + simulación</td><td>03, 06</td></tr>
+<tr><td>Fusión ya ocurrida</td><td>Retrospectiva: DiD sobre precios, ventas</td><td>02</td></tr>
+<tr><td>Solo necesito una primera mirada a concentración</td><td>HHI y ΔHHI (filtro, nunca prueba de daño)</td><td>03</td></tr></table></div>
+<div class="box">Regla: el método sale de <b>de dónde viene la variación exógena</b>, no de qué paquete conoces.</div>`);
+
+add('Fichas',`<h2>Fichas de implementación: qué necesito, por método</h2>
+<p>Cada ficha responde lo mismo: <b>¿quién es tratado? ¿quién es control? ¿qué se compara? ¿qué datos mínimos hacen falta?</b> Completa la ficha antes de abrir los datos.</p>
+<div class="tw"><table><tr><th></th><th>Estudio de eventos</th><th>DiD (2×2 y escalonado)</th></tr>
+<tr><td><b>Pregunta</b></td><td>¿Cómo reacciona el valor de la empresa a un anuncio?</td><td>¿Qué cambió en los tratados respecto de lo que habría pasado sin la política?</td></tr>
+<tr><td><b>Unidad / frecuencia</b></td><td>Empresa-día</td><td>Unidad-período (mensual o anual)</td></tr>
+<tr><td><b>Grupo tratado</b></td><td>Empresas afectadas por el evento, con su fecha (anuncio, no vigencia)</td><td>Unidades que reciben la política; cohorte g = primer período tratado</td></tr>
+<tr><td><b>Grupo control</b></td><td>No hay grupo: se usa el retorno normal predicho (modelo de mercado) o pares</td><td>Nunca tratados o aún no tratados</td></tr>
+<tr><td><b>Qué se compara</b></td><td>Retorno observado contra retorno normal, en la ventana del evento</td><td>Cambio pre→post del tratado contra el del control</td></tr>
+<tr><td><b>Datos mínimos</b></td><td>Retornos diarios, retorno de mercado, fecha por empresa</td><td>Resultado, id, tiempo, fecha de tratamiento</td></tr>
+<tr><td><b>Supuesto clave</b></td><td>El modelo de retorno normal es correcto; no hay otros eventos en la ventana</td><td>Tendencias paralelas y no anticipación</td></tr>
+<tr><td><b>Teoría en los libros</b></td><td>Sin capítulo propio de eventos financieros. La lógica de evento y ventanas en paneles: ${IC('sec:es','Inferencia Causal, event study')}</td><td>${IC('cap:did','Inferencia Causal, cap. DiD')}: ${IC('sec:did22','2×2')}, ${IC('sec:stagger','adopción escalonada')}, ${IC('sec:supuestos','pre-tendencias')}, ${IC('sec:inferencia','inferencia')}</td></tr>
+<tr><td><b>Script</b></td><td>01</td><td>02, 07 (2×2)</td></tr></table></div>`);
+
+add('Fichas',`<h2>Fichas: control sintético y regresión discontinua</h2>
+<div class="tw"><table><tr><th></th><th>Control sintético</th><th>Regresión discontinua</th></tr>
+<tr><td><b>Pregunta</b></td><td>Efecto de una política en <i>una</i> unidad (país, región, empresa)</td><td>Efecto de recibir algo por estar sobre un umbral</td></tr>
+<tr><td><b>Unidad / frecuencia</b></td><td>Unidad-período, serie pre larga (10 o más)</td><td>Individuo o empresa; un corte transversal</td></tr>
+<tr><td><b>Grupo tratado</b></td><td>La unidad con la política desde T0</td><td>Quienes están sobre el umbral: X ≥ c</td></tr>
+<tr><td><b>Grupo control</b></td><td>Donantes ponderadas (w ≥ 0, suma 1) que replican la trayectoria pre</td><td>Quienes están justo bajo el umbral</td></tr>
+<tr><td><b>Qué se compara</b></td><td>Trayectoria observada contra sintética, después de T0</td><td>Límites del resultado a ambos lados de c</td></tr>
+<tr><td><b>Datos mínimos</b></td><td>Resultado de todas las unidades en el tiempo; piscina de donantes</td><td>Variable de asignación X, umbral c, resultado, covariables previas</td></tr>
+<tr><td><b>Supuesto clave</b></td><td>Buen ajuste pre; sin derrames ni shocks propios en las donantes</td><td>Continuidad: nadie controla X con precisión</td></tr>
+<tr><td><b>Teoría en los libros</b></td><td>${IC('sec:sc','Inferencia Causal, control sintético')}</td><td>${IC('cap:rd','Inferencia Causal, cap. Regresión discontinua')}</td></tr>
+<tr><td><b>Script</b></td><td>04, 07 (C)</td><td>05, 07 (B)</td></tr></table></div>`);
+
+add('Fichas',`<h2>Fichas: demanda, fusión y concentración</h2>
+<div class="tw"><table><tr><th></th><th>Logit, nested logit y BLP</th><th>HHI y fusión</th></tr>
+<tr><td><b>Pregunta</b></td><td>¿Cuánto sustituyen los consumidores entre productos y qué margen implica?</td><td>¿Una fusión sube los precios? ¿Qué tan concentrado queda el mercado?</td></tr>
+<tr><td><b>Unidad / frecuencia</b></td><td>Producto-mercado (ciudad-mes, semana-tienda)</td><td>Mercado relevante-período</td></tr>
+<tr><td><b>Grupo tratado</b></td><td>No aplica: se estima una función de demanda</td><td>Productos de las empresas que se fusionan</td></tr>
+<tr><td><b>Grupo control</b></td><td>Se usa variación en precios con instrumentos</td><td>Rivales no fusionados; en retrospectiva, mercados sin traslape</td></tr>
+<tr><td><b>Qué se compara</b></td><td>Participaciones observadas contra predichas por el modelo</td><td>Equilibrio de precios con propiedad antes y después</td></tr>
+<tr><td><b>Datos mínimos</b></td><td>Participaciones (cantidad / tamaño de mercado), precios, características, costos o instrumentos, propiedad</td><td>Participaciones por empresa; para simular: demanda estimada y costos</td></tr>
+<tr><td><b>Supuesto clave</b></td><td>Instrumentos válidos y relevantes; forma funcional de sustitución</td><td>Competencia a lo Bertrand; mercado bien definido; HHI solo es filtro</td></tr>
+<tr><td><b>Teoría en los libros</b></td><td>${LC('mapaie','Mapa de la IO empírica')} · ${LC('gmm','GMM')} · ${LC('logit','Logit')} · ${LC('nested','Logit anidado')} · ${LC('blp','BLP')}</td><td>${LC('poder','Poder de mercado y concentración')} · ${LC('fusiones','Control de fusiones')} · ${LC('condif','Fusiones con diferenciación')}</td></tr>
+<tr><td><b>Script</b></td><td>03, 06</td><td>03, 06</td></tr></table></div>`);
+
+add('Fichas',`<h2>Ejemplos canónicos de libros de texto, simulados</h2>
+<p>El script <code>07_ejemplos_canonicos.py</code> replica la <b>estructura</b> de tres estudios clásicos con datos inventados (no reproduce los resultados originales):</p>
+<div class="tw"><table><tr><th>Ejemplo</th><th>Tratado</th><th>Control</th><th>Resultado simulado</th></tr>
+<tr><td>DiD 2×2 estilo Card–Krueger (salario mínimo)</td><td>Estado con alza</td><td>Estado vecino sin alza</td><td>DiD 2,25 (ee 0,41; verdad 2,5)</td></tr>
+<tr><td>RDD estilo Lee (victoria por poco en elecciones)</td><td>Margen ≥ 0</td><td>Margen &lt; 0 cerca del corte</td><td>Efecto 0,083 (ee 0,014; verdad 0,08)</td></tr>
+<tr><td>Control sintético estilo Abadie et al. (ley antitabaco)</td><td>Región con la ley</td><td>38 regiones donantes ponderadas</td><td>Brecha final −20,8 (verdad −20)</td></tr></table></div>
+<div class="box">Los libros de referencia para cada ejemplo son Cunningham (<i>The Mixtape</i>), Lee y Lemieux (2010) y Abadie (2021). Si me indicas el libro de clase con sus ejemplos, los replico con su estructura.</div>`);
+
+add('Fichas',`<h2>Mapa de la teoría: dónde está cada tema</h2>
+<p>La guía es el complemento de código. La teoría, las derivaciones, los casos y las presentaciones de clase están en dos libros HTML. Los enlaces abren el capítulo desde esta carpeta (<code>../</code>); no funcionan en el celular ni en GitHub salvo que publiques también los libros y cambies las bases en <code>LIBROS</code>.</p>
+<div class="tw"><table><tr><th>Tema de la guía</th><th>Libro de Inferencia Causal</th><th>Libro de Libre Competencia e IO</th></tr>
+<tr><td>Marco causal, identificación</td><td>${IC('cap:marco','Cap. Resultados potenciales')}</td><td>—</td></tr>
+<tr><td>Experimentos y observables</td><td>${IC('cap:exp','Cap. Experimentos')} · ${IC('cap:obs','Cap. Observables')}</td><td>—</td></tr>
+<tr><td>Evento financiero</td><td>${IC('sec:es','Event study (en paneles)')}</td><td>—</td></tr>
+<tr><td>DiD y escalonado</td><td>${IC('cap:did','Cap. DiD')} · ${IC('sec:guia','guía por escenarios')} · ${IC('sec:robustos','estimadores robustos')}</td><td>—</td></tr>
+<tr><td>Control sintético</td><td>${IC('sec:sc','Sección control sintético')}</td><td>—</td></tr>
+<tr><td>Regresión discontinua</td><td>${IC('cap:rd','Cap. RD')}</td><td>—</td></tr>
+<tr><td>Variables instrumentales</td><td>${IC('cap:iv','Cap. IV y LATE')}</td><td>${LC('gmm','GMM')}</td></tr>
+<tr><td>Testeo y robustez</td><td>${IC('cap:test','Cap. Testing')} · ${IC('sec:checklist','checklist')}</td><td>—</td></tr>
+<tr><td>Demanda: logit, anidado, BLP</td><td>—</td><td>${LC('logit','Logit')} · ${LC('nested','Anidado')} · ${LC('blp','BLP')} · ${LC('empirica','NEIO')}</td></tr>
+<tr><td>HHI, poder de mercado</td><td>—</td><td>${LC('poder','Poder de mercado')}</td></tr>
+<tr><td>Fusiones</td><td>—</td><td>${LC('fusiones','Control de fusiones')} · ${LC('condif','Con diferenciación')}</td></tr>
+<tr><td>Estudios de mercado de la FNE</td><td>—</td><td>${LC('estudios','Visión general')}</td></tr></table></div>
+<div class="box">Dónde están las presentaciones de clase: en el libro de Libre Competencia cada capítulo tiene su pestaña "Presentación" (diapositivas y descarga en LaTeX). Para el de Inferencia Causal no revisé si las tiene.</div>`);
+
+add('Estudio de eventos',`<h2>Estudio de eventos financiero: el orden</h2>
+<ol><li><b>Evento y fecha.</b> Día en que el mercado se entera; si se anuncia fuera de horario, el día +1. Revisa filtraciones (ventana que empiece antes).</li>
+<li><b>Ventanas.</b> Estimación [−250, −31] (sin contaminar con el evento); evento [−1, +1] principal; otras para robustez.</li>
+<li><b>Retorno normal.</b> Modelo de mercado r = α + β·r_m; alternativas: media constante, Fama–French 3–5 factores, pares de la industria.</li>
+<li><b>AR y CAR.</b> AR_t = r_t − (α̂ + β̂ r_mt); CAR = suma en la ventana; CAAR = promedio entre empresas.</li>
+<li><b>Inferencia.</b> t de corte transversal, t estandarizado de Boehmer–Musumeci–Poulsen (robusto a aumento de varianza), test de rangos de Corrado, y <b>placebo con fechas aleatorias</b>.</li>
+<li><b>Robustez.</b> Curva de especificaciones (ventanas × estimación × modelo), sin outliers, por subgrupos, eventos agrupados en la misma fecha.</li></ol>
+<h3>Problemas típicos</h3><ul><li><b>Agrupamiento de eventos</b> (misma fecha para varias empresas): los residuos se correlacionan; usa portafolios por fecha o errores agrupados.</li>
+<li><b>Aumento de volatilidad</b> el día del evento: usa t estandarizado.</li><li><b>Poca liquidez</b>: β sesgado (Scholes–Williams); revisa días sin transacción.</li>
+<li><b>Efectos confundidos</b>: otros anuncios en la ventana; limpia o controla.</li></ul>`);
+
+add('Estudio de eventos',`<h2>Estudio de eventos: código guía</h2>
+<pre><code># 01_event_study_financiero.py (extracto)
+def evento_empresa(r, m, ev, est=(-250,-31), win=(-1,1), modelo="mercado"):
+    i0, i1 = ev+est[0], ev+est[1]
+    y, x = r.values[i0:i1+1], m.values[i0:i1+1]
+    X = np.c_[np.ones_like(x), x]
+    beta = np.linalg.lstsq(X, y, rcond=None)[0]
+    e = y - X@beta;  s2 = e@e/(len(y)-2)
+    idx = np.arange(ev+win[0], ev+win[1]+1)
+    ar  = r.values[idx] - (beta[0] + beta[1]*m.values[idx])
+    car = ar.sum();  scar = car/np.sqrt(len(idx)*s2)     # CAR estandarizado
+    return car, scar
+
+caar  = car.mean()
+t_bmp = scar.mean()/(scar.std(ddof=1)/np.sqrt(n))        # Boehmer-Musumeci-Poulsen
+nulo  = placebo(ret, mkt, eventos)                       # fechas falsas: ¿el test tiene el tamaño correcto?</code></pre>
+<p><b>Salida de ejemplo</b> (efecto verdadero 3%): CAAR[−1,+1] = 2,3 %, t BMP = 5,75, placebo con media 0,01 % y desviación 0,42 %; la curva de especificaciones (30 variantes) va de 1,6 % a 4,5 %. Lectura: el signo es robusto, la magnitud depende de la ventana.</p>`);
+
+add('Inferencia causal',`<h2>Inferencia causal con paneles (DiD / event study): el orden</h2>
+<ol><li><b>Unidad y frecuencia.</b> La unidad es el nivel al que se asigna el tratamiento (o más fino, pero agrupa los errores al nivel de asignación).</li>
+<li><b>Tratados.</b> Defines la cohorte g = período de primer tratamiento. Los nunca tratados tienen g = ∞.</li>
+<li><b>Controles.</b> Nunca tratados o aún no tratados. Decide una y reporta la otra como robustez.</li>
+<li><b>Supuestos.</b> Tendencias paralelas (condicional a covariables pre, si hace falta) y no anticipación.</li>
+<li><b>Estimar.</b> No uses TWFE estático con efectos heterogéneos: compara tratados nuevos con tratados antiguos ya afectados (Goodman-Bacon). Usa Callaway–Sant'Anna, Sun–Abraham, de Chaisemartin–D'Haultfoeuille o imputación (Borusyak–Jaravel–Spiess).</li>
+<li><b>Pre-tendencias.</b> Coeficientes pre ≈ 0 y su test conjunto, con cautela: pasar el test no prueba el supuesto y filtrar por él distorsiona la inferencia (Roth 2022). Complementa con sensibilidad (HonestDiD).</li>
+<li><b>Robustez.</b> Placebo por permutación, otro control, sacar una cohorte, otra ventana, covariables.</li></ol>`);
+
+add('Inferencia causal',`<h2>DiD escalonado: código guía y resultado</h2>
+<pre><code># 02_did_event_study_escalonado.py (extracto)
+def cs_att(Y, G, control="nunca"):
+    # ATT(g,t) = cambio medio de la cohorte g entre g-1 y t, menos el de los controles
+    for g in cohortes:
+        for t in range(T):
+            ct = ~np.isfinite(G) if control=="nunca" else (G > max(t, g-1)) & (G != g)
+            att = (Y[tr,t]-Y[tr,g-1]).mean() - (Y[ct,t]-Y[ct,g-1]).mean()
+def agregar_event(df):   # promedio ponderado por tamaño de cohorte, por tiempo relativo e = t-g
+    return df.groupby("e").apply(lambda d: np.average(d.att, weights=d.n))</code></pre>
+<div class="tw"><table><tr><th>Estimador</th><th>Resultado en datos simulados</th></tr>
+<tr><td>Verdad (ATT promedio post)</td><td>1,373</td></tr>
+<tr><td>TWFE estático</td><td>1,190 (sesgado hacia abajo por efectos heterogéneos y crecientes)</td></tr>
+<tr><td>Callaway–Sant'Anna e = 0, 1, 2</td><td>0,73 · 0,98 · 1,45 (verdad 0,73 · 1,10 · 1,47)</td></tr>
+<tr><td>Placebo por permutación</td><td>p = 0,000; nulo con desviación 0,12</td></tr></table></div>
+<p class="sub">Los pre-coeficientes quedan dentro de ±2 errores estándar de cero. Eso respalda, pero no demuestra, las tendencias paralelas. Para medir cuánto se podría violar el supuesto sin perder la conclusión, usa <code>HonestDiD</code> (versión en R: <code>code_R/02</code>).</p>`);
+
+add('Control sintético',`<h2>Control sintético: el orden</h2>
+<p>Cuando hay <b>una</b> unidad tratada (un país, una región, una empresa) y muchas candidatas a control, se construye un control como promedio ponderado de donantes que reproduzca su trayectoria pre.</p>
+<ol><li><b>Unidad tratada y T0.</b> Idealmente 10 o más períodos pre; si hay pocos, el ajuste no es creíble.</li>
+<li><b>Donantes.</b> Sin tratamiento, sin shocks propios grandes, sin derrames, de estructura parecida.</li>
+<li><b>Pesos.</b> w ≥ 0 y suma 1, minimizando la distancia pre. Sin extrapolar: la tratada debe estar dentro del casco convexo de los donantes.</li>
+<li><b>Ajuste pre.</b> Mira el RMSPE pre. Si es grande, no interpretes el efecto.</li>
+<li><b>Efecto.</b> Brecha = observado − sintético en el post.</li>
+<li><b>Inferencia.</b> Placebos en el espacio: aplica el método a cada donante y compara la razón RMSPE post/pre. El p exacto es la fracción de unidades con razón igual o mayor (mínimo 1/N).</li>
+<li><b>Robustez.</b> Sacar los donantes con más peso, falso T0 en el pre, otras covariables de ajuste.</li></ol>
+<div class="box">Para varias unidades tratadas o ajuste imperfecto, mira synthetic DiD (Arkhangelsky et al.) y augmented synth.</div>`);
+
+add('Control sintético',`<h2>Control sintético: código guía y resultado</h2>
+<pre><code># 04_control_sintetico.py (extracto)
+def pesos(y1, Y0):
+    obj = lambda w: ((y1 - Y0.T @ w) ** 2).sum()
+    return minimize(obj, np.full(J, 1/J), method="SLSQP", bounds=[(0,1)]*J,
+                    constraints={"type":"eq","fun":lambda w: w.sum()-1}).x
+w, sc, brecha = sintetico(Y, T0)
+razon = rmspe(brecha[T0:]) / rmspe(brecha[:T0])           # compara con la de cada donante (placebos)</code></pre>
+<div class="tw"><table><tr><th>Diagnóstico (30 donantes, efecto verdadero llega a 3,0)</th><th>Resultado</th></tr>
+<tr><td>RMSPE pre</td><td>0,14 (5 donantes con peso mayor a 5 %)</td></tr>
+<tr><td>Efecto estimado en el post (primer, quinto y último período)</td><td>1,08 · 2,67 · 3,04</td></tr>
+<tr><td>Razón RMSPE post/pre</td><td>17,6 en la tratada; mediana 1,3 en donantes; p exacto = 0,032 (el mínimo posible con 31 unidades)</td></tr>
+<tr><td>Leave-one-out de los 3 donantes principales</td><td>efecto medio 2,42–2,48 frente a 2,43 base</td></tr>
+<tr><td>Placebo en el tiempo</td><td>brecha media −0,13 (cerca de 0)</td></tr></table></div>
+<p class="sub">Con N = 31, el p exacto no puede bajar de 0,032: con pocas unidades la inferencia por placebos es gruesa.</p>`);
+
+add('Regresión discontinua',`<h2>Regresión discontinua: el orden</h2>
+<ol><li><b>Regla de asignación.</b> D = 1{X ≥ c}. Define X (variable de asignación), c y si el corte es agudo (cumplimiento total) o difuso (instrumento).</li>
+<li><b>Validez.</b> (a) Densidad de X continua en c: si la gente puede ubicarse justo sobre el umbral, el diseño falla. (b) Covariables previas continuas en c.</li>
+<li><b>Gráfico de medias por tramos.</b> Siempre primero: el salto debe verse a simple vista.</li>
+<li><b>Estimación local.</b> Regresión lineal local con kernel triangular y ancho de banda h; usa la regla óptima de Calonico–Cattaneo–Titiunik (<code>rdrobust</code>).</li>
+<li><b>Sensibilidad.</b> Distintos h y polinomios (evita grados altos), donut (excluir lo más cercano al corte).</li>
+<li><b>Placebos.</b> Umbrales falsos y resultados que no deberían moverse.</li>
+<li><b>Interpretación.</b> Efecto <i>local</i>, para quienes están cerca del umbral; no se extrapola al resto.</li></ol>
+<div class="box">No uses polinomios de orden alto en toda la muestra (Gelman–Imbens 2019). Prefiere local lineal o cuadrático y reporta h.</div>`);
+
+add('Regresión discontinua',`<h2>Regresión discontinua: código guía y resultado</h2>
+<pre><code># 05_regresion_discontinua.py (extracto)
+def local_lineal(df, y="y", h=0.5, donut=0.0, poly=1):
+    d = df[(df.x.abs() <= h) & (df.x.abs() >= donut)]
+    k = 1 - d.x.abs()/h                                  # kernel triangular
+    D = (d.x >= 0).astype(float)
+    X = [1, D, x, D*x]   # constante, salto, pendiente a cada lado
+    # mínimos cuadrados ponderados por k; el coeficiente de D es el efecto en el corte</code></pre>
+<div class="tw"><table><tr><th>Diagnóstico (efecto verdadero 2,0)</th><th>Resultado</th></tr>
+<tr><td>Efecto local lineal, h = 0,37</td><td>2,03 (ee 0,14), IC95 % [1,76; 2,30]</td></tr>
+<tr><td>Sensibilidad a h (0,18 a 0,74) y grado 1–2</td><td>1,94 a 2,17</td></tr>
+<tr><td>Donut 0,05</td><td>2,01</td></tr>
+<tr><td>Balance de covariable pre</td><td>−0,09 (ee 0,15)</td></tr>
+<tr><td>Cortes falsos (−1, +0,5, +1)</td><td>cerca de 0; en −0,5 sale 0,31 (ee 0,16), dentro de 2 ee</td></tr>
+<tr><td>Densidad, datos limpios / con manipulación</td><td>168 vs 190 (p = 0,27) / 259 vs 91 (p &lt; 0,0001)</td></tr></table></div>
+<p class="sub">El test de densidad aquí es un binomial simple, solo ilustrativo; en trabajo real usa <code>rddensity</code>.</p>`);
+
+add('Demanda y fusiones',`<h2>Concentración, demanda y fusión: el orden</h2>
+<ol><li><b>Mercado y unidad.</b> Mercado = ciudad–mes (o similar); producto = marca–presentación; define el bien externo y el tamaño de mercado (para participaciones).</li>
+<li><b>Datos mínimos.</b> Participaciones por cantidades, precios, características, shifters de costo, propiedad.</li>
+<li><b>HHI y ΔHHI.</b> ΔHHI = 2·s_A·s_B. Sirve de filtro (umbrales de las guías), no de prueba de daño.</li>
+<li><b>Demanda.</b> Inversión de Berry: ln(s_j/s_0) = x'β − αp + ξ. El precio es endógeno: usa instrumentos (costos, características de rivales).</li>
+<li><b>Sustitución.</b> Elasticidades, razones de desvío D_jk = s_k/(1 − s_j) bajo logit; con nested logit o BLP los desvíos reflejan cercanía.</li>
+<li><b>Márgenes y presión de precios.</b> FOC de Bertrand: margen = −(Ω∘∂s/∂p)⁻¹ s; GUPPI = D·margen_rival/p; simulación del equilibrio post-fusión.</li>
+<li><b>Robustez.</b> Instrumentos alternativos, F de primera etapa, nested logit, eficiencias, pass-through de costos.</li></ol>
+<div class="tw"><table><tr><th>Resultado simulado (400 mercados)</th><th></th></tr>
+<tr><td>Coeficiente de precio (verdad −2,0)</td><td>OLS −1,81 · 2SLS −1,95 (ee 0,08)</td></tr>
+<tr><td>HHI pre / post</td><td>5.839 / 6.705 (Δ 866)</td></tr>
+<tr><td>Precio del producto 2 tras fusionar con el 3</td><td>mediana +1,3 %, media +6,1 %</td></tr></table></div>
+<div class="box">El OLS atenúa el coeficiente de precio porque precios altos se asocian a alta calidad no observada ξ. Un logit simple impone IIA: para patrones de desvío realistas pasa a <code>pyblp</code> (Conlon–Gortmaker).</div>`);
+
+add('Demanda y fusiones',`<h2>Qué datos necesito, por método</h2>
+<div class="tw"><table><tr><th>Método</th><th>Unidad</th><th>Frecuencia</th><th>Variables clave</th><th>Controles / instrumentos</th></tr>
+<tr><td>Evento financiero</td><td>empresa–día</td><td>diaria</td><td>retorno, retorno de mercado, fecha</td><td>mercado, industria, factores</td></tr>
+<tr><td>DiD / event study</td><td>unidad–período</td><td>mensual/anual</td><td>resultado, fecha de tratamiento</td><td>nunca / aún no tratados</td></tr>
+<tr><td>Fusión retrospectiva</td><td>tienda/producto–mes</td><td>mensual o semanal</td><td>precio, cantidad, overlap de la fusión</td><td>mercados sin traslape</td></tr>
+<tr><td>Demanda logit/BLP</td><td>producto–mercado</td><td>semanal/mensual</td><td>participaciones, precios, características</td><td>costos, características de rivales</td></tr>
+<tr><td>Control sintético</td><td>unidad–período</td><td>anual/trimestral</td><td>resultado pre largo</td><td>donantes ponderados</td></tr>
+<tr><td>Regresión discontinua</td><td>individuo/empresa</td><td>—</td><td>variable de asignación y umbral</td><td>ancho de banda óptimo</td></tr></table></div>
+<p>Regla de frecuencia: lo más fina que permita tu <b>asignación</b> y tus datos, pero agrupa los errores al nivel donde se asigna el tratamiento.</p>`);
+
+add('Robustez',`<h2>Catálogo de robustez, en orden</h2>
+<div class="tw"><table><tr><th>Prueba</th><th>Qué descarta</th><th>Se hace en</th></tr>
+<tr><td>Placebo en fecha (falsa)</td><td>Tendencia previa o ruido que parece efecto</td><td>01, 02</td></tr>
+<tr><td>Placebo por permutación de tratados</td><td>Inferencia mal calibrada</td><td>01, 02, 04</td></tr>
+<tr><td>Test de densidad y balance en el umbral</td><td>Manipulación de la variable de asignación</td><td>05</td></tr>
+<tr><td>Sensibilidad a ancho de banda y donut</td><td>Resultado atado a una ventana</td><td>05</td></tr>
+<tr><td>Pre-tendencias y su sensibilidad</td><td>Violación de tendencias paralelas</td><td>02</td></tr>
+<tr><td>Otro grupo de control</td><td>Resultado atado a una elección de control</td><td>02</td></tr>
+<tr><td>Sacar una cohorte / unidad</td><td>Dependencia de un caso</td><td>02</td></tr>
+<tr><td>Ventanas alternativas</td><td>Elección arbitraria de ventana</td><td>01</td></tr>
+<tr><td>Curva de especificaciones</td><td>Selección de especificación favorable</td><td>01</td></tr>
+<tr><td>Instrumentos alternativos, F, sobreidentificación</td><td>Instrumentos débiles o inválidos</td><td>03</td></tr>
+<tr><td>Anidamiento y sustitución</td><td>IIA que fuerza los desvíos</td><td>03, 06</td></tr>
+<tr><td>Varios puntos iniciales y chequeo del óptimo</td><td>Óptimo local o no convergido en BLP</td><td>06</td></tr>
+<tr><td>Derrames y anticipación</td><td>SUTVA violada; comportamiento antes de la fecha</td><td>diseño</td></tr></table></div>
+<div class="box">Una prueba de robustez sirve si <b>podría haber fallado</b>. Declara de antemano qué resultado te haría cambiar de opinión.</div>`);
+
+add('Robustez',`<h2>Errores clásicos y cómo evitarlos</h2>
+<ul><li><b>Mirar resultados antes de fijar la especificación.</b> Escribe ventana, control y covariables antes de estimar.</li>
+<li><b>TWFE estático con adopción escalonada.</b> Usa estimadores robustos y reporta los pesos negativos si usas TWFE.</li>
+<li><b>Errores estándar sin agrupar</b> o agrupados al nivel equivocado (el nivel de asignación manda).</li>
+<li><b>Pocos clusters</b> (&lt; 30–40): bootstrap salvaje o inferencia de aleatorización.</li>
+<li><b>Controles posteriores al tratamiento</b> (malos controles): condicionan por algo que el tratamiento cambia.</li>
+<li><b>Instrumento débil:</b> F de primera etapa baja; usa Anderson–Rubin o LIML.</li>
+<li><b>Confundir significancia con magnitud:</b> siempre traduce el efecto a pesos o puntos porcentuales.</li>
+<li><b>HHI como prueba de daño:</b> es un filtro estructural; el daño se prueba con precios, desvíos y entrada.</li></ul>`);
+
+add('Nested logit y BLP',`<h2>Nested logit y BLP con pyblp: el orden</h2>
+<p>Del modelo simple al complejo; cada paso sirve de chequeo del siguiente. El logit simple impone IIA (los desvíos son proporcionales a participaciones), que es justo lo que una fusión pone en juego.</p>
+<ol><li><b>Logit: OLS contra 2SLS.</b> Mide cuánto sesga la endogeneidad del precio.</li>
+<li><b>Nested logit.</b> Agrupa productos en nidos (por tipo, calidad, formato). El parámetro ρ ∈ [0,1) mide la correlación dentro del nido: ρ cerca de 1 = los consumidores sustituyen casi solo dentro del nido. Necesita instrumentos también para la participación dentro del nido.</li>
+<li><b>BLP.</b> Coeficientes aleatorios σ en características (heterogeneidad de preferencias). Se resuelve por GMM con integración numérica; usa varios puntos de partida.</li>
+<li><b>Oferta.</b> Agregar la oferta (FOC de Bertrand) da más momentos y costos marginales implícitos, que deben ser positivos.</li>
+<li><b>Diagnósticos.</b> Primera etapa, elasticidades propias (&lt; −1), márgenes y costos plausibles, desvíos con sentido económico.</li>
+<li><b>Fusión.</b> Cambia la matriz de propiedad, resuelve el equilibrio de precios (<code>compute_prices</code>), con y sin eficiencias de costo.</li>
+<li><b>Robustez.</b> Instrumentos alternativos (BLP, diferenciación de Gandhi–Houde, óptimos), integración más fina, varios óptimos locales, otra especificación de X2.</li></ol>
+<div class="box">Buenas prácticas de Conlon–Gortmaker: varios puntos iniciales, comprobar que el gradiente es cero y el hessiano definido positivo, reportar el número de condición, y usar instrumentos óptimos o de diferenciación cuando los de BLP son débiles.</div>`);
+
+add('Nested logit y BLP',`<h2>Nested logit y BLP: código guía y resultado</h2>
+<pre><code># 06_nested_logit_blp_pyblp.py (extracto)
+sim = pyblp.Simulation((f1, None, f3), product_data=ids, rho=0.5, beta=[0.5,-2,1], ...)   # datos con verdad conocida
+prob = pyblp.Problem(pyblp.Formulation("1 + prices + x"), datos_con_instrumentos)
+res  = prob.solve(rho=0.3, optimization=pyblp.Optimization("l-bfgs-b", {"gtol": 1e-8}))     # nested logit
+# BLP con oferta: formulaciones X1, X2 (aleatorio) y X3 (costos); alfa no se concentra
+prob = pyblp.Problem((f1, f2, f3), datos, integration=pyblp.Integration("product", 5), costs_type="log")
+res  = prob.solve(sigma=[[0.5]], beta=[[nan],[-1.5],[nan]], method="1s")
+p1   = res.compute_prices(firm_ids=firmas_post_fusion, costs=costos_con_eficiencias)</code></pre>
+<div class="tw"><table><tr><th>Resultado (datos simulados)</th><th>Verdad</th><th>Estimado</th></tr>
+<tr><td>Logit OLS, precio</td><td>−2,0</td><td>−3,35 (distorsionado: precio correlacionado con calidad y con la estructura de nidos)</td></tr>
+<tr><td>Logit 2SLS, ignorando los nidos</td><td>−2,0</td><td>−3,46: el logit mal especificado no se arregla con instrumentos</td></tr>
+<tr><td>Nested logit 2SLS, precio / ρ</td><td>−2,0 / 0,5</td><td>−1,96 / 0,52</td></tr>
+<tr><td>BLP con oferta, precio / σ</td><td>−2,0 / 0,8</td><td>−2,02 / 0,77</td></tr>
+<tr><td>Elasticidad propia media</td><td>—</td><td>−6,0; costos mínimos 0,59 (positivos)</td></tr>
+<tr><td>Fusión de las empresas 1 y 2: precio de las partes</td><td>—</td><td>+0,7 % (mediana +0,3 %); rivales +0,0 %</td></tr>
+<tr><td>Con eficiencias de 10 % del costo de las partes</td><td>—</td><td>−6,7 %</td></tr></table></div>
+<p class="sub">La fusión sube poco el precio porque en estos datos las partes tienen participaciones pequeñas y el bien externo captura más del 85 % del desvío. La conclusión depende de los datos, no del método.</p>`);
+
+add('R y Stata',`<h2>Las mismas plantillas en R y en Stata</h2>
+<p>Cada método tiene su versión en <code>code_R/</code> y <code>code_stata/</code> con el mismo orden de pasos que el script de Python. Úsalas con los paquetes de referencia de cada comunidad.</p>
+<div class="tw"><table><tr><th>Método</th><th>R (carpeta code_R)</th><th>Stata (carpeta code_stata)</th></tr>
+<tr><td>Evento financiero</td><td>base R; referencia <code>eventstudies</code></td><td><code>regress</code> + <code>predict</code>; referencia <code>estudy</code>, <code>eventstudy2</code></td></tr>
+<tr><td>DiD escalonado</td><td>base R + bloque con <code>did</code>, <code>fixest::sunab</code></td><td><code>reghdfe</code>, <code>csdid</code>, <code>eventstudyinteract</code>, <code>honestdid</code>, <code>bacondecomp</code></td></tr>
+<tr><td>HHI, logit y fusión</td><td>base R (2SLS y equilibrio a mano)</td><td><code>ivregress 2sls</code>, <code>estat firststage</code>; fusión con <code>mergersim</code></td></tr>
+<tr><td>Control sintético</td><td>base R (pesos con <code>optim</code>); referencia <code>Synth</code>, <code>augsynth</code>, <code>synthdid</code></td><td><code>synth</code>, <code>synth_runner</code></td></tr>
+<tr><td>Regresión discontinua</td><td>base R; referencia <code>rdrobust</code>, <code>rddensity</code></td><td><code>rdrobust</code>, <code>rddensity</code>, <code>rdplot</code></td></tr>
+<tr><td>Nested logit</td><td>2SLS de Berry en base R (<code>06_nested_logit.R</code>)</td><td><code>ivregress 2sls</code> con instrumentos de nido</td></tr>
+<tr><td>BLP (coeficientes aleatorios)</td><td>implementación didáctica en base R, solo demanda (<code>07_blp_coeficientes_aleatorios.R</code>); referencia: paquete <code>BLPestimatoR</code>, no probado</td><td>sin paquete estándar; usa pyblp</td></tr></table></div>
+<h3>Estado de verificación</h3>
+<ul><li><b>R:</b> los seis scripts corren con R 4.5.2 y recuperan los parámetros simulados. Instalé <code>did</code>, <code>fixest</code>, <code>Synth</code>, <code>rdrobust</code> y <code>rddensity</code> y sus bloques corren: <code>did</code> y <code>fixest::sunab</code> reproducen exactamente mi Callaway–Sant'Anna manual (efecto 0,77 · 1,08 · 1,39 en e = 0, 1, 2); <code>rdrobust</code> da 2,05 con IC robusto [1,80; 2,31] y <code>rddensity</code> rechaza solo con manipulación; <code>Synth</code> da un efecto de 3,25 al final (verdad 3,0). El nested logit (06) recupera precio −1,99 y ρ = 0,50 (verdad −2,0 y 0,5). El BLP hecho a mano (07) usa contracción, GMM concentrado en σ, elasticidades, desvíos y fusión con eficiencias; en una muestra da precio −2,18 y σ = 0,91 (verdad −2,0 y 0,8), con elasticidad propia media −2,8, costos implícitos positivos y fusión de +7,4 % en las partes (+3,1 % con eficiencias de 10 %). No calcula errores estándar ni prueba varios óptimos: para trabajo real usa pyblp. <code>HonestDiD</code> (Rambachan–Roth) también corre: con efecto en e = 0 de 0,77, el intervalo excluye cero hasta Mbar = 1 [0,12; 1,51] y lo incluye en Mbar = 1,5 [−0,12; 1,77]; es decir, la conclusión aguanta violaciones de tendencia paralela de hasta cerca de una vez la mayor pre-tendencia observada.</li>
+<li><b>Stata (MP, ejecutado en lote):</b> corren sin errores los archivos <code>01</code> a <code>06</code>. Instalé <code>rdrobust</code>, <code>rddensity</code>, <code>eventstudyinteract</code> y <code>synth_runner</code> (este último desde GitHub: no está en SSC). Resultados: <code>02</code> con <code>csdid</code>, Sun–Abraham (mismos efectos: 0,68 · 1,11 · 1,33 en e = 0, 1, 2), test conjunto de pre-tendencias (p = 0,15) y <code>honestdid</code>; <code>04</code> con <code>synth</code> y <code>synth_runner</code>; <code>05</code> con <code>rdrobust</code> (efecto 2,05, IC robusto [1,80; 2,33]) y <code>rddensity</code> (p = 0,20, sin manipulación). En <code>05</code> uno de los cuatro cortes falsos (−0,5) sale significativo (0,56, p = 0,011): un falso positivo entre cuatro pruebas, que conviene revisar con otro ancho de banda. En <code>01</code> (evento financiero) ya están el placebo con fechas falsas (media nula 0,0000, sd 0,0046) y la curva de 30 especificaciones (CAAR de 1,4 % a 3,9 %), con los mismos resultados cualitativos que Python y R.</li>
+</ul>
+<pre><code>Rscript code_R/02_did_event_study_escalonado.R
+* en Stata:  do code_stata/02_did_event_study_escalonado.do</code></pre>`);
+
+add('Fuentes',`<h2>Fuentes y código de referencia (los mejores expositores)</h2>
+<h3>Diferencias en diferencias e inferencia causal</h3><ul>
+<li>Roth, Sant'Anna, Bilinski y Poe (2023), <a href="https://arxiv.org/pdf/2201.01194v3.pdf">What's trending in difference-in-differences?</a>: la síntesis para empezar.</li>
+<li>Baker, Callaway, Cunningham, Goodman-Bacon y Sant'Anna (2025), <a href="https://arxiv.org/pdf/2503.13323v3">guía práctica de DiD</a>, con código de replicación en R y Stata.</li>
+<li>Cunningham, <a href="https://mixtape.scunning.com/">Causal Inference: The Mixtape</a>: código en R y Stata (hay portes comunitarios a Python).</li>
+<li>Freedman et al. (NBER w31842), <a href="https://nber.org/system/files/working_papers/w31842/w31842.pdf">adopción escalonada como sub-experimentos</a>.</li>
+<li>Abadie, Diamond y Hainmueller (2010, JASA) y Abadie (2021, JEL) para control sintético; Arkhangelsky et al. (2021) para synthetic DiD.</li>
+<li>Calonico, Cattaneo y Titiunik (2014) y Cattaneo, Idrobo y Titiunik (2020) para regresión discontinua; paquetes <code>rdrobust</code> y <code>rddensity</code>.</li>
+<li>Paquetes: R <code>did</code>, <code>fixest</code>, <code>HonestDiD</code>; Stata <code>csdid</code>, <code>reghdfe</code>.</li></ul>
+<h3>Estudios de eventos</h3><ul>
+<li>MacKinlay (1997), <a href="https://econpapers.repec.org/RePEc:aea:jeclit:v:35:y:1997:i:1:p:13-39">Event Studies in Economics and Finance</a>, JEL.</li>
+<li>Kothari y Warner (2007), <a href="https://www.bu.edu/econ/files/2011/01/KothariWarner2.pdf">Econometrics of Event Studies</a>.</li>
+<li>Campbell, Lo y MacKinlay, <i>The Econometrics of Financial Markets</i>, cap. 4.</li></ul>
+<h3>Demanda, fusiones y competencia</h3><ul>
+<li>Conlon y Gortmaker (2020), <a href="https://econpapers.repec.org/RePEc:bla:randje:v:51:y:2020:i:4:p:1108-1161">Best practices for differentiated products demand estimation with PyBLP</a>; documentación en <a href="https://pyblp.readthedocs.io/en/stable/introduction.html">pyblp.readthedocs.io</a>.</li>
+<li>Conlon y Gortmaker, <a href="https://nber.org/papers/w31605">microdatos en la estimación de demanda con PyBLP</a>.</li>
+<li>Curso Mixtape Sessions de estimación de demanda (repositorio Mixtape-Sessions/Demand-Estimation).</li>
+<li>Nevo (2000), guía práctica de BLP; Miller y Weinberg (2017); Farrell y Shapiro (2010) para UPP.</li></ul>
+<p class="sub">Los enlaces vienen de búsquedas web; verifica la versión publicada antes de citar. No revisé la retrospectiva de Ashenfelter–Hosken–Weinberg ni el código de cada repositorio: confirma ambos antes de usarlos como referencia.</p>`);
+
+add('Fuentes',`<h2>Cómo seguir: plantilla de uso</h2>
+<ol><li>Copia <code>00_esqueleto_estudio.py</code> y llena la clase <code>Estudio</code> (pregunta, unidad, frecuencia, tratados, controles, supuestos) <b>antes</b> de cargar datos.</li>
+<li>Elige el script (01, 02 o 03) y reemplaza solo la función de carga de datos, respetando el contrato.</li>
+<li>Corre el flujo en orden: diagnósticos primero, estimación principal después, robustez al final.</li>
+<li>Deja en una carpeta <code>out/</code> el gráfico principal y la tabla de robustez.</li></ol>
+<pre><code>cd code
+python3 01_event_study_financiero.py
+python3 02_did_event_study_escalonado.py
+python3 03_demanda_hhi_fusion.py
+python3 04_control_sintetico.py
+python3 05_regresion_discontinua.py
+python3 06_nested_logit_blp_pyblp.py    # requiere pyblp</code></pre>
+<p>El código completo (Python, R y Stata) está en <a href="codigo.html">codigo.html</a>, legible y copiable desde el celular. Siguiente paso natural, si lo quieres: ejecutar los bloques con paquetes de R y las versiones de Stata en tu máquina y corregir lo que falle.</p>`);
+
+// ---- navegación
+const groups=[...new Set(S.map(s=>s.g))];let cur=0;
+const main=document.getElementById('main');
+main.innerHTML=S.map((s,i)=>`<section class="slide" id="s${i}">${s.h}<div class="nav"><button onclick="go(${i-1})">← Anterior</button><span class="sub">${i+1} / ${S.length}</span><button onclick="go(${i+1})">Siguiente →</button></div></section>`).join('');
+document.getElementById('tabs').innerHTML=groups.map(g=>`<button data-g="${g}">${g}</button>`).join('');
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go(S.findIndex(s=>s.g===b.dataset.g)));
+function go(i){if(i<0||i>=S.length)return;cur=i;document.querySelectorAll('.slide').forEach((e,k)=>e.classList.toggle('on',k===i));
+document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.g===S[i].g));
+document.getElementById('pos').textContent=S[i].g;window.scrollTo(0,0);try{location.hash=i}catch(e){}}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1)});
+go(parseInt(location.hash.slice(1))||0);
+</script></body></html>

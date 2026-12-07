@@ -1,0 +1,122 @@
+\chapter{Síntesis: cuándo usar cada técnica}\label{cap:sintesis}
+
+Este capítulo reúne lo anterior en una guía de decisión. La regla de oro del apunte: \emph{primero se argumenta identificación (de dónde viene la variación y qué supuesto la valida), después se elige el estimador}. La mayoría de los errores aplicados vienen de elegir el estimador y recién después preguntarse por la variación.
+
+\section{Cinco preguntas antes de elegir método}
+\begin{enumerate}[leftmargin=*]
+\item \textbf{¿Qué estimando quiero?} ATE, ATT, LATE, efecto en el umbral, efecto dinámico, efecto sobre cuantiles, derrames. El método limita qué estimando se puede obtener.
+\item \textbf{¿Cómo se asigna el tratamiento?} (el mecanismo de asignación del cap.~\ref{cap:marco}) ¿Aleatorio? ¿Según $X$ observables? ¿Según una regla con umbral? ¿Según una decisión de la unidad que no observo?
+\item \textbf{¿Qué datos tengo?} Corte transversal, cortes repetidos, panel (¿cuántos períodos antes/después?, ¿cuántas unidades tratadas y controles?), un instrumento, una variable con umbral.
+\item \textbf{¿Qué supuesto no testeable estoy comprando y cuánto lo creo?} (unconfoundedness, tendencias paralelas, exclusión, continuidad). El mejor método es el cuyo supuesto es más creíble \emph{en este contexto}, no el más sofisticado.
+\item \textbf{¿Cómo haré la inferencia?} Nivel de agrupamiento, número de clusters, tests múltiples, poder.
+\end{enumerate}
+
+\section{Tabla maestra de métodos}
+\begin{center}
+\scriptsize
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.6cm}@{}}
+\toprule
+\textbf{Método} & \textbf{Supuesto clave} & \textbf{Estimando} & \textbf{Cuándo conviene} & \textbf{Alertas / cuándo falla} \\
+\midrule
+\endhead
+\textbf{Experimento} (cap.~\ref{cap:exp}) & Asignación aleatoria ($D\indep Y(\cdot)$), SUTVA & ATE, ITT & Puedo asignar y medir; cuestión éticamente factible; quiero máxima credibilidad & Costo; derrames; atrición; validez externa; poca potencia si $N$ chico \\
+\textbf{Regresión / matching / IPW / AIPW} (cap.~\ref{cap:obs}) & Unconfoundedness condicional + solapamiento & ATE, ATT & Se sabe (o se defiende) que $X$ captura todo lo que decide el tratamiento; hay buen solapamiento & No testeable; malos controles; falta de solapamiento; sesgo del matching con varias $X$ continuas \\
+\textbf{DiD 2$\times$2 / TWFE en bloque} (cap.~\ref{cap:did}) & Tendencias paralelas, sin anticipación & ATT (en el tiempo) & Reforma que llega a unos y no a otros en una fecha común; confusores fijos en el tiempo & Pretendencias con poco poder; shocks diferenciales; pocos clusters \\
+\textbf{DiD escalonado} (Sun--Abraham, CS, BJS, dCDH) & Tendencias paralelas entre cohortes y controles limpios & $ATT(g,t)$, event study & Adopción en distintas fechas con efectos que cambian en el tiempo & TWFE sesga (comparaciones prohibidas); elegir control never/not-yet; tratamiento reversible $\Rightarrow$ dCDH \\
+\textbf{Event study} & Idem + sin anticipación & Efecto por tiempo relativo $\ell$ & Ver dinámica y pretendencias & Leads planos no prueban nada sobre el post; binning de extremos \\
+\textbf{DDD} & Tendencias paralelas \emph{diferenciales} iguales en dos grupos & ATT & Hay un grupo en los mismos lugares no afectado por la política & Falla si el grupo auxiliar tiene otras tendencias \\
+\textbf{Control sintético / SDID} & Buen ajuste pre, casco convexo; (SDID: paralelas ponderadas) & ATT (1 o pocas unidades) & Pocas unidades tratadas, muchos períodos pre & Mal ajuste pre; inferencia por placebo; pocos donantes \\
+\textbf{IV / LATE} (cap.~\ref{cap:iv}) & Relevancia, independencia, exclusión, monotonía & LATE (compliers) & Instrumento aleatorio o cuasi-aleatorio, con primera etapa fuerte & Exclusión; instrumentos débiles; el efecto es local; cambia con el instrumento \\
+\textbf{RD sharp / fuzzy} (cap.~\ref{cap:rd}) & Continuidad en el umbral, sin manipulación (fuzzy: + IV) & Efecto en el umbral ($\ATT(\kappa)$, LATE) & Regla de asignación por umbral que no se puede manipular & Local; manipulación; pocos datos en el umbral; running variable discreta \\
+\textbf{RKD} & Suavidad; cambio de pendiente en el tratamiento & Efecto marginal & El tratamiento cambia de pendiente, no de nivel & Exigente en datos y en suavidad \\
+\textbf{Efectos cuantílicos} (cap.~\ref{cap:mas}) & Los del diseño subyacente + tratamiento de distribuciones & QTE, LQTE, CiC & Importa la distribución (quién gana) & No es el efecto sobre la unidad en ese cuantil \\
+\textbf{MTE / PRTE} & IV con variación rica en el PS & MTE, ATE, ATT, PRTE & Heterogeneidad esencial; extrapolar a otra política & Exige instrumentos continuos o ricos \\
+\textbf{DML, bosques causales} (cap.~\ref{cap:ml}) & Los del diseño (p.\,ej. unconfoundedness) & ATE; CATE & Muchos controles; heterogeneidad & No arregla identificación; hay que validar \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\section{Árbol de decisión general}
+\begin{enumerate}[leftmargin=*]
+\item \textbf{¿Pude asignar yo el tratamiento al azar (o hay un sorteo)?}
+ \begin{itemize}[leftmargin=*]
+ \item Sí, con cumplimiento perfecto $\Rightarrow$ diferencia de medias o regresión con controles baseline; inferencia robusta, por clusters, por aleatorización o wild bootstrap según el diseño (cap.~\ref{cap:exp}).
+ \item Sí, pero con incumplimiento $\Rightarrow$ \textbf{ITT} y \textbf{IV/LATE} con la asignación como instrumento (cap.~\ref{cap:iv}).
+ \end{itemize}
+\item \textbf{¿Hay una regla con umbral en una variable continua?} $\Rightarrow$ \textbf{RD} (sharp o fuzzy); diagnósticos de densidad, balance y placebos (cap.~\ref{cap:rd}). Si el cambio es de pendiente, RKD.
+\item \textbf{¿Hay un instrumento creíble (aleatorio, exclusión defendible)?} $\Rightarrow$ \textbf{IV}; mostrar forma reducida, primera etapa con $F$ efectiva, Anderson--Rubin si es débil y describir a los compliers.
+\item \textbf{¿Tengo datos antes y después, con un grupo no tratado?}
+ \begin{itemize}[leftmargin=*]
+ \item Pocas unidades tratadas (idealmente una) y muchos períodos pre $\Rightarrow$ \textbf{SC o SDID}.
+ \item Muchas unidades tratadas $\Rightarrow$ \textbf{DiD}: aplicar el árbol de la sec.~\ref{sec:decision} (¿tratamiento reversible? ¿una fecha o escalonado? ¿controles never-treated? ¿covariables? ¿pocos clusters?).
+ \end{itemize}
+\item \textbf{¿Solo tengo un corte transversal, y creo que $X$ captura la selección?} $\Rightarrow$ \textbf{unconfoundedness}: regresión (saturada), matching con PS, IPW y \textbf{AIPW/DML}; mostrar solapamiento, balance y sensibilidad. Si no creo en unconfoundedness, buscar otro diseño (1--4) o ser explícito de que el resultado es descriptivo.
+\item \textbf{¿Quiero ir más allá del efecto promedio?} Distribución $\Rightarrow$ QTE/CiC; derrames $\Rightarrow$ saturación aleatoria o mapeos de exposición; otra población $\Rightarrow$ validez externa y MTE; heterogeneidad observada $\Rightarrow$ bosques causales o meta-learners (cap.~\ref{cap:mas}, \ref{cap:ml}).
+\item \textbf{Siempre:} tests múltiples (Holm, Romano--Wolf o un índice), análisis de poder, pre-registro si es posible (cap.~\ref{cap:test}).
+\end{enumerate}
+
+\paragraph{Para DiD en detalle.} Empieza por la guía por escenarios (sec.~\ref{sec:guia}); luego ver la sec.~\ref{sec:diseno} (en qué diseño estoy y qué estimador usar: clásico, escalonado, dosis, general) y el checklist de la sec.~\ref{sec:checklist}. Sobre cómo se ven los resultados y qué creer de ellos, la sec.~\ref{sec:supuestos}. Cuando no creas en tendencias paralelas: covariables y tendencias lineales (sec.~\ref{sec:covariables}) o IFE/SC/SDID/HonestDiD (sec.~\ref{sec:alternativas}). Para el detalle por diseño: TWFE fuera del clásico (sec.~\ref{sec:twfefuera}), escalonado (secs.~\ref{sec:bst}, \ref{sec:robustos}, \ref{sec:bstextra}), dosis (sec.~\ref{sec:had}) y diseños generales (sec.~\ref{sec:general}).
+
+\section{Comparaciones que conviene tener claras}
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.1cm}X@{}}
+\toprule
+\textbf{Comparación} & \textbf{Criterio} \\
+\midrule
+RD vs.\ IV & Ambos son locales. RD cuando el instrumento \emph{es} un umbral (y el supuesto, continuidad, es más débil y testeable). IV cuando se tiene otra fuente exógena; exige exclusión. El RD fuzzy es IV con umbral. \\
+DiD vs.\ SC & DiD con \emph{muchas} unidades y pocos períodos (paralelas); SC con \emph{pocas} unidades y muchos períodos (ajuste pre). Si California ya divergía antes del tratamiento, DiD no sirve; SDID combina ambos. \\
+DiD vs.\ unconfoundedness & DiD permite confusores \emph{fijos} no observados; unconfoundedness exige observar todos los confusores. Con panel y tendencias creíbles, DiD suele ser más creíble. \\
+Regresión vs.\ matching vs.\ IPW vs.\ AIPW & Mismos supuestos. Regresión pondera por varianza condicional del tratamiento; matching por la distribución de $X$ de los tratados; IPW sufre con $\hat e\approx0,1$; AIPW es doblemente robusto y base del DML. \\
+TWFE vs.\ estimadores modernos & TWFE solo con una fecha, o never-treated y efectos estables. Con escalonado y efectos dinámicos, usar Sun--Abraham, CS, BJS o dCDH; \texttt{bacondecomp} para ver el problema. \\
+ITT vs.\ LATE vs.\ ATE & ITT: efecto de la política tal como se implementó. LATE: efecto del tratamiento para compliers. ATE: para todos (requiere supuestos adicionales o homogeneidad). \\
+Wild bootstrap vs.\ SE agrupados & Con menos de 40 tratados o menos de 40 controles (Clarke: menos de 50 clusters) conviene \emph{simular la cobertura} y usar wild cluster bootstrap u otros procedimientos para pocos grupos (sec.~\ref{sec:inferencia}). Con $\ge40$ tratados y $\ge40$ controles, el libro de de Chaisemartin y D'Haultfœuille recomienda IC con HC2 y el ajuste de Bell--McCaffrey, no solo SE agrupados. \\
+Holm vs.\ Romano--Wolf vs.\ BH & Holm: simple y sin supuestos. Romano--Wolf: más potente con resultados correlacionados. BH: control de FDR para exploración. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Qué reportar siempre, por método}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Experimento:} balance baseline, ITT y, si hay incumplimiento, LATE; tabla de atrición; inferencia consistente con el diseño; efecto mínimo detectable.
+\item \textbf{Observables:} histogramas del PS y solapamiento, balance post-ajuste (sesgo estandarizado), estimadores alternativos (regresión, matching, IPW, AIPW), sensibilidad a confusión no observada.
+\item \textbf{DiD / event study:} gráfico de tendencias, event study con leads y lags, estimador robusto (CS, BJS, SA o dCDH) junto al TWFE, descomposición de Bacon, HonestDiD, wild bootstrap si hay pocos clusters.
+\item \textbf{SC / SDID:} ajuste pre (RMSPE), pesos de donantes, placebos en el espacio y en el tiempo, razón RMSPE.
+\item \textbf{IV:} primera etapa y forma reducida, $F$ efectiva, intervalos Anderson--Rubin, características de los compliers, argumento de exclusión y pruebas de falsificación.
+\item \textbf{RD:} gráfico RD con bins, estimación local con ancho óptimo y IC robusto con corrección de sesgo, sensibilidad a ancho/kernel/polinomio, test de densidad, balance, placebos y donut.
+\item \textbf{ML:} esquema de validación (\emph{cross-fitting}), estabilidad ante distintos aprendices base y qué supuesto identifica.
+\end{itemize}
+
+\section{Errores frecuentes}
+\begin{enumerate}[leftmargin=*]
+\item Elegir el estimador antes de argumentar de dónde viene la variación.
+\item Interpretar «leads planos» o «pasó el test de balance» como prueba del supuesto de identificación.
+\item Controlar por variables posteriores al tratamiento (mediadores, colliders).
+\item TWFE con adopción escalonada y efectos dinámicos, sin chequear.
+\item Agrupar errores «igual» con muy pocos clusters.
+\item Usar $F>10$ como certificado de instrumento fuerte; olvidar que el LATE es local.
+\item Polinomios globales de alto orden en RD; elegir el ancho a mano.
+\item Reportar solo los resultados significativos entre muchos (sin corrección por tests múltiples).
+\item Ignorar el poder estadístico (un nulo con poca potencia no es evidencia de efecto cero).
+\item Extrapolar un efecto local (LATE, umbral, ATT) a otra población sin argumentar validez externa.
+\end{enumerate}
+
+\section{Mini casos: ¿qué método?}
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{5.2cm}X@{}}
+\toprule
+\textbf{Situación} & \textbf{Método razonable (y por qué)} \\
+\midrule
+Un estado aprueba una ley y otros 40 no, con 15 años de datos anuales & DiD con event study, pero con \emph{un solo} tratado la inferencia estándar no es confiable: procedimientos para pocos tratados (Conley--Taber, Ferman--Pinto) o control sintético. Si hay varios estados con distintas fechas, estimador escalonado (CS/BJS/SA) y wild bootstrap si hay pocos clusters. \\
+Un solo país adopta una política y hay 30 países de comparación, 25 años pre & Control sintético / SDID; inferencia por placebos. \\
+Una beca se da a quienes tienen puntaje $\ge500$ & RD (sharp si todos los elegibles reciben; fuzzy si no); densidad, balance, ancho óptimo. \\
+Un sorteo de vales con no todos usándolos & ITT y LATE (IV con el sorteo como instrumento). \\
+Un programa con cobertura focalizada donde se observa mucha información de los participantes & Matching/PS/AIPW (o DML si hay muchos controles); sensibilidad; ser cauto con el supuesto. \\
+Entrada y salida de empresas de un índice bursátil, varias veces & Tratamiento reversible $\Rightarrow$ dCDH (\texttt{did\_multiplegt\_dyn}) con placebos. \\
+Un tratamiento con efectos que parecen distintos según el nivel de ingreso & Efectos heterogéneos: CATE (bosque causal) y/o QTE; validar en muestra separada y corregir por tests múltiples. \\
+Vacunar en una aldea reduce el riesgo en la vecina & Derrames: saturación aleatoria o mapeos de exposición; cuidado con SUTVA. \\
+\bottomrule
+\end{tabularx}
+\end{center}

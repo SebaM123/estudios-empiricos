@@ -1,0 +1,140 @@
+\chapter{Machine learning y causalidad}\label{cap:ml}
+
+\section{La lógica del aprendizaje automático}
+El ML usa instrucciones que una máquina aplica para «aprender» sobre un contexto, típicamente \emph{predecir} o \emph{clasificar} casos no vistos. En nuestro caso, aprender suele significar predecir lo mejor posible un resultado, por ejemplo un estado contrafactual. Dos extensiones respecto de la econometría de los capítulos anteriores: (i) se aprende \emph{también qué variables incluir} (no solo los parámetros), y (ii) el aprendizaje («entrenamiento») se hace en una partición de los datos y la predicción en otra: si se entrenara y evaluara con los mismos datos, incluir muchas variables daría predicciones excelentes pero que solo capturan ruido de esa muestra (\emph{sobreajuste}), y no se generalizarían. Textos: Hastie, Tibshirani y Friedman (2017), Hansen (2022), Chernozhukov et al.\ (2024); revisiones: Mullainathan y Spiess (2017), Athey e Imbens (2019), Varian (2014).
+
+\subsection{Predicción vs.\ parámetros}
+Mullainathan y Spiess: el ML pertenece al compartimento de $\hat y$, no al de $\hat\beta$. En econometría preocupa el sesgo sistemático de $\hat\beta$ (o $\hat\tau$); en ML no importan los parámetros sino cómo sirven para predecir bien \emph{fuera de muestra}. Para medir qué es «bien» se minimiza una función de pérdida $L(\hat y,y)$, no en la muestra (trivial con $\hat y=y$) sino su valor esperado $\E_{y,x}[L(\hat f(X),y)]$ en datos nuevos de la misma distribución: típicamente error cuadrático $(y-\hat f(X))^2$ o absoluto $|y-\hat f(X)|$.
+
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+\textbf{Etiqueta econométrica} & \textbf{Etiqueta ML} & \textbf{Nota} \\
+\midrule
+Estimación & Entrenamiento (\emph{training}) & Ajustar un modelo para predecir con datos nuevos \\
+Muestra de estimación & Muestra de entrenamiento & No necesariamente la usada en la estimación final \\
+Covariables $X_i$ & \emph{Features}/atributos & Variables independientes \\
+Parámetros de regresión & Pesos (\emph{weights}) & Coeficientes estimados \\
+Observaciones & Instancias/ejemplos & Datos disponibles \\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{Modelo oráculo}: estudiar propiedades suponiendo que las predicciones auxiliares se hacen bien (análogo a conocer el DGP). \textbf{Aprendizaje supervisado} (se observa $y$ y $X$; casi todo el ML causal) vs.\ \textbf{no supervisado} (solo $X$; se clasifica por características).
+
+\subsection{Consideraciones para la economía}
+Athey (2018): el ML aporta valor cuando se busca estimación semiparamétrica (muchas zonas locales de datos), hay muchas covariables en relación con las observaciones o hay que determinar formas funcionales. Hay problemas de economía que son de \emph{predicción para política} (Kleinberg et al., 2015): predecir el valor agregado de un docente, la duración del desempleo, a quién fiscalizar, quién tiene alto riesgo, la capacidad crediticia o quién se beneficia de una cirugía. Athey (2017): aplicar algoritmos «de caja» es simple, pero pasar de predecir a decidir política exige más (interpretación, equidad, no discriminación, manipulación de datos). Además, buena parte de la aplicación del ML está en la literatura de efectos de tratamiento (RCT, unconfoundedness condicional, IV, DiD, RD).
+
+\subsection{Selección de modelos, validación cruzada y regularización}
+En econometría el modelo lo guía la teoría; en ML la \emph{selección de modelos} es parte central: se evalúan modelos y \emph{parámetros de ajuste} (\emph{tuning parameters}: número de variables, cortes, cuánto penalizar la complejidad) según el desempeño fuera de muestra.
+
+\paragraph{Validación cruzada de $K$ pliegues} (Geisser, 1975; ver Chetverikov, 2024):
+\begin{enumerate}[leftmargin=*]
+\item Dividir al azar los datos en $K$ partes (\emph{folds}) $I_k$ de $\approx N/K$ observaciones.
+\item Para cada $k$: (a) sacar el pliegue $k$; (b) estimar $\hat f^{(-k)}$ con el resto; (c) predecir $\hat y_i=\hat f^{(-k)}(X_i)$ para $i\in I_k$; (d) calcular $\mathrm{MSE}_k=\frac1{N_k}\sum_{i\in I_k}(y_i-\hat y_i)^2$.
+\item $\mathrm{MSE}_{CV}=\frac1K\sum_k\mathrm{MSE}_k$; se escoge el valor del parámetro de ajuste que lo minimiza.
+\end{enumerate}
+Se usan 5 o 10 pliegues (las ganancias de varianza son pequeñas después; Hastie et al.); con $K=N$ es \emph{leave-one-out} (LOOCV): costoso, salvo en modelos lineales con fórmula cerrada.
+
+\paragraph{Sobreajuste y regularización.} Con $N$ observaciones y constante más $N-1$ regresores no colineales, $R^2=1$: pero fuera de muestra las variables irrelevantes aumentan fuertemente la varianza de las predicciones. Se prefiere la \emph{parsimonia}; la \textbf{regularización} penaliza la complejidad añadiendo un término a la pérdida (parámetros de ajuste elegidos por CV).
+
+\paragraph{$k>N$ y esparcidad.} El ML opera con \emph{big data}, incluso con más variables que observaciones (con $k>N$, $X'X$ no tiene rango completo y OLS no existe); Lasso y Ridge lo permiten. Es un entorno de \emph{alta dimensionalidad} (Belloni, Chernozhukov y Hansen, 2014a). Si el modelo es \emph{aproximadamente esparcido} (pocas variables importan) el algoritmo puede determinar cuáles, de manera definida y preferible a decisiones \emph{ad hoc} (Athey e Imbens, 2017); la esparcidad es un supuesto, con consecuencias para la inferencia.
+
+\section{Métodos clave}
+\subsection{Regresión regularizada}
+\paragraph{Lasso.} $\min_\beta\sum_i(Y_i-X_i'\beta)^2\ \text{s.a.}\ \sum_j|\beta_j|\le t$, o en forma lagrangiana $\min_\beta\{\sum_i(Y_i-X_i'\beta)^2+\lambda\|\beta\|_1\}$, con $\|x\|_p=(\sum|x_i|^p)^{1/p}$; $\lambda$ y $t$ se corresponden uno a uno (mayor $\lambda$ o menor $t$: más contracción y más coeficientes exactamente cero). La escala importa: se estandarizan las variables o se usan \emph{penalty loadings} $\psi_j$ (Belloni et al., 2012): $\lambda\sum_j\psi_j|\beta_j|$ con $\psi_j=(\sum_ix_{ij}^2)^{-1/2}$ equivale a estandarizar. $\lambda$ se elige por CV (consistencia en Chetverikov, Liao y Chernozhukov, 2021) o con un valor teórico \emph{plug-in} (Belloni et al., 2012, §2.3; Ahrens, Hansen y Schaffer, 2020).
+\paragraph{Ridge.} Penaliza con $\ell_2$: $\min\sum(Y_i-X_i'\beta)^2+\lambda\sum_j\beta_j^2$, con solución cerrada $\hat\beta^{ridge}=(X'X+\lambda I)^{-1}X'y$ (la diagonal positiva hace invertible la matriz aun con $k>N$). Diferencia clave: Ridge contrae todos los parámetros hacia cero sin llegar a cero; Lasso resta una constante (truncando en cero) y por eso \emph{selecciona}. Abadie y Kasy (2019) comparan la elección de parámetros de ajuste.
+\paragraph{Elastic net.} $\min\sum(Y_i-X_i'\beta)^2+\sum_j\big(\alpha|\beta_j|+(1-\alpha)\beta_j^2\big)$ combina ambas; con variables correlacionadas, Lasso es relativamente indiferente a cuál elegir y Ridge contrae sus coeficientes entre sí. Ejemplo: Farrell (2015), selección de variables en programas de capacitación.
+\paragraph{Post-Lasso (Belloni y Chernozhukov, 2013).} Se selecciona con Lasso y luego se corre OLS con las variables seleccionadas, evitando el sesgo de contracción.
+\paragraph{Otros.} Lasso de raíz cuadrada (Belloni, Chernozhukov y Wang, 2011), Lasso adaptativo (Zou, 2006), selector de Dantzig (Candes y Tao, 2007), selección de subconjuntos (\emph{best subset}, más costosa computacionalmente).
+
+\subsection{Árboles y bosques}
+\paragraph{Árbol de regresión (CART).} Particiones binarias sucesivas del espacio de variables en $M$ regiones $R_1,\dots,R_M$ donde la predicción es una constante, $\hat y=\sum_mc_m\ind{x\in R_m}$. En cada nodo se elige la variable $x_j$ y el punto de corte $s$ que minimiza $\min_{j,s}\Big[\min_{c_1}\sum_{x_i\in R_1(j,s)}(y_i-c_1)^2+\min_{c_2}\sum_{x_i\in R_2(j,s)}(y_i-c_2)^2\Big]$, con $R_1=\{x_j<s\}$, $R_2=\{x_j\ge s\}$. Se hace «crecer» el árbol y luego se \emph{poda} (penalizando cortes), con la complejidad elegida por CV; se hace así porque cortes que parecen aportar poco arriba pueden habilitar cortes importantes abajo. En el ejemplo del libro, el primer corte es $x_2<0.541$ (medias estimadas $13.1$ y $28.4$) y el árbol final tiene 8 hojas; las predicciones forman una superficie escalonada.
+\paragraph{Bosques aleatorios.} Muchos árboles sobre muestras bootstrap (\emph{bagging}: «bootstrap aggregating»), más aleatoriedad adicional: en cada nodo se considera solo un subconjunto aleatorio de variables, lo que reduce la correlación entre árboles y suaviza las predicciones; la predicción es el promedio del conjunto.
+\paragraph{Más allá.} \emph{Boosting} (ajustar modelos simples a los residuos de forma iterativa; árboles potenciados), redes neuronales y \emph{deep learning} (representaciones por capas; Athey e Imbens, 2019, §3.3) y métodos de \emph{ensamble} (promediar o combinar modelos).
+
+\section{ML y causalidad: identificación}
+Hay que aprovechar herramientas que \emph{predicen} dentro de una estructura que estime \emph{efectos}. Principios generales: Belloni, Chernozhukov y Hansen (2014a).
+
+\subsection{Un caso ilustrativo: selección doble con Lasso}
+Supongamos unconfoundedness condicional (cap.~\ref{cap:obs}) pero sin saber qué variables condicionar, con muchos controles $p$ (incluso $p\gg N$; interacciones, series, splines, expansiones en dummies para formas funcionales). Belloni, Chernozhukov y Hansen (2014b):
+\begin{enumerate}[leftmargin=*]
+\item Lasso para elegir los controles que predicen el tratamiento $W$.
+\item Lasso para elegir los controles que predicen el resultado $Y$.
+\item Regresión lineal de $Y$ sobre $W$ y la \textbf{unión} de los controles seleccionados.
+\end{enumerate}
+Es válida si los modelos son suficientemente esparcidos (el total de variables seleccionadas es pequeño frente a $N$) y el error de aproximación por no seleccionadas es chico frente al error muestral. \begin{ojo}[Por qué un solo Lasso no sirve] Un Lasso de $Y$ sobre $W$ y $X$ forzando $W$ en el modelo selecciona controles relevantes para $Y$, pero omite confusores débiles en el resultado y fuertes en el tratamiento; el Lasso apunta a predecir y no a estimar un parámetro, por lo que no da inferencia válida sobre el efecto.
+\end{ojo}
+La lección: el Lasso tiende a no elegir variables muy correlacionadas con el tratamiento (con $W$ forzado en el modelo), pero esas son justamente las que sesgan el efecto en la lógica del sesgo por variable omitida clásico, aun si se correlacionan débilmente con $Y$. Los métodos deben ser «conscientes del contexto»: para aprender un efecto $\tau$ hay que combinar supuestos y modelos económicos con procesos de ML.
+
+\section{ML para identificación con muchos controles}
+\subsection{Double/Debiased ML (Chernozhukov et al., 2018)}
+Marco general para estimar efectos cuando los confusores observables son desconocidos y posiblemente muchos, con una clase de modelos de predicción mucho más amplia que el Lasso. Con unconfoundedness condicional, el \textbf{modelo parcialmente lineal}:
+\[
+Y=\tau D+g_0(X)+\varepsilon,\ \E[\varepsilon\mid X,D]=0;\qquad D=m_0(X)+\nu,\ \E[\nu\mid X]=0 .
+\]
+El interés es $\tau$; $g_0$ y $m_0$ son funciones de molestia (\emph{nuisance}) desconocidas en forma y en variables, con $p$ posiblemente grande. \textbf{No basta aprender $g_0$ e incrustarla}: si se estima $\hat g_0$ con ML en una muestra de entrenamiento y se residualiza $\tilde Y=Y-\hat g_0(X)$ para $\hat\tau^{SML}=\big(\frac1N\sum D_i^2\big)^{-1}\frac1N\sum D_i\tilde Y_i$, el estimador no es consistente: la regularización mete \emph{sesgo de regularización}. La solución es un segundo paso de aprendizaje (de ahí «doble» o «\emph{debiased}»): se aprende $\hat m_0$, se calcula $\tilde D=D-\hat m_0(X)$ y
+\[
+\hat\tau^{DDML}=\Big(\frac1N\sum\tilde D_iD_i\Big)^{-1}\frac1N\sum\tilde D_i\tilde Y_i .
+\]
+El sesgo de regularización depende ahora de la \emph{interacción} de los errores de $\hat g_0$ y $\hat m_0$, que desaparece rápido (ortogonalidad de Neyman): con $N^{1/4}(\|\hat g_0-g_0\|_2+\|\hat m_0-m_0\|_2)\approx0$ (un error de $m_0$ se puede compensar con mejoras en $g_0$ y viceversa), suficiente variación en $\tilde D$ y condiciones técnicas, $\hat\tau$ es aproximadamente insesgado y normal, y se estima con una regresión simple de $\tilde Y$ sobre $\tilde D$.
+
+\paragraph{Cross-fitting.} Entrenar y estimar con los mismos datos deja sesgo por sobreajuste. Se parte la muestra en dos partes: con la muestra A se estiman $\hat g_0,\hat m_0$ y con la B se estima $\hat\tau$; luego se invierten los roles y se promedian (en la práctica, en $K$ bloques). En el ejemplo simulado del libro: el estimador ingenuo con sesgo de regularización queda descentrado; DML sin dividir muestra tiene un pequeño sesgo por sobreajuste; DML con \emph{cross-fitting} es aproximadamente insesgado y normal.
+
+\paragraph{Relación con Frisch--Waugh--Lovell y con la selección doble.} Es la misma idea de \emph{partialling out} (residualizar $Y$ y $D$ respecto de $X$), solo que hay que \emph{aprender} qué variables son relevantes con ML; no basta aplicar ML ingenuamente, porque el objetivo es estimar y no predecir. Frente a la selección doble post-Lasso: (i) aquí se residualiza en dos pasos y se regresa $\tilde Y$ sobre $\tilde D$ (allá se eligen controles y se corre OLS), y (ii) DDML admite una clase amplia de modelos de ML (allá solo Lasso), lo que explica que la selección doble no necesite dividir la muestra (el Lasso tiene un parámetro de regularización teórico; otros modelos no) y DDML sí. Chernozhukov et al.\ (2024): DDML es «simplemente una meta-receta práctica».
+
+\paragraph{Versión flexible: efectos heterogéneos, ATE y ATT.} Con $Y=g_0(X,D)+\varepsilon$ y $D=m_0(X)+\nu$ (el efecto puede interactuar con $X$), $\tau_{ATE}=\E[g_0(1,X)-g_0(0,X)]$ y $\tau_{ATT}=\E[g_0(1,X)-g_0(0,X)\mid D=1]$, con el estimador doblemente robusto
+\[
+\hat\tau^{DDML}_{DR,ATE}=\frac1N\sum_i\Big[g_0(1,X_i)-g_0(0,X_i)+\frac{D_i(Y_i-g_0(1,X_i))}{m_0(X_i)}-\frac{(1-D_i)(Y_i-g_0(0,X_i))}{1-m_0(X_i)}\Big],
+\]
+que es el AIPW del cap.~\ref{cap:obs} con regresión y PS estimados por ML y \emph{cross-fitting} (Chernozhukov et al., 2017). Ejemplo: Belloni, Chernozhukov y Hansen (2014a), ¿las leyes de aborto afectaron la delincuencia décadas después? (comparación de selección doble, DDML y métodos ingenuos). R: \texttt{DoubleML}; Stata: \texttt{ddml}, \texttt{pdslasso}.
+
+\subsection{DiD y matrix completion}
+\paragraph{DiD con DDML (Chang, 2020).} Para tendencias paralelas condicionales cuando no se conoce la forma de los controles: usa el estimador de Abadie (2005) con modelos de ML para el PS y para la regresión del resultado (como los doblemente robustos de Sant'Anna y Zhao, 2020) más \emph{cross-fitting}.
+
+\paragraph{Matrix completion (Athey et al., 2021).} En lugar de elegir covariables, se infieren los contrafactuales: la matriz $\mathbf Y(0)$ ($N\times T$) tiene celdas observadas (unidades con $W_{it}=0$, conjunto $\mathcal O$) y celdas «?» (tratadas), con forma de adopción escalonada (nunca tratados, adoptantes tardíos, medios y tempranos). Si se imputan las «?» se compara con lo observado y se obtiene el ATT. Es el mismo marco de los estimadores de imputación del cap.~\ref{cap:did} (que imputaban con efectos fijos y tendencias paralelas, o con controles similares en el sintético). Modelo $\mathbf Y=\mathbf L^*+\varepsilon$ con $\varepsilon$ independiente, media cero y sub-gaussiano (Supuesto 14: colas que decaen al menos como una normal). Se estima
+\[
+(\hat L,\hat\Gamma,\hat\Delta)=\arg\min_{L,\Gamma,\Delta}\Big\{\frac1{|\mathcal O|}\|P_{\mathcal O}(\mathbf Y-L-\Gamma-\Delta)\|_F^2+\lambda\|L\|_*\Big\},
+\]
+con $\hat\Gamma,\hat\Delta$ efectos fijos de unidad y tiempo (siempre incluidos), $\hat L$ la parte flexible que recoge información de otras unidades y períodos, $\|\cdot\|_F$ la norma de Frobenius y $\|\cdot\|_*$ la norma nuclear (el análogo matricial de las normas $\ell_p$: es tratable computacionalmente y da una solución de bajo rango). $\lambda$ se elige por CV; con $\lambda$ grande solo quedan los efectos fijos y el método colapsa al DiD de imputación de Borusyak, Jaravel y Spiess. Es un procedimiento iterativo: primero $\hat L_1$ con $\mathcal O$, se predicen los $Y(0)$ de los tratados y se vuelve a estimar $\hat L_2$ incluyéndolos, hasta que $\hat L_{k+1}=\hat L_k$. Resultados: los errores de $\hat L$ convergen a cero si $N,T$ crecen, $N\ge T$ y hay suficientes controles (Teorema 2); en datos reales con fechas placebo funciona mejor que el sintético y el DiD, sobre todo con adopción escalonada, y se mejora al combinar (Athey et al., 2019: ensambles). Ejemplo: Kumar y Liang (2024), acceso al crédito y mercado laboral.
+
+\subsection{IV con ML}
+La primera etapa es un problema de predicción: el sesgo de 2SLS viene precisamente del sobreajuste y los modelos regularizados lo contrarrestan.
+\paragraph{Seleccionar instrumentos.} Belloni et al.\ (2012): con muchos instrumentos válidos (efectos fijos de jueces, Frandsen, Lefgren y Leslie, 2023; clima local, Gilchrist y Sands, 2016; trimestre de nacimiento $\times$ año $\times$ estado, Angrist y Krueger, 1991), se usa Lasso o post-Lasso en la primera etapa; con esparcidad el IV es consistente y asintóticamente tan eficiente como con la esperanza verdadera de $D$ dada $Z$, con el parámetro $\lambda$ guiado por los datos (Teorema 3). Chernozhukov, Hansen y Spindler (2015): con varios instrumentos y varios controles exógenos, post-Lasso para elegir controles e instrumentos (Algoritmo 1); extensiones con muchas endógenas (Gold, Lederer y Tao, 2020; Belloni, Hansen y Newey, 2022).
+\paragraph{Seleccionar controles (DDML).} Con independencia condicional ($Y=\mu_0(Z,X)+\upsilon$, $D=m_0(Z,X)+\nu$, $Z=p_0(X)+\zeta$), el LATE es $\tau_{LATE}=\frac{\E[\mu_0(1,X)]-\E[\mu_0(0,X)]}{\E[m_0(1,X)]-\E[m_0(0,X)]}$ y se estima con un AIPW en el numerador (forma reducida) y en el denominador (primera etapa) (Chernozhukov et al., 2018, Teorema 5.2). Angrist y Frandsen (2022): con el trimestre de nacimiento, 2SLS con post-Lasso no necesariamente supera a otros métodos (la esparcidad puede fallar); los métodos funcionan si se cumplen los supuestos y se hacen elecciones juiciosas (Fuhr, Berens y Papies, 2024), de modo que hay que ser explícito sobre ellos.
+
+\section{ML y causalidad: heterogeneidad}
+Se parte del CATE $\tau(x)=\E[Y(1)-Y(0)\mid X=x]$ como bloque básico, ahora con el objetivo explícito de estimarlo, un problema bien adaptado al ML.
+
+\subsection{Árboles y bosques causales}
+\paragraph{Árbol causal (Athey e Imbens, 2016).} Con unconfoundedness condicional, se estiman CATE por partición $\mathcal L(x)$ del espacio de $X$ suponiendo efecto constante dentro de cada hoja:
+\[
+\hat\mu(w,x)=\frac1{\#(i:W_i=w,X_i\in\mathcal L)}\sum_{i:W_i=w,X_i\in\mathcal L}Y_i,\qquad \hat\tau(x)=\hat\mu(1,x)-\hat\mu(0,x).
+\]
+Diferencia con el árbol de regresión: allí se predice $y_i$ (observado); aquí se quiere $\tau_i$ y no se observa, así que no se puede cortar por $\tau_i$. Se corta minimizando el \textbf{error cuadrático medio esperado} $\mathrm{EMSE}=\E[\Var(\hat\tau^2(X_i))]-\E[\tau^2(X_i)]$, estimado con los datos (el término de varianza recoge la varianza dentro de la hoja y el tamaño de muestra, y penaliza hojas con pocos tratados o controles). Segunda innovación, \textbf{estimación honesta}: se parte la muestra en dos; una mitad (entrenamiento) construye y poda por CV la partición según heterogeneidad, la otra (estimación) estima los efectos de cada hoja. Se pierde eficiencia por usar solo la mitad, pero el efecto de cada hoja queda insesgado y la inferencia es válida; en términos de error cuadrático medio funciona relativamente bien.
+\paragraph{Bosque causal (Wager y Athey, 2018).} Los árboles son ruidosos (cada partición aleatoria da otro árbol); se promedian $B$ árboles: $\hat\tau^{CF}(x)=\frac1B\sum_b\hat\tau^{(b)}(x)$, lo que suaviza $\tau(x)$ y es asintóticamente normal (permite inferencia). R: \texttt{grf}. Ejemplo: Oreopoulos (2011), experimento con CV aleatorios, tasa de respuesta y estatus de inmigrante.
+
+\subsection{Meta-learners}
+Dos pasos: (1) estimar con ML funciones de esperanza condicional (el \emph{aprendiz base}: árboles, \emph{boosting}, redes, incluso regresiones) $\mu(x,w)=\E[Y\mid X=x,W=w]$; (2) el CATE es la diferencia entre ellas.
+\begin{itemize}[leftmargin=*]
+\item \textbf{S-learner}: una sola función con $W$ como covariable, $\hat\tau(x)=\hat\mu(x,1)-\hat\mu(x,0)$. Simple, pero con regularización nada asegura que $W$ entre en $\mu$ (todos los efectos podrían ser cero).
+\item \textbf{T-learner} (Künzel et al., 2019): una función por grupo, $\hat\mu_1(x)$ y $\hat\mu_0(x)$, y $\hat\tau(x)=\hat\mu_1(x)-\hat\mu_0(x)$ (fuerza al tratamiento a entrar).
+\item \textbf{X-learner} (Künzel et al., 2019): aprende entre grupos (usa las relaciones de los no tratados para predecir contrafactuales de los tratados); útil cuando un grupo es mucho menor.
+\item \textbf{R-learner} (Nie y Wager, 2020): residualiza $Y$ y $W$ con PS y $\mu$ flexibles y estima $\tau(x)$ por regresión de los residuos.
+\item \textbf{DR-learner} (Kennedy, 2023): modela PS y regresiones por grupo y estima con un procedimiento doblemente robusto.
+\end{itemize}
+Todos suponen unconfoundedness; la literatura se centra en el error cuadrático medio (Künzel et al., 2019; Foster y Syrgkanis, 2023) y hay procedimientos generales de inferencia (Jin, Ren y Candès, 2023; Chernozhukov et al., 2023).
+\begin{ojo}
+Buscar heterogeneidad es un ejercicio de tests múltiples (cap.~\ref{cap:test}); conviene validar reglas de asignación en muestras separadas, y la heterogeneidad descrita no es automáticamente causal respecto de las covariables que la definen (puede reflejar correlaciones con otras características).
+\end{ojo}
+
+\section{Áreas activas}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Aprender políticas óptimas} (\emph{prediction policy problems}, Kleinberg et al., 2015; Athey y Wager, 2021): con recursos limitados, cómo asignar el tratamiento. Kitagawa y Tetenov (2018): \emph{empirical welfare maximisation} (encontrar la regla de asignación que maximiza la ganancia total, con tratamiento binario y asignación exógena); Athey y Wager (2021): extensión a tratamientos continuos y asignación endógena (con IV).
+\item \textbf{ML y datos novedosos:} clasificar texto e imágenes en datos usables (sesgo en diarios, sentimiento en redes y buscadores, creencias en ensayos personales, comunicación de política y finanzas; Gentzkow, Kelly y Taddy, 2019; Dell, 2024: \emph{deep learning} para digitalizar y enlazar registros).
+\item \textbf{IA generativa y LLM:} generación de hipótesis de investigación (Ludwig y Mullainathan, 2023), productividad y automatización de tareas (Korinek, 2023).
+\end{itemize}
+
+\begin{cuando}[Cuándo usar ML en un proyecto causal]
+Muchos controles potenciales o formas funcionales inciertas (selección doble o DML con \emph{cross-fitting}); instrumentos numerosos (Lasso en la primera etapa, con cautela sobre la esparcidad); interés explícito en heterogeneidad (bosques causales o meta-learners); panel con adopción escalonada y dudas sobre la imputación (matrix completion). Siempre sobre un diseño ya creíble: el ML no arregla un diseño sin identificación, y nunca se aplica «a ciegas» pues el objetivo es estimar un parámetro y no predecir.
+\end{cuando}

@@ -1,0 +1,257 @@
+\chapter{Selección en observables: regresión, matching y ponderación}\label{cap:obs}
+
+\section{Introducción: asignación «como aleatoria» condicional en $X$}
+Cuando la aleatorización no vale incondicionalmente, sino solo \emph{dentro} de cada combinación de covariables $X$, el tratamiento es «\emph{as good as random}» una vez que se controla por observables: dentro de cada celda de $X$ opera un mini-RCT (los métodos de este capítulo son ideas viejas: Heckman et al.\ (1998) citan a Fechner, 1860, como posible primer antecedente del matching). El peligro es evidente: hace falta una razón para creer que, aunque no es creíble la aleatorización incondicional, sí lo es la condicional (sec.~\ref{sec:credib}). Estas herramientas son además la base de estimadores posteriores (DiD con covariables, IV con controles).
+
+\subsection{Supuestos y CATE}
+Se mantiene SUTVA y se reemplazan los supuestos 2 y 3 del cap.~\ref{cap:exp} por sus versiones condicionales: \textbf{unconfoundedness condicional} $(Y_i(0),Y_i(1))\indep W_i\mid X_i$ y \textbf{solapamiento} $0<\Pr(W_i=1\mid X_i)<1$; juntos se llaman \emph{asignación fuertemente ignorable} (Rosenbaum y Rubin, 1983). Dos personas con el mismo $X$ tienen igual probabilidad de ser tratadas (mini-RCT), pero personas con distinto $X$ pueden tener probabilidades muy distintas. El solapamiento es un supuesto sobre la \emph{población}: en una muestra con muchas covariables es casi seguro que no habrá tratados y controles con exactamente el mismo $X$, pero se descarta que haya grupos donde la asignación es segura o imposible. El caso del cap.~\ref{cap:exp} es el de ignorabilidad sin covariables ($X$ nulo; Rosenbaum, 1984). Se identifica el \textbf{CATE}:
+\[
+\tau(x)=\E[Y(1)-Y(0)\mid X=x]=\E[Y\mid X=x,W=1]-\E[Y\mid X=x,W=0],
+\]
+usando $\E[Y(d)\mid X=x,W=w]=\E[Y(d)\mid X=x]$. Para llegar al ATT hay que agregar los CATE con la distribución de $X$ \emph{entre los tratados}, $\tau_{ATT}=\E_{X\mid W=1}\big[\E[Y\mid X,W=1]-\E[Y\mid X,W=0]\big]$ (el ATE se agrega con la distribución de $X$ de toda la población).
+
+\section{Unconfoundedness condicional}
+Cuando no hay aleatorización, pero creemos que los factores que determinan el tratamiento están \emph{todos} en $X_i$, podemos comparar unidades con los mismos $X$.
+
+\begin{supuesto}[Unconfoundedness condicional]
+$\big(Y_i(0),Y_i(1)\big)\indep D_i \mid X_i$.
+\end{supuesto}
+\begin{supuesto}[Solapamiento]
+Existe $\eta>0$ tal que $\eta<e(x)\equiv\Pr(D_i=1\mid X_i=x)<1-\eta$ para todo $x$ en el soporte.
+\end{supuesto}
+Con ambos, $\ATE=\E_X\big[\E[Y\mid D=1,X]-\E[Y\mid D=0,X]\big]$. El primero es \emph{no testeable} (es un argumento de diseño); el segundo sí puede inspeccionarse mirando las distribuciones del propensity score en tratados y controles.
+
+\begin{ojo}
+«Controlar por todo» no es una estrategia. Controlar por variables posteriores al tratamiento (mediadores) o por \emph{colliders} puede \emph{introducir} sesgo. Los controles deben ser pre-tratamiento o argumentablemente no afectados por él.
+\end{ojo}
+
+\subsection{Regresión y causalidad: la CEF debe ser causal}
+La \textbf{función de esperanza condicional} es $m(x)=\E[Y_i\mid X_i=x]$. OLS es la \emph{mejor aproximación lineal} (MMSE) a la CEF: $(\alpha,\gamma)=\arg\min_{a,g}\E[(Y_i-a-X_i'g)^2]$. Si el modelo incluye dummies para cada celda de $X$ (\textbf{regresión saturada}), ajusta la CEF perfectamente en población, lo que ayuda cuando hay no linealidades o interacciones. Una regresión es causal cuando \emph{la CEF que aproxima es causal}, y eso exige unconfoundedness. Bajo CIA y un efecto constante, con $Y_{0i}=\alpha+\gamma'X_i+\varepsilon_i$ y $Y_{1i}=Y_{0i}+\beta$, se obtiene $Y_i=\alpha+\beta D_i+\gamma'X_i+\varepsilon_i$ y CIA equivale a $\varepsilon_i\indep D_i\mid X_i$.
+
+\subsection{Identificación paso a paso}
+\begin{align*}
+\tau_{ATE}&=\E[Y_{1i}-Y_{0i}]=\E\big[\E[Y_{1i}\mid X_i]-\E[Y_{0i}\mid X_i]\big]\\
+&=\E\big[\E[Y_i\mid D_i=1,X_i]-\E[Y_i\mid D_i=0,X_i]\big],\\
+\tau_{ATT}&=\E[Y_i\mid D_i=1]-\E\big[\E[Y_i\mid D_i=0,X_i]\mid D_i=1\big].
+\end{align*}
+Para el ATE se necesita el solapamiento completo, $0<e(x)<1$; para el ATT basta $e(x)<1$ (hace falta un control comparable para cada tratado, no un tratado para cada celda). Esta forma del ATT es la que sugiere el matching: el primer término se estima con el promedio de los tratados y el segundo requiere imputar $Y_{0i}$ a cada tratado con controles de $X$ similar.
+
+\subsection{Sesgo por variable omitida y «malos controles»}
+Si el modelo verdadero es $Y_i=\alpha+\rho s_i+A_i'\gamma+\varepsilon_i$ (con $s_i$ la escolaridad y $A_i$ la habilidad) y se omite $A_i$, el coeficiente poblacional de $s_i$ es
+\[
+\frac{\Cov(Y_i,s_i)}{\Var(s_i)}=\rho+\gamma'\delta_{As},
+\]
+con $\delta_{As}$ el vector de coeficientes de regresar $A_i$ sobre $s_i$: sesgo $=$ (efecto de la omitida sobre $Y$) $\times$ (relación de la omitida con el tratamiento).
+
+\begin{idea}[Ejemplo: retornos a la escolaridad, NLSY (Angrist y Pischke)]
+\emph{(Cifras de Angrist y Pischke, \emph{Mostly Harmless Econometrics}, no del texto de Clarke; no las pude contrastar con la fuente.)}
+Coeficiente de años de escolaridad sobre log-salarios, hombres NLSY79: sin controles $0.132$; con dummies de edad $0.131$; con educación de los padres, raza y región $0.114$; con el puntaje AFQT (proxy de habilidad) $0.087$; con dummies de ocupación $0.066$. Un año más de educación se asocia a $\approx13\%$ más de salario sin controles, y baja a $\approx9\%$ al controlar por habilidad: parte del retorno capturaba OVB.
+\end{idea}
+
+\begin{ojo}[Malos controles]
+La última columna es un \emph{bad control}: la educación afecta la ocupación, que es un mediador. Condicionar en ocupación compara individuos dentro de una ocupación, pero la composición de quién llega a cada ocupación cambia con la educación; el coeficiente deja de ser el efecto total y puede incluso inducir sesgo de selección (tipo \emph{collider}). Regla práctica: los controles válidos son pre-tratamiento (predeterminados); evitar variables posteriores afectadas por $D$ (ingresos futuros, ocupación, salud posterior).
+\end{ojo}
+
+\subsection{¿Cuándo CIA puede ser razonable?}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Asignación aleatoria condicional}: la elegibilidad se determina por observables conocidos (p.\,ej., un programa asigna cupos según un puntaje socioeconómico observable) y, dentro de los elegibles, la participación no se correlaciona con los resultados potenciales condicional en esos observables.
+\item \textbf{Exceso de demanda y lotería no observada}: si hay lotería entre elegibles pero no observamos su resultado, condicional en elegibilidad la participación puede ser «as good as random». Es una historia de identificación que exige argumentación y evidencia contextual.
+\end{itemize}
+Ayuda también usar \textbf{medidas rezagadas del resultado} (pretratamiento): son muy informativas sobre $Y_0$ y a veces predicen la participación. \textbf{Qué se puede diagnosticar}: el solapamiento (mirando $\hat e(X)$ por grupo); CIA no tiene test directo, porque involucra resultados potenciales no observados.
+
+\section{Matching como estrategia de identificación}
+Los estimadores de matching son «conceptualmente elegantes»: dentro de cada nivel de $X$ hay tratados y controles asignados al azar, así que se los empareja para estimar CATE y luego se agregan. Revisiones: Imbens (2015), Caliendo y Kopeinig (2008), Stuart (2010), Sekhon (2009); manual de Zubizarreta et al.\ (2023).
+
+\subsection{Idea general}
+Para cada unidad tratada se busca una (o varias) no tratadas con $X$ parecido y se usa su resultado como contrafactual:
+\[
+\widehat{\ATT}=\frac1{N_1}\sum_{i:D_i=1}\Big(Y_i-\sum_{j:D_j=0}w_{ij}Y_j\Big),\qquad \sum_j w_{ij}=1 .
+\]
+Las distintas variantes difieren en cómo se eligen los pesos $w_{ij}$.
+
+\paragraph{Formalización (Abadie e Imbens, 2016).} Con $J_M(i)$ el conjunto de $M$ matches de la unidad $i$,
+\[
+\hat\tau^{Match}_{ATT}=\frac1{N_T}\sum_{i:W_i=1}\Big(Y_i-\frac1M\sum_{j\in J_M(i)}Y_j\Big),\quad
+\hat\tau^{Match}_{ATE}=\frac1N\sum_{i=1}^N\big(\hat Y_i(1)-\hat Y_i(0)\big),
+\]
+con resultados potenciales imputados $\hat Y_i(0)=Y_i$ si $W_i=0$ y $\frac1M\sum_{J_M(i)}Y_j$ si $W_i=1$ (y análogo para $\hat Y_i(1)$). La implementación depende de la función de emparejamiento: hay que definir una \emph{medida de cercanía} y un \emph{método} (con o sin reemplazo, cuántos matches). \textbf{Matching exacto:} $J_M(i)=\{j:W_j=1-W_i,\ \ind{\|X_i-X_j\|=0}\}$ (distancia cero si todo coincide e infinita si hay una sola diferencia; equivale a coincidir en todas las celdas, con reemplazo; Angrist, 1998). Con $p$ covariables binarias hay $2^p$ celdas (Rosenbaum y Rubin, 1984); Zhao (2004) cita un caso con 12 covariables y 6 millones de celdas, más que las observaciones; además exige variables categóricas. \textbf{Mahalanobis} (Rubin, 1980): $J_M(i)=\{j:W_j=1-W_i,\ \#\{k:W_k=1-W_i,\ d_M(X_i,X_k)\le d_M(X_i,X_j)\}\le M\}$, es decir, los $M$ más cercanos; $M$ grande baja la varianza y sube el sesgo.
+
+\subsection{Matching exacto y por covariables}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Exacto}: se compara solo con controles de idéntico $X$. Sufre la \emph{maldición de la dimensionalidad} si $X$ tiene muchas variables o variables continuas.
+\item \textbf{Por distancia}: vecino más cercano con distancia de Mahalanobis o euclidiana normalizada; \emph{coarsened exact matching} (CEM) agrupa en intervalos y hace matching exacto en los grupos.
+\end{itemize}
+
+\subsection{Matching con propensity score}
+El \textbf{propensity score} $e(X)=\Pr(D=1\mid X)$ colapsa $X$ en un escalar: si el tratamiento es ignorable dado $X$, también lo es dado $e(X)$ (Rosenbaum y Rubin, 1983). Se estima típicamente con logit/probit y se hace matching sobre él.
+
+\subsection{Estimador genérico y distancias}
+\[
+\widehat\tau_{ATT}=\frac1{N_T}\sum_{i:D_i=1}\big(Y_i-\hat m_0(X_i)\big),
+\]
+donde $\hat m_0(X_i)$ es la imputación del resultado sin tratamiento. Con \textbf{matching exacto}, $\hat m_0(X_i)=Y_{j(i)}$ con $X_{j(i)}=X_i$ (o el promedio de $M$ matches exactos). Equivalentemente, es un promedio ponderado de diferencias por celda:
+\[
+\widehat\tau_{ATT}=\sum_x\hat\delta_x\,\widehat P(X=x\mid D=1),\qquad
+\widehat\tau_{ATE}=\sum_x\hat\delta_x\,\widehat P(X=x),
+\]
+con $\hat\delta_x$ la diferencia de medias tratados--controles en la celda $x$. Con $X$ continuo se discretiza (\textbf{subclasificación}), a costa de sesgo si los bins son gruesos. El ATE con matching bilateral imputa los dos contrafactuales:
+\[
+\widehat\tau_{ATE}=\frac1N\sum_{i=1}^N\big[D_i(Y_i-Y_{j(i)})+(1-D_i)(Y_{j(i)}-Y_i)\big].
+\]
+\textbf{Vecino más cercano (NNM)}: $j(i)$ es el control con $X_j$ más próximo a $X_i$ según una métrica:
+\begin{itemize}[leftmargin=*]
+\item \textbf{Euclidiana} $\|X_i-X_j\|=\sqrt{(X_i-X_j)'(X_i-X_j)}$: no es invariante a la escala (domina la variable en miles).
+\item \textbf{Euclidiana normalizada}: usa $\hat V^{-1}$ con $\hat V$ diagonal (varianzas muestrales).
+\item \textbf{Mahalanobis}: usa $\hat\Sigma^{-1}$, la matriz de varianzas y covarianzas de $X$; incorpora correlaciones entre covariables.
+\end{itemize}
+\textbf{Límites del matching}: maldición de la dimensionalidad (celdas vacías, \emph{cercanía} que se debilita), sesgo al combinar celdas, violaciones de solapamiento, y el compromiso sesgo--varianza ($M$ grande baja la varianza pero sube el sesgo). Se pueden combinar métodos: matching más regresión dentro de celdas, o matching exacto en parte de $X$ y luego el propensity score para elegir entre controles.
+
+\paragraph{Propensity score y teoremas de Rosenbaum y Rubin.} $P(X)\equiv\Pr(W=1\mid X)$. Teorema 1: $X\indep W\mid P(X)$ (propiedad de balance: basta balancear el escalar $P(X)$, que resume toda la información de $X$ útil para predecir tratamiento). Teorema 3: $(Y(1),Y(0))\indep W\mid X\Rightarrow(Y(1),Y(0))\indep W\mid P(X)$. Por eso $\tau_{ATT}=\E_{P(X)\mid W=1}\big[\E[Y\mid P,W=1]-\E[Y\mid P,W=0]\big]$. El matching sobre el PS usa $|P(X_i)-P(X_j)|$ en lugar de $d_M$; se ha adoptado ampliamente y puede ser más eficiente que el matching sobre covariables (Angrist y Hahn, 2004). Se estima típicamente con logit (sugerido por Rosenbaum y Rubin; el probit es igualmente válido; Imbens, 2015). Dehejia y Wahba (2002) replican a LaLonde (1986) y comparan con el benchmark experimental.
+
+\paragraph{Variantes de emparejamiento.}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Vecino más cercano / $k$ vecinos} ($M=1$ o $M=k$): solo cercanía relativa.
+\item \textbf{Radio} (Dehejia y Wahba; Smith y Todd): promedio de todos los controles dentro de un radio fijo.
+\item \textbf{Caliper} (Cochran y Rubin, 1973): vecino más cercano pero sin match si no hay contrafactual dentro de la distancia máxima.
+\item \textbf{Kernel} (Heckman, Ichimura y Todd): promedio ponderado con una función kernel (triangular, normal, Epanechnikov) que integra 1 y da más peso a los más cercanos.
+\item \textbf{Con o sin reemplazo}: sin reemplazo los resultados son sensibles al \emph{orden} (algoritmos «voraces»: del PS más alto al más bajo dejaría peores matches abajo); alternativas óptimas: \emph{optimal} o \emph{full matching} (Hansen, 2004; Rosenbaum, 1991) que minimizan la distancia total.
+\item \textbf{Compromisos}: más unidades en el contrafactual $\Rightarrow$ menos varianza y más sesgo; con reemplazo $\Rightarrow$ menos sesgo (Abadie e Imbens, 2006) y más varianza. No hay ganador claro (Zhao, 2004; Frölich, 2004; Imbens, 2015); Huber, Lechner y Wunsch (2013): el caliper funciona mejor en promedio. Moraleja: mostrar robustez a la «tecnología».
+\end{itemize}
+
+\paragraph{Soporte común y trimming.} El solapamiento es poblacional, pero en la muestra hay unidades sin comparable cercano; los efectos no están definidos donde no hay soporte común (Heckman et al., 1998; Angrist, 1998; Rubin, 1977). Para el ATT basta soporte entre los tratados. Reglas: descartar donde la densidad del PS es cero o muy baja (Heckman, Ichimura y Todd; Smith y Todd); descartar tratados con PS mayor que el máximo de los controles (Dehejia y Wahba, 1999; para el ATE, también controles con PS menor que el mínimo de los tratados); probar sensibilidad (descartar desde el décimo menor y mayor, Lechner, 2002); regla de Crump et al.\ (2009): descartar fuera de $[0.1,0.9]$. Entonces el efecto no es ATT ni ATE sino el de la subpoblación seleccionada (Lechner, 2008 propone cotas para volver al ATT o ATE). La inspección visual de histogramas basta a menudo (Lechner).
+
+\paragraph{Balance.} Dado el teorema, condicionar en $\hat P(X)$ debe dejar $W\indep X\mid\hat P(X)$; si hay desbalance, puede haber mala especificación del PS (Smith y Todd, 2005). Medida: sesgo estandarizado (Rosenbaum y Rubin, 1985) $SB=100\cdot\frac{\bar X_{1M}-\bar X_{0M}}{\sqrt{\frac12(V_{1M}(X)+V_{0M}(X))}}$ y tests $t$ dentro de estratos del PS (Dehejia y Wahba). Ejemplo del libro: Almond, Chay y Lee (2005), tabaquismo en el embarazo y peso al nacer. \textbf{Estimar el PS}: es un problema de regresión no paramétrica (Imbens y Rubin, 2015), sin regla única; el criterio es el balance. El PS no tiene interpretación causal ni estructural, así que una búsqueda de especificaciones (interacciones y términos cuadráticos hasta lograr balance por estratos; apéndice de Dehejia y Wahba, 2002) es legítima (Imbens, 2015). El logit pone más masa en las colas.
+
+\subsection{La «tecnología» del matching: decisiones prácticas}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Con o sin reemplazo}: con reemplazo reduce el sesgo (mejor calidad de matches) pero aumenta la varianza.
+\item \textbf{Número de vecinos} ($k$): más vecinos baja la varianza, sube el sesgo.
+\item \textbf{Caliper}: se descartan matches demasiado lejanos (típico: 0.2 desv.\ est.\ del logit del PS).
+\item \textbf{Kernel / local linear}: usan todos los controles con pesos decrecientes en la distancia.
+\item \textbf{Soporte común}: se descartan tratados fuera del rango del PS de los controles.
+\item \textbf{Chequeo de balance}: tras el matching se verifican diferencias estandarizadas de medias (< 0.1) y razones de varianza; \emph{no} se usan valores p.
+\end{itemize}
+
+\paragraph{Más sobre el PS, selección automática y varios niveles.} Otros criterios: selección con regularización (LASSO; Belloni, Chernozhukov y Hansen, 2014: cap.~\ref{cap:ml}), emparejar y ponderar para maximizar balance (Díaz, Rau y Rivera, 2015), \emph{genetic matching} (Diamond y Sekhon, 2013, covariables con pesos distintos) y especificación por pasos (Imbens y Rubin, 2015). Si los resultados son muy sensibles a formas razonables de estimar el PS o de emparejar, las estimaciones no son creíbles (Imbens, 2015). Con \textbf{tratamientos multinivel} (Lechner, 2001) o dosis (Imbens, 2000) el PS se modela con logit multinomial o anidado (sin orden) o con una regresión (si las dosis están ordenadas).
+
+\paragraph{Sesgo del matching I: estimación.} El matching multivariado no es insesgado aunque se cumpla unconfoundedness. Para el ATT, el sesgo (Abadie e Imbens, 2006) es
+\[
+B_M=\frac1{N_1}\sum_{i=1}^NW_i\frac1M\sum_{m=1}^M\big(\mu_0(X_i)-\mu_0(X_{j_m(i)})\big),\qquad \mu_0(x)=\E[Y(0)\mid X=x],
+\]
+y se anula solo si los matches son exactos. Con $k$ vecinos con reemplazo, el orden del sesgo \emph{crece con el número de covariables continuas}: con dos, el sesgo no desaparece aun con $N\to\infty$ y la teoría de varianza usual no sirve; con tres o más domina a la varianza. Se puede ignorar si todas las $X$ son discretas, si hay una sola continua o, para el ATT, si hay muchos más controles que tratados. \textbf{Sesgo II: no observables.} Si hay selección en no observables, ningún procedimiento basado en unconfoundedness lo elimina (Heckman et al., 1998): el sesgo depende del desajuste en variables no condicionadas, y puede estimarse si existe un experimento cuyo control se compara con un grupo emparejado de la población general (línea de LaLonde, 1986). En su ejemplo, el sesgo por diferencia de soporte pesa más que el de selección, lo que favorece al PS, aunque el sesgo por no observables sigue siendo relevante frente al efecto experimental.
+
+\paragraph{Corrección de sesgo (Abadie e Imbens, 2011).} Se incorpora el sesgo a la imputación:
+\[
+\tilde Y_i(0)=\begin{cases}Y_i& W_i=0\\ \frac1M\sum_{j\in J_M(i)}\big(Y_j+\hat\mu_0(X_i)-\hat\mu_0(X_j)\big)& W_i=1\end{cases}
+\]
+y análogamente $\tilde Y_i(1)$ con $\hat\mu_1$, de modo que $\hat\tau^{BCM}_{ATE}=\frac1N\sum(\tilde Y_i(1)-\tilde Y_i(0))$. Es $\sqrt N$-consistente si $\hat\mu_0$ lo es; con $M$ creciente tiene buenas propiedades de eficiencia (Lin, Ding y Han, 2023).
+
+\paragraph{Inferencia.} Complicada porque los matches pueden reciclarse y porque el PS se estima. Si el PS es conocido (o la métrica es Mahalanobis), Abadie e Imbens (2006) dan una varianza válida con reemplazo: depende de la varianza de los efectos condicionales, $V_{\tau(X)}=\E[(\tau(x)-\tau)^2]$, y de $V_E=N\cdot V(\hat\tau\mid X,W)$ con $V(\hat\tau\mid X,W)=\frac1{N^2}\sum_i\big(1+\tfrac{K_M(i)}{M}\big)^2\sigma^2(X_i,W_i)$, donde $K_M(i)=\sum_l\ind{i\in J_M(l)}$ es cuántas veces se usa la unidad $i$ como match (más matches $\Rightarrow$ más varianza). Con PS estimado, Abadie e Imbens (2016) dan una fórmula cerrada para ATT y ATE (válida con reemplazo y adecuada para otros esquemas): el ajuste por estimar el PS \emph{reduce} la varianza del ATE (estimar el PS es más eficiente que conocerlo), y para el ATT puede subirla o bajarla. El bootstrap estándar \textbf{no} es consistente (Abadie e Imbens, 2008: las unidades remuestreadas varias veces se emparejan siempre con los mismos contrafactuales); hay bootstraps corregidos (Otsu y Rai, 2017; Bodory et al., 2020, con buenas propiedades en muestras pequeñas).
+
+\begin{cuando}[Matching: guía rápida de decisiones]
+\small
+\textbf{Métrica:} PS (si hay muchas $X$) o Mahalanobis (pocas $X$ continuas). \textbf{Método:} vecino más cercano con reemplazo o caliper; varios vecinos si hay muchos controles; kernel si se quiere usar todos los controles. \textbf{Antes de estimar:} soporte común y trimming. \textbf{Después:} balance (sesgo estandarizado $<10$). \textbf{Con $\ge2$ covariables continuas:} corregir el sesgo (Abadie--Imbens). \textbf{Inferencia:} errores analíticos de Abadie e Imbens; no bootstrap estándar. \textbf{Siempre:} robustez a la tecnología y a la especificación del PS.
+\end{cuando}
+
+\subsection{Sesgo e inferencia}
+El matching por vecino más cercano con varios regresores continuos tiene un sesgo de orden $N^{-1/k}$ que puede dominar. Abadie e Imbens (2006, 2011) proponen un \textbf{ajuste por sesgo} (regresión en los controles) y un estimador de varianza válido. Importante: el \textbf{bootstrap no es válido} para el matching de vecino más cercano con número fijo de vecinos (Abadie e Imbens, 2008); hay que usar los errores estándar analíticos (\texttt{teffects nnmatch}, \texttt{psmatch2} con SE de AI, \texttt{MatchIt} en R). Además, \emph{si se usa un PS estimado, hay que reflejar esa incertidumbre}.
+
+\begin{cuando}[Matching: cuándo usarlo]
+Hay buen solapamiento, pocas covariables relevantes y se quiere un estimador transparente que no dependa de una forma funcional para $E[Y\mid X]$. Útil como \emph{preprocesamiento} previo a una regresión (\emph{matching + regresión} es más robusto que cada uno por separado). No sustituye al diseño: si falta una variable confusora clave, ningún matching lo arregla.
+\end{cuando}
+
+\subsection{El teorema del propensity score}
+\begin{resultado}[Rosenbaum y Rubin, 1983]
+Si $\{Y_0,Y_1\}\indep D\mid X$ y hay solapamiento, entonces $\{Y_0,Y_1\}\indep D\mid e(X)$.
+\end{resultado}
+El PS es un \emph{balancing score}: condicionar en $e(X)$ balancea la distribución de $X$ entre tratados y controles. Basta ver que $\Pr(D=1\mid Y_0,Y_1,e(X))=\Pr(D=1\mid e(X))$. Por la ley de esperanzas iteradas y CIA,
+\[
+\E[D\mid Y_0,Y_1,e(X)]=\E\big[\E[D\mid Y_0,Y_1,X]\mid Y_0,Y_1,e(X)\big]=\E[e(X)\mid Y_0,Y_1,e(X)]=e(X),
+\]
+y también $\E[D\mid e(X)]=e(X)$. Por lo tanto, condicionar en $e(X)$ logra la misma independencia relevante que condicionar en $X$.
+
+\paragraph{Procedimiento en dos pasos.} (1) Estimar $e(X)$ con logit/probit/LPM, \emph{lo más flexible posible} (saturar discretas, polinomios o splines en continuas, interacciones si la regla de asignación es compleja): un PS mal especificado introduce sesgo, aunque demasiada flexibilidad aumenta la varianza en muestras pequeñas. (2) Estimar el efecto con matching sobre $\hat e(X)$ o con ponderación. Como es un estimador de dos etapas, los errores estándar deben reflejar que $\hat e(X)$ es estimado. Alternativas: estratificar por bins del PS (Dehejia y Wahba, 1999) o modelar $\E[Y\mid e(X),D]$ (Heckman, Ichimura y Todd, 1998).
+
+\paragraph{Eficiencia.} Hacer matching solo en el PS puede ser menos eficiente que controlar por todo $X$ (Hahn, 1998), pues covariables que explican $Y$ ayudan a reducir varianza; en muestras finitas el PS puede rendir mejor (Angrist y Hahn, 2004); y el IPW con PS no paramétrico puede ser eficiente (Hirano, Imbens y Ridder, 2003). El PS no es una bala de plata.
+
+\paragraph{Diagnóstico de solapamiento.} Estimar $\hat e(X)$ y graficar histogramas por grupo; si hay poca superposición, aplicar \emph{trimming} (Crump, Hotz, Imbens y Mitnik, 2009) o matching sin reemplazo. \textbf{Advertencia:} si se eliminan tratados, el estimando deja de ser el ATT de todos los tratados y pasa a ser el de la subpoblación con soporte común; esto debe declararse.
+
+\begin{idea}[Evidencia: LaLonde (1986) y Dehejia--Wahba (1999)]
+LaLonde evaluó si métodos no experimentales replicaban el experimento NSW usando controles del CPS y concluyó que eran inexactos y sensibles a la especificación. Dehejia y Wahba reanalizan los datos con PS: usan el PS para evaluar solapamiento y \emph{descartar} controles no comparables (gran parte del CPS queda fuera del soporte de los tratados), y luego estratifican o hacen matching sobre el score; las estimaciones se acercan al benchmark experimental. Moraleja: el PS \textbf{no arregla el sesgo por omitidas no observables}; mejora la comparabilidad en observables y diagnostica fallas de solapamiento. La cercanía al experimento viene de diseño y diagnóstico, no de una fórmula automática.
+\end{idea}
+
+\section{Ponderación (IPW)}
+Reponderar para que tratados y controles tengan la misma distribución de $X$:
+\[
+\widehat{\ATE}_{\mathrm{IPW}}=\frac1N\sum_i\Big(\frac{D_iY_i}{\hat e(X_i)}-\frac{(1-D_i)Y_i}{1-\hat e(X_i)}\Big),
+\]
+\[
+\widehat{\ATT}_{\mathrm{IPW}}=\frac1{N_1}\sum_i\Big(D_iY_i-\frac{(1-D_i)\,\hat e(X_i)}{1-\hat e(X_i)}Y_i\Big).
+\]
+Se prefiere la versión \emph{normalizada} (pesos que suman 1 por grupo). Problemas típicos: pesos extremos cuando $\hat e\to 0$ o $1$ (alta varianza), por lo que se hace \emph{trimming} (p.\,ej. descartar $\hat e\notin[0.1,0.9]$, regla de Crump et al.) o se usan pesos de balance de covariables (CBPS, entropy balancing). Esta es también la herramienta que reaparece en DiD con covariables (cap.~\ref{cap:did}, Abadie 2005).
+
+\paragraph{Intuición y propiedades del IPW.} El estimador $\hat\tau^{IPW}_{ATE}=\frac1N\sum_i\big(\frac{Y_iW_i}{P(X_i)}-\frac{Y_i(1-W_i)}{1-P(X_i)}\big)$ es una diferencia de medias \emph{ponderada} por la inversa de la probabilidad de recibir el tratamiento efectivamente recibido; si $P(X)$ es constante (aleatorización), se reduce a la diferencia de medias simple. Reponderar corrige que ciertas unidades estén sub-representadas en tratados o controles: tratados con PS bajo, escasos entre los tratados, pesan más. Es un estimador de \emph{imputación} (Hahn, 1998), y se basa en Horvitz y Thompson (1952) (de ahí «estimador de Horvitz--Thompson»): $\E[Y_iW_i/P(X_i)]=\E[Y_i(1)]$ y $\E[Y_i(1-W_i)/(1-P(X_i))]=\E[Y_i(0)]$, por esperanzas iteradas y unconfoundedness. Aun con el PS verdadero el estimador no es eficiente (Hahn, 1998), pero con el PS \emph{estimado} sí puede serlo (Hirano, Imbens y Ridder, 2003), con la versión \textbf{normalizada} (pesos que suman 1 por grupo)
+\[
+\hat\tau^{IPW}_{ATE}=\frac{\sum W_iY_i/\hat P(X_i)}{\sum W_i/\hat P(X_i)}-\frac{\sum(1-W_i)Y_i/(1-\hat P(X_i))}{\sum(1-W_i)/(1-\hat P(X_i))},\qquad
+\hat\tau^{IPW}_{ATT}=\frac{\sum W_iY_i}{\sum W_i}-\frac{\sum(1-W_i)Y_i\frac{\hat P}{1-\hat P}}{\sum(1-W_i)\frac{\hat P}{1-\hat P}}.
+\]
+Busso, DiNardo y McCrary (2014): rinde bien con PS logit. La varianza se estima por GMM o bootstrap (Bodory et al., 2020: en muestras pequeñas el bootstrap estándar parece más eficiente que el GMM).
+
+\paragraph{Derivación del IPW.} Bajo CIA, $\E[Y_1]=\E[Y D/e(X)]$ y $\E[Y_0]=\E[Y(1-D)/(1-e(X))]$. Para el ATT, usando Bayes, $f(x\mid D=1)=e(x)f(x)/\int e f$, se obtiene $\tau_{ATT}=\E[e(X)(m_1(X)-m_0(X))]/\E[e(X)]$ y de ahí
+\[
+\tilde\tau_{ATT}=\frac1{N_1}\sum_i\Big[D_iY_i-\frac{e(X_i)}{1-e(X_i)}(1-D_i)Y_i\Big].
+\]
+El primer término es el promedio de $Y$ en los tratados; el segundo es un promedio ponderado de los controles, que da más peso a los más parecidos a los tratados (alto $e(X)$). Cuando $\hat e\to0$ o $1$ los pesos crecen y la varianza explota, de ahí el énfasis en trimming.
+
+\section{Regresión como estrategia de identificación}
+\paragraph{El estimador de regresión como imputación.} Con efectos heterogéneos por covariable, $Y_i=\mu_0+\tau^{reg}W_i+\beta_0(X_i-\bar X)+(\beta_1-\beta_0)(X_i-\bar X)W_i+\varepsilon_i$ (ec.~2.10 del libro). $\tau^{reg}$ es causal si hay unconfoundedness y \emph{se captura bien la forma funcional} de $X$ (omitir una covariable o una no linealidad correlaciona $\varepsilon$ con $X$ y $W$ y sesga). Por el teorema del PS bastaría controlar por $P(X)$ (Heckman et al., 1998), aunque no es eficiente (Hahn, 1998).
+Equivalentemente,
+\[
+\hat\tau^{reg}_{ATE}=\frac1N\sum_i\big(\hat\mu_1(X_i)-\hat\mu_0(X_i)\big)=\frac1N\sum_i\big[W_i(Y_i-\hat\mu_0(X_i))+(1-W_i)(\hat\mu_1(X_i)-Y_i)\big],\qquad
+\hat\tau^{reg}_{ATT}=\frac1{N_T}\sum_iW_i\big(Y_i-\hat\mu_0(X_i)\big).
+\]
+La regresión es un estimador \emph{basado en modelo} (imputa con $\hat\mu_d$), mientras el matching está \emph{basado en el diseño}. Angrist (1998): «las diferencias entre regresión y matching son en parte cosméticas». Con una covariable binaria, $\tau^{reg}=\frac{\tau_{x0}\Var(W\mid X=0)P(X=0)+\tau_{x1}\Var(W\mid X=1)P(X=1)}{\Var(W\mid X=0)P(X=0)+\Var(W\mid X=1)P(X=1)}$: pondera por la varianza condicional del tratamiento (por eso OLS es el estimador lineal más eficiente: aprende más donde hay más variación), mientras el matching pondera por la frecuencia relativa de $X$ en el grupo de interés. Esto vale con un modelo \textbf{saturado} (una dummy por cada combinación de $X$); con $X$ continuas o modelos no saturados, la regresión \emph{extrapola}. \textbf{Riesgo:} $\hat\mu_0$ se estima con la distribución de $X$ de los controles pero se usa en los tratados; si las distribuciones de covariables son muy distintas, hay sesgo salvo forma funcional exacta. De ahí los modelos más ricos: series (Hahn, 1998), regresión local lineal con kernel (Heckman, Ichimura y Todd). Ejemplo del libro (call-out 3.3): Millimet y Tchernis (2009), efecto ambiental de que los países entren a organizaciones comerciales, comparando matching, ponderación y regresión (ATE y ATT).
+
+\subsection{Qué hace realmente la regresión}
+La regresión
+\[
+Y_i=\alpha+\tau D_i+X_i'\beta+\varepsilon_i
+\]
+estima un promedio ponderado de efectos condicionales $\tau(x)$ con pesos \emph{proporcionales a la varianza condicional del tratamiento}, $\Var(D\mid X=x)=e(x)(1-e(x))$. Es decir: da más peso a las celdas donde hay más mezcla de tratados y controles (Angrist, 1998). No coincide en general ni con el ATE ni con el ATT. Esta es la misma lógica que reaparecerá con los pesos del TWFE.
+
+\begin{ojo}
+Si el efecto es heterogéneo y el PS varía mucho, el coeficiente de $D$ puede estar lejos de cualquier efecto de interés (propiedad de «\emph{weight-reversal}» de OLS: pesa más a las observaciones con valores \emph{menos comunes} de covariables; Słoczyński, 2022). Siempre conviene complementar con un estimador que explicite el estimando (IPW, matching, AIPW).
+\end{ojo}
+
+\subsection{Doble robustez}
+El estimador AIPW combina un modelo de resultado $\hat\mu_d(x)$ y uno de tratamiento $\hat e(x)$:
+\[
+\widehat{\ATE}_{\mathrm{AIPW}}=\frac1N\sum_i\Big[\hat\mu_1(X_i)-\hat\mu_0(X_i)+\frac{D_i\,(Y_i-\hat\mu_1(X_i))}{\hat e(X_i)}-\frac{(1-D_i)\,(Y_i-\hat\mu_0(X_i))}{1-\hat e(X_i)}\Big].
+\]
+Es consistente si \emph{al menos uno} de los dos modelos está bien especificado. Es el pilar de los estimadores modernos con covariables (Sant'Anna y Zhao en DiD; \emph{double/debiased ML}, cap.~\ref{cap:ml}). Stata: \texttt{teffects aipw}; R: \texttt{AIPW}, \texttt{grf}, \texttt{DoubleML}.
+
+\paragraph{Idea de la doble robustez.} La regresión (OR) corrige el efecto de $X$ sobre $Y$ modelando el resultado; el IPW modela la probabilidad de tratamiento y compara resultados sin corregir. Cada una es insesgada si su modelo es correcto. Los métodos \textbf{doblemente robustos} (Robins, Rotnitzky y Zhao, 1994; nombre de Robins, Rotnitzky y van der Laan, 2000) usan ambas «funciones de molestia» y son consistentes si al menos una está bien especificada (Rothe y Firpo, 2019). El AIPW es una regresión más un término de corrección tipo IPW de los residuos: si el modelo de resultado es correcto, $\E[Y-\hat\mu_d(X)]=0$ y el segundo término desaparece aunque el PS esté mal; si el PS es correcto, el segundo término corrige el error de la regresión en lo que importa para la selección. Existe versión para el ATT (Mercatanti y Li, 2014) y extensiones más eficientes, además de matching ajustado por regresión (Heckman, Ichimura y Todd). Aparecerá más adelante (DiD con covariables, DML).
+
+\paragraph{Ejemplo de estimador doblemente robusto para el ATE.} Se especifica un modelo flexible
+\[
+Y_i=\beta_1+\beta_2D_i+(X_i-\bar X)'\beta_3+(D_i(X_i-\bar X))'\beta_4+u_i
+\]
+y se estima por MCP (WLS) con pesos $w_i=D_i/\hat e(X_i)+(1-D_i)/(1-\hat e(X_i))$. Entonces $\hat\beta_2$ es consistente si \emph{o bien} el modelo del resultado \emph{o bien} el del PS está bien especificado (pero no si ambos fallan, por lo que siguen siendo necesarios diagnósticos y robustez).
+
+\section{¿Cuán creíble es la unconfoundedness?}\label{sec:credib}
+Unconfoundedness condicional también se llama \emph{ignorable}, \emph{condicional independence assumption} (Lechner, 2001) o \emph{selection on observables}: todo el peso de la identificación recae en que no haya factores, aparte de las variables medidas $X$, que expliquen la exposición al tratamiento. Está emparentada con la exogeneidad de los cursos básicos (Imbens, 2004, p.\,7): si no se cree en exogeneidad, tampoco en unconfoundedness. Se puede \textbf{relajar}: para el ATE basta independencia en media, $\E[Y(1)\mid X,W]=\E[Y(1)\mid X]$ y $\E[Y(0)\mid X,W]=\E[Y(0)\mid X]$ (Heckman, Lochner y Taber, 1998), y para el ATT bastan versiones solo para controles: \textbf{Supuesto 2$^*$} $Y(0)\indep W\mid X$ y \textbf{Supuesto 3$^*$} solapamiento débil $\Pr(W=1\mid X)<1$. Aun así implican selección en observables. No son una solución universal cuando se duda de la aleatorización: se usan cuando hay una razón justificable para creer que la asignación es aleatoria \emph{condicional en} $X$ (p.\,ej. Rubin, 1977: asignación aleatoria condicional en un puntaje baseline).
+
+\subsection{Con otros supuestos econométricos}
+Unconfoundedness equivale a «no variables omitidas relevantes dado $X$». Es un supuesto \emph{fuerte} y no testeable; su plausibilidad depende de qué sepamos del mecanismo de asignación (¿qué usaba el decisor para asignar? ¿lo observamos?).
+
+\subsection{En la práctica}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Pruebas indirectas}: efecto sobre un resultado que no debería verse afectado (\emph{outcome placebo}) o con un grupo de control no equivalente.
+\item \textbf{Sensibilidad}: cuánta confusión no observada se necesitaría para anular el resultado (límites de Rosenbaum; Altonji--Elder--Taber; Oster 2019; $E$-value).
+\item \textbf{Estabilidad}: cómo cambia $\hat\tau$ al agregar controles; coeficientes estables con $R^2$ creciente son tranquilizadores.
+\item \textbf{Alternativas}: cuando se duda de unconfoundedness, se recurre a DiD, IV, RD o control sintético (capítulos siguientes).
+\end{itemize}
+
+\begin{cuando}[Resumen del capítulo]
+Regresión, matching e IPW \emph{no} son competidores sino distintas formas de usar el mismo supuesto. Reportar al menos una de cada familia, un chequeo de solapamiento y de balance, y una prueba de sensibilidad.
+\end{cuando}

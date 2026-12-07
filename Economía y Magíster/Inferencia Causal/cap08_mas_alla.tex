@@ -1,0 +1,138 @@
+\chapter{Más allá del efecto promedio y de la población estudiada}\label{cap:mas}
+
+\section{Introducción}
+Hasta aquí nos concentramos en (a) cantidades específicas (efectos \emph{promedio}), (b) contextos específicos y (c) nociones muy acotadas de asignación del tratamiento. Este capítulo generaliza en tres direcciones: (1) \textbf{más allá de la media} (efectos sobre toda la distribución del resultado: un mismo ATE puede venir de levantar a los de arriba o a los de abajo, lo que importa para bienestar y economía política; Heckman, Smith y Clements, 1997); (2) \textbf{relajar SUTVA} (derrames y equilibrio general); (3) \textbf{validez externa} (¿qué se aprende de México, de Pakistán o de Kenia sobre otros lugares? En sentido econométrico estricto, nada, pero es justo lo que se quiere saber) y \textbf{selección en el tratamiento} (auto-selección, modelo de Roy, MTE). El mensaje: cada supuesto importa, pero con cuidado se puede ir más allá de ellos de manera empíricamente significativa.
+
+\section{Heterogeneidad y efectos cuantílicos}
+El ATE puede esconder mucho: si un programa escolar con gran efecto promedio solo sube a quienes ya tienen puntajes altos, no está resolviendo el problema de los niños en riesgo; y las consideraciones de equidad quedan oscurecidas con un solo promedio.
+
+\subsection{Definición}
+Con $F_{Y(d)}(y)=\Pr[Y(d)<y]$ y la función cuantil $F^{-1}_{Y(d)}(q)=\inf\{y:F_{Y(d)}(y)\ge q\}$ (Doksum, 1974; Lehmann, 1974),
+\[
+\tau_{QTE}(q)=F^{-1}_{Y(1)}(q)-F^{-1}_{Y(0)}(q),\qquad
+\tau_{QTT}(q)=F^{-1}_{Y(1)\mid D=1}(q)-F^{-1}_{Y(0)\mid D=1}(q).
+\]
+En el ejemplo de la figura del libro, $F^{-1}_{Y(1)}(0.2)\approx6.2$ y $F^{-1}_{Y(0)}(0.2)\approx4.1$, así que $\tau_{QTE}(0.2)\approx2.1$.
+\begin{ojo}[Qué no es el QTE]
+Se define como diferencia de \emph{dos distribuciones}: dice cómo cambian los resultados en cierto punto de la distribución al asignar tratamiento vs.\ control, \textbf{no} el efecto sobre una unidad ubicada en ese cuantil. El efecto individual por cuantil $F^{-1}_{Y(1)-Y(0)}(q)$ no se identifica ni con aleatorización: requiere toda la distribución conjunta de $(Y(1),Y(0))$, es decir, saber qué posición ocuparía cada individuo en la distribución contrafactual. Un supuesto que lo resolvería es \emph{rank invariance} (el rango se mantiene con ambos tratamientos), muy fuerte y poco usado; Heckman, Smith y Clements (1997) lo discuten y lo relajan para obtener cotas.
+\end{ojo}
+
+\subsection{Estimación según el diseño}
+\paragraph{Con unconfoundedness (SUTVA + supuestos 2 y 3).} $F_{Y(1)}=F_{Y\mid W=1}$ y $F_{Y(0)}=F_{Y\mid W=0}$, así que se usan las distribuciones observadas (QTE y QTT coinciden con aleatorización; deben existir los cuantiles: Firpo, 2007, supuesto 2). También por \textbf{regresión cuantílica} (Koenker y Bassett, 1978), que minimiza una pérdida de error absoluto (menos sensible a valores atípicos que OLS):
+\[
+Q_N(\tau(q))=\sum_{i:Y_i\ge W_i\tau}q\,|Y_i-W_i\tau|+\sum_{i:Y_i<W_i\tau}(1-q)\,|Y_i-W_i\tau|=\sum_i\rho_q(Y_i-W_i\tau),\quad \rho_q(u)=\begin{cases}qu&u\ge0\\(q-1)u&u<0\end{cases}
+\]
+(con $q=0.5$ es el estimador de desviaciones absolutas mínimas). Con aleatorización valen errores robustos a heterocedasticidad (Koenker, 2005) y bootstrap con diseños pareados (Jiang et al., 2024).
+
+\paragraph{Con unconfoundedness condicional.} Incluir covariables en la regresión cuantílica, $\min\sum\rho_q(Y_i-X_i'\beta-W_i\tau(q))$, da QTE \emph{condicionales}, que son distintos: el «décimo cuantil condicional» es el décimo cuantil de \emph{cada grupo de covariables} (p.\,ej. de quienes están en clases pequeñas, que les va bien, y de quienes están en clases grandes, que les va mal), no el décimo cuantil global. Para los \textbf{QTE incondicionales} Firpo (2007) usa una regresión cuantílica ponderada por el propensity score (IPW, cap.~\ref{cap:obs}):
+\[
+\hat\tau(q)^{QTE}=\arg\min\sum_i\omega_i\,\rho_q(Y_i-\alpha-W_i\tau(q)),\qquad
+\omega_i=\frac{W_i}{P(X_i)}+\frac{1-W_i}{1-P(X_i)},
+\]
+y para el QTT los pesos del ATT, $\omega_i=\frac{W_i}{\Pr(W=1)}+\frac{1-W_i}{1-P(X_i)}\cdot\frac{P(X_i)}{\Pr(W=1)}$. Ejemplo: datos de LaLonde (1986).
+
+\paragraph{IV: efecto cuantílico local (LQTE).} $\tau_{LQTE}(q)=F^{-1}_{Y(1)\mid\text{complier}}(q)-F^{-1}_{Y(0)\mid\text{complier}}(q)$. Con los resultados de Abadie (2002) (cap.~\ref{cap:iv}), las distribuciones de los compliers son
+\[
+F_{Y(1)}(y\mid\text{c})=\frac{\E[\ind{Y\le y}D\mid Z=1]-\E[\ind{Y\le y}D\mid Z=0]}{\E[D\mid Z=1]-\E[D\mid Z=0]},\quad
+F_{Y(0)}(y\mid\text{c})=\frac{\E[\ind{Y\le y}(1-D)\mid Z=1]-\E[\ind{Y\le y}(1-D)\mid Z=0]}{\E[1-D\mid Z=1]-\E[1-D\mid Z=0]},
+\]
+que se invierten. Con covariables: \emph{condicional} (Abadie, Angrist e Imbens, 2002): regresión cuantílica ponderada con los pesos de kappa de Abadie, $\omega_i=1-\frac{D_i(1-Z_i)}{P(Z=0\mid X_i)}-\frac{(1-D_i)Z_i}{P(Z=1\mid X_i)}$, bajo linealidad de los cuantiles de los compliers; \emph{incondicional} (Frölich y Melly, 2013): $\omega_i=\frac{Z_i-P(Z=1\mid X_i)}{P(Z=1\mid X_i)(1-P(Z=1\mid X_i))}(2D_i-1)$, que sirve para encontrar compliers y además balancear covariables, sin supuesto de linealidad. Revisión: Melly y Wüthrich (2017); otro estimador popular: Chernozhukov y Hansen (2006).
+
+\paragraph{DiD: changes-in-changes (CiC) y Callaway--Li.} CiC (Athey e Imbens, 2006), con cortes transversales repetidos y dos períodos: $\tau^{CIC}_{ATT}(q)=F^{-1}_{Y_{1,2}}(q)-F^{-1}_{Y_{0,2}}\big(F_{Y_{0,1}}(F^{-1}_{Y_{1,1}}(q))\big)$. El contrafactual del tratado en el cuantil $q$ se obtiene tomando ese cuantil en $t=1$ del tratado, mapeándolo a su cuantil en el grupo de control en $t=1$ y llevándolo a $t=2$ con la distribución de control (de adentro hacia afuera). Supone que el rango dentro de cada grupo se mantiene en el tiempo, inobservables que no cambian en el grupo y una distribución estable de resultados potenciales sin tratamiento. Callaway y Li (2019): QTT con panel y al menos tres períodos, bajo tendencias paralelas en toda la distribución y estabilidad de la relación entre cambios en resultados potenciales de los tratados y sus niveles iniciales (debilita la monotonía). \textbf{RD:} Frandsen, Frölich y Melly (2012) aplican las fórmulas anteriores a un RD fuzzy con límites en el umbral (existencia de discontinuidad, continuidad en cuantiles, monotonía local). Ejemplo: Pop-Eleches y Urquiola (2013), efecto de asistir a escuelas de más alto rendimiento.
+
+\section{Relajando SUTVA: derrames e interferencia}
+SUTVA permitió tratar la asignación como un problema individual. No se cree en enfermedades contagiosas (inmunidad de rebaño; Rosenbaum, 2007; Miguel y Kremer, 2004), en grupos pequeños donde se influyen los pares (aulas, residencias, aldeas; Manski, 1993; Sacerdote, 2001) ni cuando el tratamiento es lo bastante grande para cambiar equilibrios (Egger et al., 2022; mercados laborales: Crépon et al., 2013).
+
+\subsection{Un marco sin SUTVA}
+Los resultados potenciales dependen del \emph{vector completo} de asignaciones $\mathbf w=(w_1,\dots,w_N)'$: $Y_i(\mathbf w)$, con $2^N$ posibles incluso con tratamiento binario (Manski, 1993: problema del reflejo; Hudgens y Halloran, 2008). Aun así, el propio tratamiento suele importar más. Dos rutas para simplificar: \textbf{interferencia parcial} (derrames dentro de grupos, no entre ellos; Sobel, 2006; matriz de adyacencia en bloques) e \textbf{interferencia de red} (vínculos generales; B se vincula con A y D, que no se vinculan entre sí). Las matrices de adyacencia $D^{PI}$ (bloques con ceros en la diagonal) y $D^{NI}$ (sin estructura regular) las describen (Goldsmith-Pinkham e Imbens, 2013; Auerbach, 2022; Auerbach y Tabord-Meehan, 2023 permiten distancias no binarias o vínculos no recíprocos).
+
+\paragraph{Mapeos de exposición (Aronow y Samii, 2017).} $f(\mathbf W,\theta_i)$: cómo una asignación se traduce en una exposición, que puede depender de la asignación de todos y de características $\theta_i$ del individuo. SUTVA es $f(\mathbf W,\theta_i)=W_i$; derrames dentro de grupos es $\theta_i=$ identificador del grupo. Es la misma idea del \emph{tratamiento efectivo} de Manski (2013). Lo clave es definir la exposición y el estimando de interés.
+
+\subsection{Estrategias de estimación e inferencia}
+\paragraph{Experimentos de población parcial (Moffitt, 2001).} Se asignan grupos al tratamiento y dentro de los grupos tratados solo algunos individuos: tratados en grupos tratados vs.\ controles en grupos no tratados da el efecto directo; no tratados en grupos tratados vs.\ controles da el derrame (Hirano y Hahn, 2010: diseños óptimos; Duflo y Saez, 2003; Angelucci y De Giorgi, 2009). No dicen si el efecto depende de \emph{cuántos} otros se tratan.
+
+\paragraph{Diseños de saturación aleatoria.} Dos etapas: (1) se asignan al azar \emph{niveles de saturación} $s_j\in[0,1]$ a los clusters (incluida la saturación 0, grupos totalmente sin tratar) y (2) dentro de cada cluster se trata a cada individuo con probabilidad $s_j$ (Hudgens y Halloran, 2008; Baird et al., 2018; DiTraglia et al., 2023). Con interferencia parcial y \emph{interacción anónima} (importa la proporción tratada y no quiénes; Manski, 2013), $Y_{i,g}(W_i,\bar W_{i,g})$, con $\bar W_{i,g}$ la proporción de otros tratados en el grupo. Parámetros (nombres de Baird et al., 2018):
+\[
+\tau_{TUT}=\E[Y_{i,g}(1,0)-Y_{i,g}(0,0)],\quad
+\tau_{ST}(\bar w)=\E[Y_{i,g}(1,\bar w)-Y_{i,g}(0,0)],\quad
+\tau_{SNT}(\bar w)=\E[Y_{i,g}(0,\bar w)-Y_{i,g}(0,0)],
+\]
+\emph{efecto sobre el únicamente tratado}, \emph{derrame sobre tratados} y \emph{derrame sobre no tratados}, y la pendiente de los derrames, $\tau_{DT}(\bar w,\bar w')=\frac{\tau_{SNT}(\bar w')-\tau_{SNT}(\bar w)}{\bar w'-\bar w}$ (derrames pequeños con pocos vecinos tratados, grandes con muchos). Como saturación y tratamiento son aleatorios, todos se estiman con diferencias de medias entre grupos bien elegidos (varianzas en Hudgens y Halloran, 2008; Liu y Hudgens, 2014; Tchetgen Tchetgen y VanderWeele, 2012). Ejemplo: Crépon et al.\ (2013).
+
+\paragraph{IV con derrames.} Con decisiones de tratamiento endógenas se complica: Kang e Imbens (2016) e Imai, Jiang y Malani (2021) (dos etapas, interferencia parcial: efecto directo local y efecto de pares local, si la selección depende solo del propio tratamiento y hay incumplimiento unilateral); DiTraglia et al.\ (2023) (con «respuesta individualizada a la oferta», se identifican las pendientes de los derrames y efectos directos); Vazquez-Bare (2023): derrames entre pares tanto en la adopción como en el resultado, con una monotonía más estricta.
+
+\paragraph{Otros diseños.} Escasa literatura en DiD y RD. \textbf{DiD:} de Chaisemartin y D'Haultfœuille (2017) (DiD «fuzzy», grupos con niveles distintos de exposición; efecto directo, no derrames); Clarke (2017) y Butts (2023) (derrames \emph{entre} grupos, p.\,ej. espaciales, sin derrames dentro de grupos). \textbf{RD:} Aronow, Basta y Halloran (2017) (aleatorización local, efecto directo local); Auerbach, Cai y Rafi (2024) (derrames dentro de bandwidths limitados; o evitar derrames con un donut RD).
+
+\subsection{Modelos de red}
+Cuando los vínculos no son bloques disjuntos (amigos de amigos, tratados y no tratados que pueden ser amigos entre sí), el resultado de $i$ depende del estado de tratamiento de sus conectados. Hay muchas asignaciones posibles aun limitando los derrames a cierto número de unidades, así que los trabajos adoptan enfoques muy específicos; Athey e Imbens (2017): «redes y efectos de pares operan de muchas maneras», lo que ha vuelto la literatura «algo fracturada y difícil de manejar». Temas comunes: (i) \emph{identificación de efectos de pares} (problema del reflejo de Manski, 1993; modelos lineales: Bramoullé, Djebbari y Fortin, 2009; generalización en Vazquez-Bare, 2023b); (ii) \emph{tests para descartar efectos de pares} (aleatorización: Athey y Imbens, 2018; inferencia en redes: Leung, 2020); (iii) \emph{asignar redes al azar} o romper vínculos (Basse et al., 2024); (iv) \emph{inferir la estructura} de la red con modelos de formación de redes (Goldsmith-Pinkham e Imbens, 2013). Revisión: Bramoullé, Djebbari y Fortin (2020).
+
+\section{Efectos de tratamiento y validez externa}\label{sec:validext}
+Los capítulos anteriores se enfocaron en la validez \emph{interna} (Campbell y Stanley, 1963; Imbens, 2010), pero Deaton (2010) y Manski (2013) defienden elevar la validez externa; el costo de generar siquiera una estimación creíble en un lugar (Angrist, 2004) y el deseo de llevar los hallazgos a política (Muller, 2015) la hacen evidentemente valiosa.
+
+\subsection{Entender la validez externa}
+Es muy difícil de responder aun con buenos datos e identificación: no se puede generalizar sin «hacer conjeturas sobre leyes aún no probadas» (Campbell y Stanley), y saber si un parámetro se generaliza a un contexto sin estimación exigiría conocer el parámetro desconocido. El trabajo se centra en supuestos bajo los cuales lo identificado en un sitio informa sobre otro, o en cómo extrapolarlo. Factores de Campbell y Stanley: selección del sitio de experimentación, efectos específicos al momento y efectos de respuesta o \emph{priming}.
+
+\paragraph{Marco de Andrews y Oster (2019).} Con población objetivo $P$ y tratamiento solo en un subconjunto no aleatorio $P_S$ ($S_i=1$), se conoce el ATE interno $\E_{P_S}[\tau_i]$; el \textbf{sesgo de validez externa} es $\E_{P_S}[\tau_i]-\E_P[\tau_i]$ (hay validez externa si es cero). Se observan covariables $X$ en el ensayo y su media en el objetivo. Con $\tau_i=\alpha+X_i'\gamma+U_i'\delta+\varepsilon_i$ y selección $S_i=\ind{X_i'\kappa+U_i'\xi-\upsilon_i\ge0}$,
+\[
+\E_{P_S}[\tau_i]-\E_P[\tau_i]=(\E_{P_S}[X_i]-\E_P[X_i])'\gamma+(\E_{P_S}[U_i]-\E_P[U_i])'\delta .
+\]
+Si los inobservables no explican el efecto ($\delta=0$) el sesgo depende solo de diferencias en observables y se puede estimar y corregir; si no, con selección pequeña,
+$\E_{P_S}[\tau]-\E_P[\tau]\approx\frac{\gamma'\Sigma_X\kappa+\delta'\Sigma_U\xi}{\gamma'\Sigma_X\kappa}(\E_{P_S}[X]-\E_P[X])'\gamma_s$, con $\gamma_s$ la heterogeneidad estimable en el ensayo. Lecciones: (i) las diferencias de características importan si explican heterogeneidad del efecto (observable); (ii) hay una \emph{razón de selección} desconocida que mide la importancia relativa de lo observable y lo no observable en la selección: si la mayor parte de la relación entre selección y heterogeneidad es por observables, el sesgo observado explica casi todo el sesgo; si no, lo subestima.
+
+\subsection{Extrapolar efectos locales dentro de un mismo contexto}
+\paragraph{IV: del LATE al ATE.} Para ir de los compliers a todos hace falta el efecto en always-takers y never-takers, que el IV no identifica. Se observan partes: $\E[Y(1)\mid\text{AT}]=\E[Y\mid D=1,Z=0]$ y $\E[Y(0)\mid\text{NT}]=\E[Y\mid D=0,Z=1]$, pero no $\E[Y(0)\mid\text{AT}]$ ni $\E[Y(1)\mid\text{NT}]$. Angrist (2004) escribe $\E[Y(0)\mid D(0),D(1)]=\alpha_0+\beta_{00}D(0)+\beta_{01}D(1)$ (y análogo para $Y(1)$): seis resultados potenciales no todos identificables. Restricción más realista, \emph{linealidad} ($\beta_{00}=\beta_{01}$, $\beta_{10}=\beta_{11}$): los efectos de compliers, always-takers y never-takers son $(\alpha_1+\beta_{11})-(\alpha_0+\beta_{01})$, $(\alpha_1+2\beta_{11})-(\alpha_0+2\beta_{01})$ y $\alpha_1-\alpha_0$, y se pueden estimar ATE y ATT. Otras rutas: covariables con efectos homogéneos dentro de cada grupo, reponderando para que el soporte de covariables de los compliers calce con el de la población (Angrist y Fernández-Val, 2013; Aronow y Carnegie, 2013; supone $\E[Y(1)-Y(0)\mid\text{complier},X]=\E[Y(1)-Y(0)\mid X]$); instrumentos múltiples con LATE parecidos (Oreopoulos, 2006); muchos compliers (Ebenstein, 2009); y descomponer el LATE en sus «bloques» (MTE, sec.~\ref{sec:mte}).
+
+\paragraph{RD: más allá del umbral.} Angrist y Rokkanen (2015): si $\E[Y(0)\mid X,Z]=\E[Y(0)\mid X]$ y $\E[Y(1)\mid X,Z]=\E[Y(1)\mid X]$ (independencia condicional del running variable dadas covariables $X$, que captura la confusión por $Z$), se extrapola lejos del corte comparando individuos con igual $X$ arriba y abajo y ponderando por la distribución de $X$ de los tratados (el ATT); se testea regresando el resultado sobre $Z$ y $X$ a cada lado. Bertanha e Imbens (2020): en un RD fuzzy, si el tipo de cumplimiento es independiente de los resultados potenciales en cada punto, el LATE es el ATE; se testea comparando las medias de los always-takers justo debajo del corte ($\E[Y(0)\mid A,Z=\kappa]$) y de los never-takers justo arriba ($\E[Y(1)\mid N,Z=\kappa]$) con las de los compliers: deben ser iguales. Con varios cortes, Cattaneo et al.\ (2021) extrapolan entre cortes con un supuesto de tendencias paralelas: se aproxima el contrafactual de los menos tratados con la tendencia de los más tratados, y se infiere $\tau_\ell(\bar z)$ entre dos estimaciones locales $\ell$ y $h$.
+
+\subsection{Extrapolar fuera de la muestra}
+Es más difícil, y rara vez observable porque casi siempre hay una sola estimación. Ejemplos con varias:
+\begin{itemize}[leftmargin=*]
+\item \textbf{Hotz, Imbens y Mortimer (2005):} evaluaciones experimentales de cuatro programas de capacitación en EE.UU. Con población de referencia $R=1$ (se observan $W,Y,X$) y objetivo $R=0$ (solo $X$), si $R\indep(Y(0),Y(1))\mid X$ (\emph{unconfounded location} o «sin macro-efectos») y hay solapamiento, $\E[Y(1)-Y(0)\mid R=0]=\E_X\big[\E[Y\mid W=1,R=1,X]-\E[Y\mid W=0,R=1,X]\mid R=0\big]$: reponderar. Los macro-efectos (factores fijos por zona que afectan cómo funciona el programa) se pueden testear con varias evaluaciones.
+\item \textbf{Dehejia, Pop-Eleches y Samii (2021):} más de 100 censos en 61 países y un experimento natural (efecto de nacimientos sobre oferta laboral de los padres). Su «función de validez externa»: los factores macro dominan a los individuales; extrapolar con covariables individuales funciona en zonas cercanas en variables macro y mal en zonas muy distintas.
+\item \textbf{Allcott (2015), sesgo de selección de sitio:} los programas se ubican (o se evalúan) donde les va mejor; en más de 100 RCT de un programa, las primeras evaluaciones daban efectos mucho mayores que las posteriores.
+\item \textbf{Tratamientos no idénticos entre sitios:} aunque el diseño sea el mismo, la implementación difiere (Hotz et al.; Bold et al., 2018: el mismo tratamiento en escuelas de Kenia tuvo efectos muy distintos en escuelas de ONG y públicas).
+\end{itemize}
+
+\subsection{Heterogeneidad entre contextos}
+La heterogeneidad entre sitios indica poca validez externa (Meager, 2019): Vivalt (2020) halla mucha heterogeneidad entre intervenciones similares, y mayores efectos en estudios chicos y de ONG o académicos; Meager (2019), con 7 evaluaciones de microcrédito agregadas con microdatos, halla poca heterogeneidad real (la mayoría es variación muestral); Snowberg y Yariv (2021): las muestras de estudiantes se comportan de modo similar a muestras representativas de EE.UU. en entornos incentivados.
+
+\section{Selección en el tratamiento y efectos marginales (MTE)}\label{sec:mte}
+Con el LATE aparece un tipo de \emph{sorting}: se puede elegir cumplir. En general las personas deciden según lo que perciben mejor: se auto-seleccionan según sus resultados potenciales (al tratamiento si perciben $Y(1)>Y(0)$).
+
+\subsection{El modelo de Roy}
+Roy (1951), \emph{Some Thoughts on the Distribution of Earnings}: individuos eligen entre dos ocupaciones (pescar o cazar conejos) según su pago en cada una; en el marco de resultados potenciales, eligen el estado de tratamiento más beneficioso. Si el econometrista no observa los pagos percibidos, hay problemas de identificación. Preguntas centrales: ¿se auto-seleccionan al tratamiento quienes más ganan con él? Depende de los retornos y de cómo se correlacionan los resultados potenciales: si la habilidad para pescar tiene más varianza que la de cazar ($\sigma_F^2>\sigma_R^2$), hay selección positiva hacia pescar; para cazar depende de la correlación $\rho_{FR}$ respecto de $\sigma_R^2$ (con correlación negativa hay selección positiva también en cazar; con correlación perfecta, $\rho_{FR}>\sigma_R^2$ y la selección es negativa; en casos intermedios puede ocurrir cualquiera). Formulaciones: Heckman y Taber (2010), Heckman y Honoré (1990); aplicación: Taber y Vejlin (2020). Algunos individuos ganan mucho al elegir una ocupación y otros casi igual en ambas; eso lleva al MTE.
+
+\subsection{El efecto marginal del tratamiento}
+Definido por Björklund y Moffitt (1987) (efecto para quienes un cambio marginal en el \emph{costo} mueve al tratamiento) y desarrollado por Heckman y Vytlacil (1999, 2005, 2007) y Heckman (1997): hoy es el efecto para quienes un cambio marginal en el \emph{propensity score} mueve al tratamiento. No hay razón para que quien se mueve cuando el PS pasa de 0.01 a 0.05 (muy abierto al tratamiento) tenga el mismo efecto que quien se mueve de 0.9 a 0.95 (resistente).
+
+\paragraph{El modelo.} Resultados potenciales $Y(0)=\mu_0(X,U_0)$, $Y(1)=\mu_1(X,U_1)$ (a menudo aditivos: $\mu_d(X)+U_d$) y decisión
+\[
+D^*=\mu_D(X,Z)-V,\qquad D=\ind{D^*\ge0}=\ind{\mu_D(Z,X)\ge V}=\ind{F_V(\mu_D(Z,X))\ge F_V(V)}.
+\]
+Con $U_D\equiv F_V(V)\sim U[0,1]$ (percentil de aversión al tratamiento) y $F_V(\mu_D(Z,X))=\Pr(D=1\mid X,Z)=P(Z)$ (el PS), la regla es $D=\ind{P(Z)\ge U_D}$. El \textbf{MTE}:
+\[
+\tau_{MTE}(x,u_D)=\E[Y(1)-Y(0)\mid X=x,U_D=u_D].
+\]
+Para $u_D$ bajo es el efecto en quienes participan con alta probabilidad (aun con bajo beneficio observable); para $u_D$ alto, en quienes necesitan un $\mu_D$ muy grande. Dado $X$, quien tiene $U_D=u$ es indiferente entre tratarse o no si $P=u$, de donde $\tau_{MTE}(x,u_D=p)=\frac{\partial\E[Y\mid X=x,P(Z)=p]}{\partial p}$.
+
+\paragraph{Identificación y estimación.} $Z$ actúa como instrumento (desplaza la probabilidad de tratarse, excluido de los resultados y independiente de $U_0,U_1,U_D$; condiciones en Heckman y Vytlacil, 2005, A.1--A.5). Se estima con \textbf{IV local (LIV)} (Heckman, 1997; Heckman y Vytlacil, 1999): $\tau^{LIV}(x,p)=\frac{\partial\E[Y\mid X=x,P(Z)=p]}{\partial p}=\tau_{MTE}(x,p)$. Un instrumento binario no basta: se necesitan instrumentos con variación sobre todo el soporte del PS; se estima flexiblemente el PS y luego $Y$ sobre el PS estimado para derivar (Cornelissen et al., 2016; ejemplos: Carneiro, Heckman y Vytlacil, 2010, 2011: ingresos y decisión de estudiar en la universidad; Doyle, 2007; Cornelissen et al., 2018).
+
+\paragraph{Todo es un promedio ponderado del MTE.} «El MTE es un bloque de construcción basado en teoría de la elección que une las literaturas de efectos de tratamiento, selección y matching» (Heckman y Vytlacil, 2005):
+\[
+\ATE(x)=\int_0^1\tau_{MTE}(x,u)\,du,\quad
+\ATT(x)=\int_0^1\tau_{MTE}(x,u)h_{ATT}(x,u)\,du,\quad
+\ATU(x)=\int_0^1\tau_{MTE}(x,u)h_{ATU}(x,u)\,du,
+\]
+con pesos no negativos que integran 1; el ATT pesa mucho a quienes tienen $u_D$ bajo (casi todos se tratan) y el ATU a los de $u_D$ alto; el ATE pesa a todos por igual. Cuando quienes tienen MTE altos se tratan más (en la simulación del libro, la curva MTE es mayor para $u_D$ bajo), $\ATT>\ATE>\ATU$. El LATE de un instrumento que mueve el PS de $P(z')$ a $P(z)$ es el MTE promedio de quienes cambian: $\tau_{LATE}(x,z',z)=\frac1{u_D-u'_D}\int_{u'_D}^{u_D}\tau_{MTE}\,du$.
+
+\paragraph{Relación con el modelo de Roy generalizado.} Si la decisión depende de las ganancias ($D=\ind{Y_1-Y_0-C>0}$, con costo $C=\mu_C(Z)+U_C$), hay \emph{selección en ganancias} o \emph{heterogeneidad esencial} (Heckman y Urzúa, 2010): el modelo de Roy generalizado, que el marco MTE incluye, con $Z$ interpretado como costos observables.
+
+\paragraph{Efectos relevantes para política (PRTE).} Un cambio de política que altera el costo de acceder al tratamiento mueve a algunos a tratarse (Heckman y Vytlacil, 2001, 2005; Carneiro, Heckman y Vytlacil, 2010):
+\[
+\tau_{PRTE}=\frac{\E[Y\mid\text{política alternativa}]-\E[Y\mid\text{política original}]}{\E[D\mid\text{política alternativa}]-\E[D\mid\text{política original}]},
+\]
+el MTE promedio de quienes la política convence de tratarse, otra vez un promedio ponderado de MTE.
+
+\begin{cuando}[Cuándo importan estas extensiones]
+Cuando la pregunta de política es \emph{distribucional} (¿quién gana?, cuantiles y CiC), cuando hay derrames o efectos de equilibrio general (saturación aleatoria, redes), cuando se quiere \emph{extrapolar} un efecto local a otra población o política (validez externa, MTE y PRTE) o hay selección en ganancias. Si solo se necesita el efecto para quienes responden al instrumento o al umbral, el LATE basta.
+\end{cuando}

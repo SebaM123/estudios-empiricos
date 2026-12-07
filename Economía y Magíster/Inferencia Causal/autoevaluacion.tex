@@ -1,0 +1,104 @@
+\chapter{Autoevaluación}\label{cap:auto}
+
+Preguntas y respuestas de repaso de mis resúmenes de clase (Microeconomía Aplicada, FEN). Primero intenta responder sin mirar; después compara. Las preguntas siguen el orden de los capítulos~\ref{cap:marco} a~\ref{cap:obs}.
+
+\section{Clase 1: Marco, selección y diseño de investigación}
+\begin{enumerate}[topsep=2pt,itemsep=6pt]
+	\item \textbf{Pregunta:} ¿Por qué la correlación no implica causalidad en microeconomía aplicada?\\
+	\textbf{Respuesta:} Porque en datos observacionales la variable explicativa/tratamiento suele estar correlacionada con determinantes no observados del outcome (variables omitidas), puede existir causalidad inversa y además hay selección al tratamiento. Por tanto, $Cov(X,u)\neq 0$ y una regresión simple no tiene interpretación causal.
+	
+	\item \textbf{Pregunta:} ¿Cuál es el problema fundamental de la inferencia causal?\\
+	\textbf{Respuesta:} No podemos observar simultáneamente $Y_i(1)$ y $Y_i(0)$ para el mismo individuo. El efecto causal individual $Y_i(1)-Y_i(0)$ es inobservable y debe inferirse a partir de comparaciones entre unidades bajo supuestos identificadores.
+	
+	\item \textbf{Pregunta:} ¿Qué aporta pensar en el experimento ideal si igual usaré datos observacionales?\\
+	\textbf{Respuesta:} Define el estimando causal y clarifica qué comparación sería válida. Luego guía la búsqueda de variación exógena en datos observacionales que aproxime ese experimento (p.\ ej., reglas institucionales, shocks, umbrales).
+	
+	\item \textbf{Pregunta:} ¿Qué identifica típicamente IV y por qué no siempre es ATE?\\
+	\textbf{Respuesta:} Bajo supuestos estándar (relevancia, exogeneidad y monotonicidad), IV identifica un \textit{Local Average Treatment Effect} (LATE): el efecto promedio para \textit{compliers}, cuyo tratamiento cambia con el instrumento. Con heterogeneidad, distintos instrumentos pueden identificar distintos LATEs.
+	
+	\item \textbf{Pregunta:} Da un ejemplo concreto de selección usando seguro de salud.\\
+	\textbf{Respuesta:} En la tabla NHIS del PPT, asegurados tienen mayor salud promedio, pero también mayor educación e ingreso y mayor empleo. Como esas covariables están correlacionadas con salud y con aseguramiento, la diferencia simple en salud mezcla efecto causal del seguro con diferencias preexistentes (selección).
+\end{enumerate}
+
+\section{Clase 2: Experimentos y aleatorización}
+\begin{enumerate}[topsep=2pt,itemsep=6pt]
+	\item \textbf{Pregunta:} ¿Por qué la aleatorización elimina el sesgo de selección?\\
+	\textbf{Respuesta:} Porque hace que $D_i$ sea independiente de $(Y_i(0),Y_i(1))$. En particular, iguala en expectativa la distribución de confusores observados y no observados entre tratados y controles, de modo que la diferencia de medias identifica un efecto causal.
+	
+	\item \textbf{Pregunta:} ¿Para qué sirven covariables si el tratamiento ya es aleatorio?\\
+	\textbf{Respuesta:} (i) Para controlar asignación aleatoria condicional (p.\ ej., estratos como escuela) incorporando FE/controles; (ii) para aumentar precisión reduciendo varianza residual cuando $X$ predice $Y$.
+	
+	\item \textbf{Pregunta:} Da un ejemplo de violación de SUTVA y cómo lo mitigarías.\\
+	\textbf{Respuesta:} En un programa de capacitación con empleos fijos, tratar a más personas puede reducir resultados de controles (spillover negativo). Una mitigación es redefinir la unidad a nivel de mercado local (cluster) y randomizar por cluster, o modelar explícitamente las interacciones.
+	
+	\item \textbf{Pregunta:} ¿Cuándo conviene usar el test exacto de Fisher?\\
+	\textbf{Respuesta:} Cuando la muestra es pequeña y la aproximación normal/t de grandes muestras es dudosa. Fisher construye la distribución nula exacta usando el mecanismo de randomización y controla exactamente el error Tipo I bajo la nula fuerte.
+	
+	\item \textbf{Pregunta:} ¿Qué se necesita para hacer un cálculo de poder antes del experimento?\\
+	\textbf{Respuesta:} Un efecto mínimo relevante (o rango plausible), una medida/estimación de la desviación estándar del outcome, el nivel de significancia $\alpha$ y el poder deseado. Con eso se determina el $N$ necesario para detectar el efecto con probabilidad alta.
+\end{enumerate}
+
+\section{Clase 3: Unconfoundedness y regresión}
+\begin{enumerate}[topsep=2pt,itemsep=6pt]
+	\item \textbf{Pregunta:} En una frase, ¿qué dice CIA y por qué es útil?\\
+	\textbf{Respuesta:} CIA dice que $\{Y_0,Y_1\}\perp D\mid X$: condicional en covariables observadas $X$, la asignación al tratamiento es independiente de potencial outcomes; esto permite interpretar diferencias condicionales (o regresiones con $X$) como efectos causales.
+	
+	\item \textbf{Pregunta:} ¿Por qué además de CIA necesito overlap?\\
+	\textbf{Respuesta:} Porque si para algún $x$ solo hay tratados o solo controles, no existe contrafactual observado en esa región. Overlap $0<Pr(D=1\mid X=x)<1$ asegura comparabilidad empírica dentro de cada celda de $X$.
+	
+	\item \textbf{Pregunta:} Explica el sesgo por variable omitida usando la fórmula del PPT.\\
+	\textbf{Respuesta:} Si el modelo verdadero incluye $A$ (habilidad) pero lo omito, el coeficiente estimado en schooling satisface
+	\[
+	\frac{cov(Y,s)}{var(s)}=\rho+\gamma'\delta_{As}.
+	\]
+	El término $\gamma'\delta_{As}$ es OVB: (i) $\gamma$ captura cómo $A$ afecta $Y$ (potencial outcomes) y (ii) $\delta_{As}$ captura cómo $A$ se relaciona con $s$. Si ambos son distintos de cero, hay sesgo.
+	
+	\item \textbf{Pregunta:} ¿Por qué ``ocupación'' es un bad control en el ejemplo de retornos a la educación?\\
+	\textbf{Respuesta:} Porque educación afecta ocupación (es un mediador). Condicionar en ocupación selecciona un subconjunto endógeno (la composición ocupacional cambia con educación), introduciendo sesgo y haciendo que el coeficiente no represente el efecto causal total de educación sobre earnings.
+	
+	\item \textbf{Pregunta:} ¿En qué sentido la regresión se puede ver como matching? ¿Y en qué difiere?\\
+	\textbf{Respuesta:} Ambos promedian efectos específicos por $X$. Matching promedia típicamente usando la distribución de $X$ entre tratados (natural para ATT). La regresión produce un promedio ponderado distinto (variance-weighted), dando más peso a celdas con mayor variación condicional en $D$, lo que es eficiente bajo efectos constantes pero puede diferir del promedio “de tratados” si hay heterogeneidad.
+\end{enumerate}
+
+\section{Clase 4: Estimadores de matching}
+\begin{enumerate}[topsep=2pt,itemsep=6pt]
+		\item \textbf{Pregunta:} ¿Cuál es la diferencia conceptual entre ATE y ATT, y por qué importa para matching?\\
+		\textbf{Respuesta:} ATE promedia $\tau(x)$ sobre la distribución de $X$ en la población, mientras ATT lo hace sobre la distribución de $X$ entre tratados. Importa porque matching típicamente construye contrafactuales para tratados (natural para ATT) y puede requerir soporte común más exigente si se busca ATE.
+		
+		\item \textbf{Pregunta:} ¿Qué rol cumplen CIA y overlap en matching?\\
+		\textbf{Respuesta:} CIA permite reemplazar resultados potenciales por resultados observados condicionales en $X$. Overlap garantiza que existan tratados y controles comparables para cada $x$ relevante; sin overlap no se puede imputar un contrafactual empírico.
+		
+		\item \textbf{Pregunta:} Explica el estimador de ATT por matching en una línea.\\
+		\textbf{Respuesta:} Es el promedio, sobre tratados, de la diferencia entre el outcome observado del tratado y el outcome imputado que habría tenido sin tratamiento: 
+		\[
+		\widehat{\tau}_{ATT}=\frac{1}{N_T}\sum_{i:D_i=1}\big(Y_i-\hat m_0(X_i)\big).
+		\]
+		
+		\item \textbf{Pregunta:} ¿Por qué OLS puede ser riesgoso cuando hay poco overlap?\\
+		\textbf{Respuesta:} Porque OLS impone forma funcional y puede extrapolar desde regiones del soporte de $X$ donde hay datos (por ejemplo controles) hacia regiones donde casi no hay (por ejemplo tratados). Con poco overlap, el resultado puede depender fuertemente de la especificación más que de comparaciones reales.
+		
+		\item \textbf{Pregunta:} ¿Qué problema de inferencia aparece en NNM y cuál es la advertencia clásica?\\
+		\textbf{Respuesta:} Los errores estándar convencionales ignoran discrepancias de matching y son inapropiados. Además, el bootstrap no es válido en general para NNM (Abadie \& Imbens, 2004), por lo que se requieren métodos específicos (Abadie \& Imbens, 2016).
+\end{enumerate}
+
+\section{Clase 5: Propensity score}
+\begin{enumerate}[topsep=2pt,itemsep=7pt]
+		\item \textbf{Pregunta:} ¿Qué es el propensity score y por qué ayuda frente a la maldición de la dimensionalidad?\\
+		\textbf{Respuesta:} Es $p(X)=Pr(D=1\mid X)$, un escalar que resume la probabilidad condicional de tratamiento. Ayuda porque en vez de hacer matching/estratificación en un vector $X$ alto-dimensional, lo hacemos sobre un escalar, reduciendo drásticamente el problema de celdas vacías y comparaciones imposibles.
+		
+		\item \textbf{Pregunta:} Enuncia el Propensity Score Theorem y su interpretación causal.\\
+		\textbf{Respuesta:} Si $\{Y_0,Y_1\}\perp D\mid X$ y hay overlap, entonces $\{Y_0,Y_1\}\perp D\mid p(X)$. Interpretación: condicionar en el PS es suficiente para balancear covariables relevantes, de modo que comparar tratados y controles con el mismo $p(X)$ identifica efectos causales (bajo CIA).
+		
+		\item \textbf{Pregunta:} ¿Cuál es la idea detrás de IPW para ATE?\\
+		\textbf{Respuesta:} Reponderar observaciones para reconstruir la media poblacional de $Y_1$ usando tratados con peso $1/p(X)$ y la de $Y_0$ usando controles con peso $1/(1-p(X))$. Así,
+		\[
+		\tau_{ATE}=E\!\left[\frac{YD}{p(X)}-\frac{Y(1-D)}{1-p(X)}\right],
+		\]
+		que se estima por su análogo muestral con $\hat p(X)$.
+		
+		\item \textbf{Pregunta:} ¿Cómo diagnosticas overlap en la práctica y qué haces si es malo?\\
+		\textbf{Respuesta:} Estimo $\hat p(X)$ y grafico histogramas de $\hat p(X)$ por grupo tratado/control. Si hay poca superposición (muchos $\hat p$ cercanos a 0 o 1, o regiones sin controles comparables), aplico trimming/restricción de soporte común (Crump et al.) o redefino el estimando/población (por ejemplo, ATT en el subgrupo con overlap), declarando explícitamente el cambio.
+		
+		\item \textbf{Pregunta:} ¿Qué significa que un estimador sea doblemente robusto y cuál es el riesgo principal?\\
+		\textbf{Respuesta:} Significa que el estimador es consistente si al menos uno de dos modelos paramétricos está bien especificado: el del outcome $E[Y\mid D,X]$ o el del PS $p(X)$. El riesgo principal es que si ambos están mal especificados, el estimador deja de ser consistente; por eso igual se requieren diagnósticos, flexibilidad y robustez.
+\end{enumerate}

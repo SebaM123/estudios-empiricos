@@ -1,0 +1,142 @@
+\chapter{Variables instrumentales y LATE}\label{cap:iv}
+
+\section{Contexto: por qué IV y cuándo}
+Los métodos de panel (cap.~\ref{cap:did}) exigen datos y supuestos que no siempre se cumplen. Los IV permiten identificar un efecto \emph{sin} varios períodos, aunque la recepción del tratamiento dependa de inobservables, siempre que exista un factor externo que genere variación «como aleatoria» en el tratamiento. El caso prototípico es la \textbf{asignación aleatoria con incumplimiento}: se asigna al azar, pero solo cumplen quienes perciben ganancias ($Y(1)>Y(0)$; Heckman, 1997). Entonces los resultados potenciales se correlacionan con el tratamiento recibido y ni siquiera unconfoundedness condicional es razonable, pero la asignación original sigue dando variación para aislar un efecto bien definido. Los IV son antiguos (Wright, 1928, elasticidades con oferta y demanda simultáneas; Stock y Trebbi, 2003). En este capítulo el tratamiento recibido se escribe $D_i$ (y no $W_i$) para enfatizar que depende de la elección individual, y el instrumento es $Z_i$. El aporte de Imbens y Angrist (1994) fue reinterpretar los supuestos con el modelo causal de Rubin, destacando que \textbf{con efectos heterogéneos} el parámetro identificado es distinto de los vistos antes. El gran desafío práctico es encontrar un instrumento que cumpla los supuestos.
+
+\textbf{Estimador de Wald} (instrumento binario): $\tau^{Wald}=\dfrac{\E[Y\mid Z=1]-\E[Y\mid Z=0]}{\E[D\mid Z=1]-\E[D\mid Z=0]}$: el efecto del instrumento sobre $Y$ reescalado por su efecto sobre el tratamiento.
+
+\section{Idea}
+Cuando el tratamiento $D$ es endógeno (selección en no observables que no podemos neutralizar con un panel), buscamos una fuente de variación en $D$ que sea \emph{«como aleatoria»} y que afecte el resultado solo a través de $D$: un \textbf{instrumento} $Z$. Lo habitual en estudios aplicados es un instrumento binario (p.\,ej., sorteo para recibir un beneficio, cercanía a una universidad, asignación aleatoria de un juez).
+
+\section{Supuestos (modelo de Rubin con instrumento)}\subsection{Resultados potenciales con instrumento}
+Hay resultados potenciales del tratamiento, $D_i(Z_i)$ (lo que la persona haría si se le asigna $Z$), con ecuación de cambio $D_i=D_i(0)(1-Z_i)+D_i(1)Z_i$, y del resultado, $Y_i(Z_i,D_i)$: cuatro por individuo, $Y(0,0),Y(0,1)$ (no asignado pero accede), $Y(1,0)$ (asignado pero no recibe) e $Y(1,1)$. Solo se observa uno, así que hacen falta supuestos. SUTVA aquí significa que la decisión de tratarse y el resultado de $i$ no dependen de la asignación de otros.
+
+
+Se definen $D_i(z)$ (tratamiento potencial según el instrumento) y $Y_i(d,z)$.
+\begin{enumerate}[label=(\roman*),leftmargin=*]
+\item \textbf{Relevancia} (primera etapa): $\E[D_i(1)-D_i(0)]\ne 0$.
+\item \textbf{Independencia} (como-aleatoriedad): $\big(Y_i(\cdot),D_i(1),D_i(0)\big)\indep Z_i$.
+\item \textbf{Restricción de exclusión}: $Y_i(d,z)=Y_i(d)$; $Z$ afecta a $Y$ solo vía $D$.
+\item \textbf{Monotonía}: $D_i(1)\ge D_i(0)$ para todo $i$ (no hay \emph{defiers}).
+\end{enumerate}
+Con ellos, la población se divide en cuatro tipos:
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+ & $D_i(0)$ & $D_i(1)$ \\
+\midrule
+\textbf{Always-takers} & 1 & 1 \\
+\textbf{Never-takers} & 0 & 0 \\
+\textbf{Compliers} & 0 & 1 \\
+Defiers (excluidos por monotonía) & 1 & 0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Cómo leer los supuestos.} \textbf{Independencia:} $[Y_i(1,1),Y_i(1,0),Y_i(0,1),Y_i(0,0),D_i(1),D_i(0)]\indep Z_i$; no restringe cómo se relacionan $D$ e $Y$ entre sí, pero impone que quienes reciben el instrumento no estén más seleccionados en su propensión a tratarse ni en sus resultados potenciales (si la oferta se hace a los más propensos, $\mathrm{corr}(Z,D(1))>0$ y se viola). Se cumple por definición si $Z$ es una asignación aleatoria. \textbf{Exclusión:} $Y_i(0,d)=Y_i(1,d)$; es un supuesto de \emph{atribución} (permite atribuir el efecto a $D$) y es un argumento \emph{distinto} de la independencia: aun con asignación aleatoria puede fallar si el instrumento hace algo más que empujar al tratamiento. Con exclusión se escribe $Y_i(D_i)$; si en un contexto IV aparece $Y_i(1),Y_i(0)$ ya se asumió exclusión. \textbf{Relevancia:} $\E[D_i(1)-D_i(0)]\ne0$ (primera etapa): el instrumento debe mover a algunos, y es compatible con independencia (esta dice que la distribución de $(D_i(0),D_i(1))$ es igual con y sin instrumento; no dice que nadie se mueva). \textbf{Monotonía:} $D_i(1)\ge D_i(0)$ para todo $i$ (o $\le$ para todos; si el instrumento es un desaliento se redefine $Z'=1-Z$); sin ella, con efectos heterogéneos no hay interpretación. La figura típica de Clarke muestra los tres tipos permitidos con proporciones iguales para $Z=0$ y $Z=1$ (independencia), alguien que cambia de $D(0)=0$ a $D(1)=1$ (relevancia) y nadie con $D(1)=0,D(0)=1$ (monotonía).
+
+\section{ITT y LATE}
+\begin{align*}
+\ITT &= \E[Y\mid Z=1]-\E[Y\mid Z=0] && \text{(forma reducida)},\\
+\text{Primera etapa} &= \E[D\mid Z=1]-\E[D\mid Z=0]=\Pr(\text{complier}),\\
+\LATE &= \frac{\ITT}{\text{primera etapa}}=\E[Y(1)-Y(0)\mid \text{complier}] && \text{(estimador de Wald)}.
+\end{align*}
+El IV identifica el efecto \textbf{solo para los compliers} (Imbens y Angrist, 1994): no es el ATE ni el ATT, a menos que el efecto sea homogéneo, o que haya cumplimiento total (ahí el LATE es el ATE). Con \textbf{incumplimiento unilateral} (nadie del grupo de control accede al tratamiento) no hay always-takers y el LATE es igual al ATT.
+
+\begin{idea}
+La razón por la que el ITT es «robusto» es que no depende del cumplimiento: es el efecto de la política \emph{tal como se implementó}. El LATE reescala por la tasa de cumplimiento y responde a «¿cuál es el efecto del tratamiento en quienes se mueven por el instrumento?».
+\end{idea}
+
+\paragraph{ITT y la relación de Bloom.} $\tau_{ITT}=\E[Y(1,D(1))-Y(0,D(0))]$ mezcla dos cosas: el efecto de la asignación sobre la exposición y el efecto de la exposición sobre $Y$ (un ITT chico puede deberse a un efecto chico o a poca adopción). Con \textbf{incumplimiento unilateral} ($\Pr(D=1\mid Z=0)=0$; p.\,ej. diseños tipo Zelen, 1979) Bloom (1984) muestra que $\ITT=\ATT\times\Pr(D=1\mid Z=1)$: la tasa de cumplimiento; el ITT es el ATT diluido con el efecto nulo en los asignados que no toman el tratamiento. El ITT es un parámetro de interés por sí mismo cuando asignar es costoso.
+
+\paragraph{Teorema LATE y su demostración.} $\dfrac{\E[Y(1,D(1))-Y(0,D(0))]}{\E[D(1)-D(0)]}=\E[Y(1)-Y(0)\mid D(1)-D(0)=1]$ (Imbens y Angrist, 1994), que es el Wald. Pasos: escribir $\tau^{Wald}$ con las ecuaciones de cambio (5.9); la independencia permite quitar el condicionamiento en $Z$ (5.10); reordenar (5.11); como por monotonía $D(1)-D(0)\in\{0,1\}$, numerador y denominador se reescriben condicionando en $D(1)>D(0)$ (5.12); con relevancia el denominador es no nulo y queda el LATE (5.13). Es el efecto para quienes el instrumento mueve al tratamiento; no dice nada de los \emph{always-takers} ni de los \emph{never-takers}. Imbens y Angrist: «el LATE es un efecto promedio para individuos cuyo estatus de tratamiento es influenciado por cambiar un regresor exógeno que satisface una restricción de exclusión». Antes se requerían modelos estructurales o paramétricos, cotas (Manski, 1994) o límites al incumplimiento.
+
+\paragraph{Estimadores equivalentes con un instrumento binario.} Wald, \emph{indirect least squares} (cociente de dos coeficientes), IV $=\mathrm{Cov}(Y,Z)/\mathrm{Cov}(D,Z)$ y 2SLS $=\mathrm{Cov}(Y,\hat D)/\mathrm{Cov}(D,\hat D)$ coinciden: es el análogo de que diferencia de medias y OLS bivariado coinciden en el cap.~\ref{cap:exp}. 2SLS es el preferido porque admite instrumentos no binarios (Wald no) y \emph{varios} instrumentos (IV simple no). Primera etapa $D_i=\pi_0+\pi_1Z_i+\eta_i$; segunda $Y_i=\mu_0+\tau\hat D_i+\varepsilon_i$. Ejemplo del libro: Oregon Health Insurance Experiment (Finkelstein et al., 2012), con acceso a seguro asignado al azar e incumplimiento.
+
+\paragraph{Propiedades: sesgo en muestra finita y normalidad asintótica.} IV es consistente pero \emph{sesgado}; las propiedades formales son asintóticas: $\sqrt N(\hat\tau^{IV}-\tau)\dto N\!\Big(0,\frac{\E[\varepsilon^2(Z-\E Z)^2]}{[\E(Z-\E Z)(D-\E D)]^2}\Big)$ (Imbens y Angrist, 1994, Teorema 3), con $\varepsilon_i=Y_i-\mu_0-\tau D_i$. Trabajos tempranos mostraron que el sesgo puede ser grande con errores estándar engañosamente pequeños, y que se agrava cuando la primera etapa es débil.
+
+\section{Estimación e inferencia}
+\begin{itemize}[leftmargin=*]
+\item \textbf{ITT}: regresión de $Y$ sobre $Z$ (con controles si corresponde).
+\item \textbf{LATE / 2SLS}: primera etapa $D=\pi_0+\pi_1Z+\ldots$; segunda etapa $Y=\beta_0+\beta_1\hat D+\ldots$. Con un instrumento binario y sin covariables, 2SLS = Wald.
+\item Los errores estándar de la segunda etapa «manual» son incorrectos: usar \texttt{ivreg2}, \texttt{ivregress}, \texttt{ivreghdfe} (Stata) o \texttt{AER::ivreg}, \texttt{fixest::feols(... | D ~ Z)} (R). Agrupar en el nivel de asignación.
+\item Jerga: \emph{forma reducida} = $Y\sim Z$; \emph{primera etapa} = $D\sim Z$; \emph{IV} = el cociente.
+\end{itemize}
+
+\section{¿Quiénes son los compliers?}
+No se pueden identificar individualmente, pero sí caracterizarlos en promedio.
+\begin{itemize}[leftmargin=*]
+\item \textbf{Tasas de cumplimiento por subgrupos}: primera etapa en cada subgrupo.
+\item \textbf{Características medias} (kappa de Abadie): $\E[X\mid\text{complier}]$ se estima con pesos $\kappa_i=1-\frac{D_i(1-Z_i)}{1-\Pr(Z=1\mid X)}-\frac{(1-D_i)Z_i}{\Pr(Z=1\mid X)}$.
+\item \textbf{Resultados de compliers}: $\E[Y(0)\mid\text{complier}]$ y $\E[Y(1)\mid\text{complier}]$ (con kappa o con la lógica de never-takers y always-takers).
+\end{itemize}
+La \textbf{utilidad del LATE} es debatida: es un parámetro «local» que depende del instrumento (distintos instrumentos $\Rightarrow$ distintos LATE), pero a menudo es justo el efecto relevante para la política que mueve el instrumento.
+
+\paragraph{Tamaño de los compliers y por qué importa.} Con monotonía y $Z$ binaria, $\Pr(D(1)>D(0))=\E[D\mid Z=1]-\E[D\mid Z=0]=\pi_1$ (primera etapa; usa independencia). Equivalentemente, los never-takers son quienes tienen $Z=1,D=0$ (proporción $\phi_n$) y los always-takers los de $Z=0,D=1$ ($\phi_a$), así que $\phi_c=1-\phi_a-\phi_n$. Si una fracción alta de los tratados son compliers, el LATE es «local» a un grupo grande (Oreopoulos, 2006: una ley obligatoria con la que casi todos cumplen enseña mucho sobre el ATE). Los compliers son \textbf{específicos del instrumento}: distintos instrumentos, distintos LATE, de modo que los tests de validez tipo Sargan--Hansen (que suponen efectos homogéneos) no distinguen heterogeneidad de efectos de un instrumento inválido.
+
+\paragraph{Tasas de cumplimiento por grupos.} Para una binaria $x$: $\dfrac{\Pr(x=1\mid\text{complier})}{\Pr(x=1)}=\dfrac{\E[D\mid Z=1,x=1]-\E[D\mid Z=0,x=1]}{\E[D\mid Z=1]-\E[D\mid Z=0]}$: si la primera etapa es más fuerte en un grupo, ese grupo tiene más compliers.
+
+\paragraph{Características medias de los compliers: kappa de Abadie (2003).} Con $\kappa_i=1-\frac{D_i(1-Z_i)}{\Pr(Z=0\mid X_i)}-\frac{(1-D_i)Z_i}{\Pr(Z=1\mid X_i)}$ se tiene, para cualquier función $g(Y,D,X)$, $\E[g\mid D_1>D_0]=\frac1{\Pr(D_1>D_0)}\E[\kappa\,g]$. Es decir, $\kappa$ «encuentra» a los compliers; con $g=x_1$ se obtiene la media de $x_1$ entre compliers (y con $\kappa(0),\kappa(1)$, la de never-takers y always-takers). Ejemplo: Clingingsmith, Khwaja y Kremer (2009), peregrinación a La Meca con lotería e incumplimiento.
+
+\paragraph{Distribución completa de $Y(0)$ e $Y(1)$ de los compliers (Imbens y Rubin, 1997; Abadie, 2002).} Con $f_{zd}(y)$ la distribución de $Y$ dado $Z=z,D=d$: $g_n=f_{10}$ (never-takers), $g_a=f_{01}$ (always-takers); $f_{00}$ es una mezcla de compliers y never-takers, $f_{11}$ de compliers y always-takers, de donde
+\[
+g_{c0}(y)=\tfrac{\phi_n+\phi_c}{\phi_c}f_{00}(y)-\tfrac{\phi_n}{\phi_c}f_{10}(y),\qquad
+g_{c1}(y)=\tfrac{\phi_a+\phi_c}{\phi_c}f_{11}(y)-\tfrac{\phi_a}{\phi_c}f_{01}(y),
+\]
+y $\E[h(Y_1)\mid\text{complier}]=\frac{\E[h(Y)D\mid Z=1]-\E[h(Y)D\mid Z=0]}{\E[D\mid Z=1]-\E[D\mid Z=0]}$ (análogo con $1-D$ para $Y_0$); con $h$ = indicadoras se reconstruye toda la distribución (útil también para QTE, cap.~\ref{cap:mas}).
+
+\paragraph{LATE con incumplimiento unilateral.} Si quienes están asignados al control no pueden acceder al tratamiento (sin always-takers), el único tipo con $D=1$ es el complier, y $\LATE=\E[Y(1)-Y(0)\mid D=1]=\ATT$ (vitamina A, Sommer y Zeger, 1991; vales de vivienda, Chetty, Hendren y Katz, 2016). Si el incumplimiento unilateral es al revés (sin never-takers), el LATE es el \textbf{ATU}: Oreopoulos (2006) con la ley de escolaridad obligatoria hasta los 15 años en el Reino Unido (no hay never-takers) y Angrist, Lavy y Schlosser (2010).
+
+\paragraph{Debate sobre la utilidad del LATE.} Heckman (1996): «es un parámetro controvertido porque se define para una subpoblación inobservable»; Angrist, Imbens y Rubin (1996) responden que «es el único efecto causal directamente estimable»; críticas de Deaton (2009) y Heckman y Urzúa (2010): se define el estimando \emph{después} del estimador. Es especialmente interesante cuando el instrumento es variación exógena en la implementación de una política, porque los compliers son justamente a quienes esa política mueve (Kline y Walters, 2016: Head Start, niños que el sorteo saca de otro cuidado infantil). Los efectos relevantes para política (PRTE) y otros se ven en el cap.~\ref{cap:mas}.
+
+\section{Covariables, múltiples instrumentos y tratamientos continuos}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Controles}: pueden dar precisión y hacen más creíble la independencia, pero con LATE hay una sutileza: la interpretación como promedio ponderado de LATE condicionales solo se mantiene con controles \emph{saturados} (Blandhol et al., 2022).
+\item \textbf{Tratamientos multivalor}: 2SLS pondera efectos incrementales (monotonía en niveles).
+\item \textbf{Múltiples instrumentos}: 2SLS es un promedio ponderado de LATE de cada instrumento. Permite un \emph{test de sobreidentificación} (Sargan/Hansen), que solo detecta inconsistencias entre instrumentos, no valida exclusión.
+\item \textbf{Instrumentos continuos}: la variación se interpreta como efectos marginales ponderados (conecta con MTE, cap.~\ref{cap:mas}).
+\end{itemize}
+
+\paragraph{Tratamientos con muchos niveles ($S_i\in\{1,\dots,J\}$).} El IV identifica la \textbf{respuesta causal promedio} (ACR; Angrist e Imbens, 1995): con independencia y monotonía ($S(1)\ge S(0)$),
+\[
+\frac{\E[Y\mid Z=1]-\E[Y\mid Z=0]}{\E[S\mid Z=1]-\E[S\mid Z=0]}=\sum_{j=1}^J\omega_j\,\E[Y(j)-Y(j-1)\mid S(1)\ge j>S(0)],\qquad
+\omega_j=\frac{\Pr[S(1)\ge j>S(0)]}{\sum_j\Pr[S(1)\ge j>S(0)]}.
+\]
+Es local en dos sentidos: a los compliers de cada margen, y a los márgenes donde el instrumento induce variación. Los pesos se estiman con regresiones de $\ind{S\ge j}$ sobre $Z$. Ejemplo: fecundidad y educación de los hijos con el instrumento de gemelos en el tercer hijo (Bhalotra y Clarke, 2020): en países en desarrollo mueve la fecundidad hasta 9+ hijos, en EE.UU.\ solo en niveles bajos; el mismo instrumento tiene LATE distintos según el contexto.
+
+\paragraph{Instrumentos con varios niveles.} Con $Z\in\{z_0,\dots,z_K\}$ y monotonía más estricta (para todo par $z,w$, $D(z)\ge D(w)$ o $\le$), el IV estima $\sum_k\lambda_k\tau_{z_k,z_{k-1}}$ con $\lambda_k\ge0$, $\sum\lambda_k=1$ (Imbens y Angrist, 1994): un LATE pesa más si el instrumento convierte a más gente en complier en ese tramo, y según la variación mecánica de $Z$ (más peso al centro de la distribución).
+
+\paragraph{Con controles: independencia condicional.} Si el instrumento es «como aleatorio» solo condicional en $X$ (p.\,ej., gemelos y edad de la madre, Rosenzweig y Wolpin, 1980), se usa la independencia condicional y versiones condicionales de exclusión, primera etapa y monotonía (Abadie, 2003). Con un modelo \textbf{totalmente saturado} en $X$ (primera y segunda etapa, todas las interacciones), 2SLS entrega $\sum_x\tau_{LATE}(x)\omega(x)$ con $\omega(x)=\frac{P(X=x)\Var(\hat D\mid X=x)}{\Var(\hat D)}$ (teorema «\emph{saturate and weight}»; Angrist y Imbens, 1995; Angrist y Pischke, 2009). Blandhol et al.\ (2022) revisan 99 papers (2000--2018) y solo uno estima consistentemente un modelo saturado; si la forma funcional no captura $\E[Z\mid X]$, el estimando puede ser un promedio de compliers \emph{y} always-takers con peso \emph{negativo} para estos últimos, restando su efecto. Ejemplo: Acemoglu, Johnson y Robinson (2001): instituciones instrumentadas con mortalidad de colonizadores.
+
+\paragraph{Múltiples instrumentos.} Con dos instrumentos excluyentes, sustituyendo la primera etapa, $\tau^{2SLS}=\lambda_1\tau^{Z_1}_{LATE}+\lambda_2\tau^{Z_2}_{LATE}$, con $\lambda_k=\pi_k\mathrm{Cov}(D,Z_k)/\mathrm{Cov}(D,\hat D)$ (suman 1: más peso al instrumento con más cumplidores o más variación). Es el mismo resultado de los instrumentos multivalor tratando cada combinación como un punto de soporte. La monotonía requerida (un orden estricto entre combinaciones) es restrictiva (Mogstad, Torgovitsky y Walters, 2021: implica que un instrumento convence más que otro para todos, una forma de homogeneidad); proponen \emph{monotonía parcial} (mover un instrumento dejando fijos los demás); con instrumentos positivamente correlacionados 2SLS sigue dando un promedio positivamente ponderado.
+
+\section{Testear los supuestos}
+\subsection{Primera etapa}Los supuestos pueden testearse formalmente (relevancia), falsearse sin probarse (validez) o requerir conocimiento sustantivo (exclusión). El modelo general es $Y_i=D_i'\tau+X_i'\beta+\varepsilon_i$, $D_i'=Z_i'\pi+X_i'\gamma+V_i'$, con $p$ endógenas y $k$ instrumentos. \textbf{Sub-identificación:} se requiere rango completo de la matriz $\pi$ (test de rango de Anderson, 1951; Cragg y Donald, 1993; versión robusta a heterocedasticidad y clusters: Kleibergen y Paap, 2006); con una sola endógena equivale a un test conjunto de los instrumentos en la primera etapa. \textbf{Instrumentos débiles:} sesgo hacia OLS e ICs demasiado angostos (Staiger y Stock, 1997; Bound, Jaeger y Baker, 1995, con muchos instrumentos). La regla $F<10$ (sesgo relativo $\sim10\%$ del de OLS) es solo una aproximación: Stock y Yogo (2005) tabulan valores críticos (p.\,ej., $F=16.38$ para que un test al 5\% rechace a lo más 10\% con un instrumento; crecen con $k$) y suponen homocedasticidad; Montiel Olea y Pflueger (2013) dan la versión robusta. Descartar instrumentos según el $F$ sesga las estimaciones publicadas (Andrews, Stock y Sun, 2019), por eso se prefiere inferencia robusta a instrumentos débiles: \textbf{Anderson--Rubin} (1949): sustituyendo, $Y=\tau\pi Z+(\tau V+\varepsilon)=\xi Z+\upsilon$, así $H_0:\tau=0\iff\xi=0$ (test en la forma reducida; robusto porque no usa $\mathrm{corr}(Z,D)$; para $\tau_0\ne0$ se regresa $Y-D\tau_0$ sobre $Z$) y los ICs se construyen \emph{invirtiendo el test}; sobreidentificado: Kleibergen (2002), Moreira (2003). Lee et al.\ (2022): procedimiento $tF$ que ajusta el IC según el $F$ (sustancialmente más ancho). Revisiones: Andrews, Stock y Sun (2019), Keane y Neal (2023).
+
+
+Mostrar la primera etapa siempre (coeficiente y \textbf{F efectiva}). \textbf{Instrumentos débiles}: sesgan hacia OLS y distorsionan la inferencia. Reglas: $F>10$ (Stock--Yogo) es insuficiente; usar la \textbf{F efectiva} de Montiel Olea y Pflueger (válida con heterocedasticidad/clusters), la corrección $tF$ de Lee et al.\ (2022) y/o intervalos \textbf{Anderson--Rubin}, robustos a instrumentos débiles. Stata: \texttt{weakivtest}, \texttt{ivreg2 ..., first}, \texttt{rivtest}.
+
+Independencia no puede observarse (no hay contrafactuales); hay que argumentar por qué el instrumento se relaciona con el tratamiento pero no con los resultados potenciales. Es creíble con asignación aleatoria o con asignación aleatoria a jueces (Frandsen, Lefgren y Leslie, 2023). Puede refutarse pero no probarse: la estación de nacimiento (Angrist y Krueger, 1991) se cuestionó por selección del mes de nacimiento según características de los padres (Buckles y Hungerman, 2013); el sexo de los primeros hijos (Angrist y Evans, 1998) y los gemelos (Rosenzweig y Wolpin, 1980) son sensibles a asignación no aleatoria del sexo (Dahl y Moretti, 2008) y a la supervivencia selectiva de gemelos (Bhalotra y Clarke, 2020). Un buen ejemplo que discute requisitos de identificación y tests de falsificación es Goldsmith-Pinkham, Sorkin y Swift (2020) para instrumentos tipo Bartik o \emph{shift-share}. \textbf{Test formal de validez} (Kitagawa, 2015): con un instrumento binario, valida conjuntamente independencia, exclusión y monotonía; si rechaza, se rechaza la validez del IV.
+
+\subsection{Independencia}
+Como aleatoriedad se argumenta, no se testea. Se puede revisar balance de covariables pre-determinadas según $Z$ y comparar con ``placebos'' (variables que no deberían depender de $Z$). Hay tests formales de validez del IV que implican desigualdades sobre las distribuciones observables (Kitagawa, 2015; Mourifié y Wan, 2017).
+
+\subsection{Exclusión}
+Es el supuesto más difícil: $Z$ no debe afectar a $Y$ por otros caminos. Evidencias: (a) mostrar que el efecto de $Z$ sobre $Y$ desaparece donde la primera etapa es cero (p.\,ej., en subgrupos de never-takers «puros»), (b) tests de placebos, (c) acotar la violación (\emph{plausibly exogenous}, Conley et al.\ 2012).
+
+\subsection{Monotonía}
+Implica restricciones testeables en distribuciones de $D$ según $Z$ en subgrupos; en la práctica se argumenta con la lógica institucional y se evalúa la plausibilidad de defiers.
+
+\begin{cuando}[IV: cuándo usarlo]
+Tengo un instrumento con una justificación institucional fuerte (aleatorio o cuasi), una primera etapa clara y puedo defender la exclusión. Reportar siempre: forma reducida, primera etapa con F efectiva, 2SLS, y qué subpoblación son los compliers. \textbf{Cuidado:} un IV plausible con primera etapa débil es peor que no tener IV.
+\end{cuando}
+
+\begin{stata}
+ivreghdfe y (D = Z) X, absorb(id year) cluster(id) first
+weakivtest                       // F efectiva (Montiel Olea-Pflueger)
+rivtest                          // Anderson-Rubin (requiere ivreg2)
+\end{stata}
+\begin{rcode}
+library(fixest)
+feols(y ~ x | id + year | D ~ Z, data = df, cluster = ~id)
+\end{rcode}

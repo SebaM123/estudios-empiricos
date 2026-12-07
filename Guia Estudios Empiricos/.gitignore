@@ -1,0 +1,10 @@
+.DS_Store
+code/out/*
+!code/out/.gitkeep
+code_R/out/*
+!code_R/out/.gitkeep
+__pycache__/
+*.log
+placebo_caar.dta
+spec_curve.dta
+synth_res.dta

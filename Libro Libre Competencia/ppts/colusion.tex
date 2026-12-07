@@ -1,0 +1,189 @@
+\input{preambulo}
+\title{Colusión}
+\subtitle{Juegos repetidos, estrategia gatillo y castigos}
+\begin{document}
+\maketitle
+
+\begin{frame}{Contenido}
+\setbeamertemplate{section in toc}[sections numbered]
+\tableofcontents
+\end{frame}
+
+\section{El problema}
+\begin{frame}{Qué es colusión y por qué es un problema}
+\begin{itemize}
+  \item \textbf{Colusión}: firmas competidoras dejan de competir y se coordinan (precios, cantidades, reparto de clientes o zonas).
+  \item \textbf{Cartel}: acuerdo explícito. \textbf{Colusión tácita}: sin acuerdo, cada firma entiende que no le conviene competir con fuerza.
+  \item Los consumidores pagan sobre el precio competitivo \alert{sin ganancia de eficiencia}: es la conducta más perseguida.
+  \item Dificultad central: aunque el acuerdo conviene a todas, \alert{cada una tiene incentivos a traicionarlo}.
+\end{itemize}
+\vspace{4pt}
+\nota{Pregunta del tema: ¿qué hace que el acuerdo se sostenga a pesar de ese incentivo?}
+\end{frame}
+
+\begin{frame}{Tres beneficios por período}
+Para una firma $i$, por período (por ejemplo, por año):
+\begin{itemize}
+  \item $\pi^M_i$: beneficio si \textbf{todas cooperan} (colusión/monopolio repartido).
+  \item $\pi^D$: beneficio en el período en que la firma \textbf{se desvía} y las demás aún cooperan.
+  \item $\pi^N$: beneficio cuando \textbf{todas compiten} (equilibrio de Nash).
+\end{itemize}
+
+\res{$$\pi^D>\pi^M_i>\pi^N$$}
+\textbf{Ejemplo} (Bertrand, 2 firmas, costo cero, monopolio $=100$): $\pi^M_i=50$, $\pi^D\approx100$, $\pi^N=0$.
+\end{frame}
+
+\begin{frame}{Un solo período: el dilema del prisionero}
+\begin{center}
+\begin{tabular}{c|cc}
+ & Coopera & Se desvía\\\hline
+Coopera & $(50,\,50)$ & $(0,\,100)$\\
+Se desvía & $(100,\,0)$ & $(0,\,0)$
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item Desviarse es mejor \emph{sin importar} lo que haga el rival.
+  \item Único equilibrio: ambas se desvían. La colusión no se sostiene.
+  \item Para sostenerla hace falta que las firmas se enfrenten \alert{muchas veces}: traicionar hoy se paga mañana.
+\end{itemize}
+\end{frame}
+
+\section{Juego repetido}
+\begin{frame}{El factor de descuento $\delta$}
+$$\delta=\frac{1}{1+r}\in(0,1)$$
+\begin{itemize}
+  \item $r$: tasa de interés (o de descuento). Con $r=10\%$, $\delta\approx0{,}91$.
+  \item $\delta$ cercano a 1: firmas \textbf{pacientes}; cercano a 0: \textbf{impacientes}.
+  \item También: probabilidad de que el negocio continúe mañana.
+\end{itemize}
+\res{Un flujo constante $\pi$ para siempre vale hoy
+$$\pi+\delta\pi+\delta^2\pi+\dots=\frac{\pi}{1-\delta}$$}
+\nota{Ej.: $\delta=0{,}9$ y $\pi=50$ $\Rightarrow$ valor $=500$.}
+\end{frame}
+
+\begin{frame}{Estrategia gatillo (\emph{grim trigger})}
+\begin{itemize}
+  \item Mientras todos hayan cooperado siempre: \textbf{cooperar}.
+  \item Si alguien se desvía alguna vez: \textbf{competir para siempre} (Nash).
+\end{itemize}
+\vspace{6pt}
+\begin{columns}
+\column{.48\textwidth}
+\textbf{Cooperar}
+$$\frac{\pi^M_i}{1-\delta}$$
+\column{.48\textwidth}
+\textbf{Desviarse}
+$$\pi^D+\frac{\delta\,\pi^N}{1-\delta}$$
+\end{columns}
+\vspace{6pt}
+Cooperar conviene si $\dfrac{\pi^M_i}{1-\delta}\ge\pi^D+\dfrac{\delta\pi^N}{1-\delta}$.
+\end{frame}
+
+\begin{frame}{El resultado central}
+Multiplicando por $(1-\delta)$ y ordenando:
+\res{$$\delta\ \ge\ \delta^*=\frac{\pi^D-\pi^M_i}{\pi^D-\pi^N}$$}
+\begin{itemize}
+  \item Numerador: \textbf{tentación} de traicionar hoy.
+  \item Denominador: \textbf{caída total} entre traicionar y competir.
+  \item Más tentación respecto del castigo $\Rightarrow$ mayor $\delta^*$ $\Rightarrow$ más difícil sostener.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Ejemplo 1: Bertrand con $n$ firmas}
+Cada firma: $\pi^M_i=\Pi^M/n$, $\pi^D\approx\Pi^M$, $\pi^N=0$.
+$$\delta^*=\frac{\Pi^M-\Pi^M/n}{\Pi^M}=1-\frac1n$$
+\begin{center}
+\begin{tabular}{rcccc}
+\toprule
+$n$ & 2 & 3 & 5 & 10\\\midrule
+$\delta^*$ & 0,50 & 0,67 & 0,80 & 0,90\\\bottomrule
+\end{tabular}
+\end{center}
+\alert{Más firmas $\Rightarrow$ más difícil colucionar.} Con $n=2$ y monopolio $=100$: $\delta=0{,}6$ $\Rightarrow$ cooperar vale $125>100$; $\delta=0{,}4$ $\Rightarrow$ $83<100$.
+\end{frame}
+
+\begin{frame}{Ejemplo 2: Cournot (2 firmas, demanda lineal)}
+$P=a-bQ$, costo marginal $c$, $K=(a-c)^2/b$:
+$$\pi^M_i=\frac K8,\qquad \pi^D=\frac{9K}{64},\qquad \pi^N=\frac K9$$
+$$\delta^*=\frac{\frac9{64}-\frac18}{\frac9{64}-\frac19}=\frac{9}{17}\approx0{,}53$$
+\nota{Con cantidades la tentación es menor que con precios: al desviarse no se captura todo el mercado.}
+\end{frame}
+
+\begin{frame}{Ejemplo 3: firmas asimétricas}
+Bertrand con cuotas $s_i$ en el acuerdo: $\pi^M_i=s_i\Pi^M$, $\pi^D\approx\Pi^M$.
+\res{$$\delta^*_i=1-s_i$$}
+La firma con \textbf{menor cuota} es el \alert{eslabón débil}: mayor tentación, la primera en romper el acuerdo.
+\end{frame}
+
+\section{Qué facilita la colusión}
+\begin{frame}{Factores que la facilitan (y su lógica)}
+\begin{columns}[T]
+\column{.5\textwidth}
+\begin{itemize}
+  \item Pocas firmas ($\delta^*$ menor)
+  \item Transparencia de precios (se detecta rápido)
+  \item Demanda estable y creciente
+  \item Interacción frecuente
+  \item Contacto en varios mercados
+\end{itemize}
+\column{.5\textwidth}
+\begin{itemize}
+  \item Barreras a la entrada
+  \item Firmas simétricas
+  \item Prácticas facilitadoras: intercambio de información, cláusulas de cliente más favorecido, liderazgo de precios
+\end{itemize}
+\end{columns}
+\vspace{6pt}
+\nota{En contra: innovación, entrada, diferencias grandes de costo, shocks de demanda.}
+\end{frame}
+
+\section{Más allá del gatillo}
+\begin{frame}{Teorema popular y multiplicidad}
+\begin{itemize}
+  \item Friedman (1971): con $\delta$ alto, el gatillo sostiene la colusión.
+  \item \textbf{Teorema popular}: si $\delta$ es alto, \emph{cualquier} beneficio entre el de Nash y el de monopolio es de equilibrio.
+  \item Hay \alert{muchos equilibrios}: la teoría no dice cuál se elige; la colusión tácita puede ser parcial.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Castigos finitos y vigilancia imperfecta}
+\begin{itemize}
+  \item \textbf{Castigos finitos} ($T$ períodos): deben ser lo bastante largos. \textbf{Abreu (1986)}: los castigos óptimos sostienen la colusión con menor $\delta$.
+  \item \textbf{Green y Porter (1984)}: si no se observan las acciones, una caída de ventas puede ser traición o shock. El acuerdo castiga cuando las ventas caen bajo un umbral.
+  \item Consecuencia: \alert{guerras de precios dentro de un cartel} que funciona.
+\end{itemize}
+\end{frame}
+
+\section{Detección y multas}
+\begin{frame}{Multas óptimas (Becker, 1968)}
+$G$: ganancia de la colusión; $\rho$: probabilidad de detección; $F$: multa.
+\res{$$\rho\,F\ \ge\ G$$}
+Como $\rho$ es pequeña, $F$ debe ser grande (múltiplo del sobreprecio o de las ventas).
+\end{frame}
+
+\begin{frame}{Delación compensada (clemencia)}
+\begin{itemize}
+  \item Reducción o exoneración de multa a la primera firma que confiesa y entrega pruebas.
+  \item Convierte el cartel en un \textbf{dilema del prisionero entre sus miembros}.
+  \item Rompe la confianza, sube la probabilidad de detección y hace menos estable el cartel.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Cuándo sirve el modelo y límites}
+\begin{itemize}
+  \item El gatillo es un \textbf{modelo de referencia}: los carteles reales usan castigos más suaves y reparto de cuotas.
+  \item Supone observación perfecta, sin entrada y demanda estable.
+  \item No explica \emph{cómo} se acuerdan los precios, solo si el acuerdo se sostiene.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Ideas clave}
+\begin{enumerate}
+  \item $\pi^D>\pi^M_i>\pi^N$: hay tentación de traicionar.
+  \item $\delta$ mide paciencia; $\delta^*=\dfrac{\pi^D-\pi^M_i}{\pi^D-\pi^N}$.
+  \item Bertrand: $\delta^*=1-1/n$. Cournot ($n=2$): $9/17$.
+  \item La firma pequeña es el eslabón débil: $\delta^*_i=1-s_i$.
+  \item Multas $\rho F\ge G$ y delación desestabilizan carteles.
+\end{enumerate}
+\end{frame}
+\end{document}

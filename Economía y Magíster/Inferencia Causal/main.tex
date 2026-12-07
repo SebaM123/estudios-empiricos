@@ -1,0 +1,117 @@
+\documentclass[11pt,a4paper]{book}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands,es-tabla,es-nodecimaldot]{babel}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{booktabs,array,tabularx,longtable}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[a4paper,left=2.6cm,right=2.6cm,top=2.6cm,bottom=2.6cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.12}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+
+\definecolor{azul}{HTML}{1F4E79}
+\definecolor{verde}{HTML}{2E7D32}
+\definecolor{rojo}{HTML}{B23A3A}
+\definecolor{gris}{HTML}{F4F4F4}
+
+% --- Cajas -------------------------------------------------------------
+\newtcolorbox{cuando}[1][Cuándo usarlo]{colback=azul!6,colframe=azul,fonttitle=\bfseries,title={#1},breakable,boxrule=0.6pt,arc=2pt}
+\newtcolorbox{ojo}[1][Ojo]{colback=rojo!6,colframe=rojo,fonttitle=\bfseries,title={#1},breakable,boxrule=0.6pt,arc=2pt}
+\newtcolorbox{idea}[1][Idea clave]{colback=verde!6,colframe=verde,fonttitle=\bfseries,title={#1},breakable,boxrule=0.6pt,arc=2pt}
+
+% --- Teoremas / supuestos ---------------------------------------------
+\theoremstyle{definition}
+\newtheorem{supuesto}{Supuesto}[chapter]
+\newtheorem{definicion}{Definición}[chapter]
+\newtheorem{resultado}{Resultado}[chapter]
+
+% --- Código --------------------------------------------------------------
+\lstdefinestyle{codigo}{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{gris},
+  frame=single, rulecolor=\color{gray!40},
+  breaklines=true, columns=fullflexible, keepspaces=true,
+  showstringspaces=false, commentstyle=\color{gray}\itshape,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+}
+\lstnewenvironment{stata}{\lstset{style=codigo,language={}}}{}
+\lstnewenvironment{rcode}{\lstset{style=codigo,language=R}}{}
+
+% --- Notación ------------------------------------------------------------
+\newcommand{\E}{\mathbb{E}}
+\renewcommand{\Pr}{\mathbb{P}}
+\newcommand{\ind}[1]{\mathbb{1}\{#1\}}
+\newcommand{\indep}{\perp\!\!\!\perp}
+\newcommand{\ATT}{\mathrm{ATT}}
+\newcommand{\ATE}{\mathrm{ATE}}
+\newcommand{\ATU}{\mathrm{ATU}}
+\newcommand{\LATE}{\mathrm{LATE}}
+\newcommand{\ITT}{\mathrm{ITT}}
+\newcommand{\CATE}{\mathrm{CATE}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\Cov}{\mathrm{Cov}}
+\newcommand{\pto}{\xrightarrow{\,p\,}}
+\newcommand{\dto}{\xrightarrow{\,d\,}}
+
+\title{\textbf{Inferencia Causal Aplicada}\\[4pt]\Large Apunte de métodos: del marco de resultados potenciales\\a diferencias en diferencias, IV, RD y más}
+\author{Juan Sebastián Mejías Puga}
+\date{Actualizado: noviembre 2026}
+
+\begin{document}
+\frontmatter
+\maketitle
+
+\chapter*{Cómo usar este apunte}
+Este apunte reúne en un solo lugar la inferencia causal aplicada para microeconomía: marco conceptual, experimentos, selección en observables, diferencias en diferencias y event study (el capítulo más extenso), control sintético, variables instrumentales, regresión discontinua, inferencia y \emph{testing}, heterogeneidad y validez externa, y una introducción a \emph{machine learning} causal.
+
+\paragraph{Fuentes.} La estructura sigue el libro de Damian Clarke, \emph{Applied Microeconometrics} (capítulos 1--9), y el capítulo~4 en su versión con código Stata\footnote{\url{https://www.damianclarke.net/books/microeconometrics/Chapter4Stata.html}}. Lo complementan mis resúmenes de clase (Microeconomía Aplicada, FEN) y mis notas previas de DiD. El capítulo~\ref{cap:did} es el más detallado y sigue de cerca el texto del libro; en los demás capítulos reorganicé y condensé el contenido y agregué lo que es estándar en la literatura. Cuando algo no viene del libro lo indico como \emph{complemento}.
+
+\paragraph{Convenciones.}
+\begin{itemize}[leftmargin=*]
+\item Cada método tiene una caja \textbf{«Cuándo usarlo»} y, cuando corresponde, una caja \textbf{«Ojo»} con los errores típicos.
+\item $Y_i(1), Y_i(0)$ son resultados potenciales; $D_i$ (o $W_{i,t}$ cuando varía en el tiempo) es el tratamiento; $X_i$ son covariables.
+\item Los comandos son de Stata y, en los casos más útiles, de R. Los paquetes hay que instalarlos (SSC en Stata, CRAN en R).
+\end{itemize}
+
+\begin{cuando}[Mapa rápido: ¿qué método uso?]
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}X@{}}
+\toprule
+\textbf{Tengo\ldots} & \textbf{Método (capítulo)} \\
+\midrule
+Asignación aleatoria & Diferencia de medias / regresión; inferencia por aleatorización (cap.~\ref{cap:exp}) \\
+Selección solo en observables, buen solapamiento & Regresión, matching, ponderación, doble robustez (cap.~\ref{cap:obs}) \\
+Panel con antes/después y grupo no tratado; confusores fijos en el tiempo & DiD, event study y estimadores robustos (cap.~\ref{cap:did}) \\
+Una (o pocas) unidades tratadas, muchas unidades y períodos & Control sintético / SDID (sec.~\ref{sec:sc}) \\
+Un instrumento creíble (aleatorio, exclusión plausible) & IV / LATE (cap.~\ref{cap:iv}) \\
+Un umbral que determina el tratamiento & Regresión discontinua (cap.~\ref{cap:rd}) \\
+Muchos resultados o subgrupos & Corrección por tests múltiples (cap.~\ref{cap:test}) \\
+Efectos heterogéneos / distribucionales / derrames & Cap.~\ref{cap:mas} y~\ref{cap:ml} \\
+\bottomrule
+\end{tabularx}
+\end{cuando}
+
+\tableofcontents
+\mainmatter
+
+\input{cap01_marco}
+\input{cap02_experimentos}
+\input{cap03_observables}
+\input{cap04_did}
+\input{cap05_iv}
+\input{cap06_rd}
+\input{cap07_testing}
+\input{cap08_mas_alla}
+\input{cap09_ml}
+\input{cap10_sintesis}
+\input{autoevaluacion}
+\input{apendice}
+
+\end{document}
