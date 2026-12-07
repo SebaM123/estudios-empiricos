@@ -12,6 +12,7 @@ TEMAS = [
     ("05", "Regresión discontinua", "Local lineal, sensibilidad, donut, densidad, placebos"),
     ("06", "Nested logit y BLP", "pyblp (Python); nested por 2SLS (R, Stata)"),
     ("07", "Ejemplos canónicos simulados", "DiD 2x2, RDD de elecciones, control sintético"),
+    ("08", "Ejemplos estilo Clarke", "Experimento, IPW/doble robustez, IV-LATE, RDD difuso, potencia, cuantiles, double ML (solo Python)"),
 ]
 LANG = [("Python", "code", ".py"), ("R", "code_R", ".R"), ("Stata", "code_stata", ".do")]
 def buscar(carpeta, num, ext):

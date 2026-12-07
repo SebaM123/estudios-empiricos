@@ -53,7 +53,8 @@ add('Inicio',`<h1>Cómo armar un estudio empírico, en orden</h1><p class="sub">
 <tr><td><code>04_control_sintetico.py</code></td><td>Pesos de donantes, brecha, placebos en el espacio, leave-one-out</td></tr>
 <tr><td><code>05_regresion_discontinua.py</code></td><td>Local lineal, sensibilidad, donut, placebos, test de densidad</td></tr>
 <tr><td><code>06_nested_logit_blp_pyblp.py</code></td><td>Logit, nested logit y BLP con oferta en pyblp, diagnósticos y fusión con eficiencias</td></tr>
-<tr><td><code>07_ejemplos_canonicos.py</code></td><td>Tres ejemplos de libro de texto simulados: DiD 2×2, RDD de elecciones, control sintético</td></tr></table></div>`);
+<tr><td><code>07_ejemplos_canonicos.py</code></td><td>Tres ejemplos de libro de texto simulados: DiD 2×2, RDD de elecciones, control sintético</td></tr>
+<tr><td><code>08_clarke_ejemplos.py</code></td><td>Ejemplos al estilo de Clarke: experimento, observables (IPW, doble robustez), IV/LATE, RDD difuso, potencia, cuantiles, double ML</td></tr></table></div>`);
 
 add('Orden universal',`<h2>El orden universal (10 pasos)</h2>
 <div class="step"><div class="n">1</div><div><b>Pregunta y parámetro.</b> Una frase: efecto de qué sobre qué, para quién, en qué horizonte. Elige el parámetro: ATT, CAR, elasticidad, cambio de precio.</div></div>
@@ -122,7 +123,19 @@ add('Fichas',`<h2>Ejemplos canónicos de libros de texto, simulados</h2>
 <tr><td>DiD 2×2 estilo Card–Krueger (salario mínimo)</td><td>Estado con alza</td><td>Estado vecino sin alza</td><td>DiD 2,25 (ee 0,41; verdad 2,5)</td></tr>
 <tr><td>RDD estilo Lee (victoria por poco en elecciones)</td><td>Margen ≥ 0</td><td>Margen &lt; 0 cerca del corte</td><td>Efecto 0,083 (ee 0,014; verdad 0,08)</td></tr>
 <tr><td>Control sintético estilo Abadie et al. (ley antitabaco)</td><td>Región con la ley</td><td>38 regiones donantes ponderadas</td><td>Brecha final −20,8 (verdad −20)</td></tr></table></div>
-<div class="box">Los libros de referencia para cada ejemplo son Cunningham (<i>The Mixtape</i>), Lee y Lemieux (2010) y Abadie (2021). Si me indicas el libro de clase con sus ejemplos, los replico con su estructura.</div>`);
+<div class="box">Los libros de referencia para cada ejemplo son Cunningham (<i>The Mixtape</i>), Lee y Lemieux (2010) y Abadie (2021). Los ejemplos del libro de clase (Clarke) están en la diapositiva siguiente.</div>`);
+
+add('Fichas',`<h2>Ejemplos al estilo de Clarke, <i>Applied Microeconometrics</i></h2>
+<p>El script <code>08_clarke_ejemplos.py</code> sigue la <b>estructura</b> de los capítulos 2, 3, 5, 6, 7, 8 y 9 del libro, con datos simulados propios (no reproduce su texto ni sus resultados). Cada bloque trae verdad conocida:</p>
+<div class="tw"><table><tr><th>Tema (cap.)</th><th>Tratado / control</th><th>Qué enseña</th><th>Resultado simulado</th></tr>
+<tr><td>Experimento (2)</td><td>Asignado al azar / resto</td><td>Diferencia de medias, inferencia por aleatorización y bootstrap</td><td>1,11 (verdad 1,0)</td></tr>
+<tr><td>Observables (3)</td><td>w = 1 (~30%) / w = 0, confunden X1–X3</td><td>Ingenua, regresión, ajuste por regresión, IPW, doble robustez, recorte, score mal especificado</td><td>Ingenua 3,83; ajuste 2,12; AIPW 2,10; sin X2 en el score 2,80 (verdad 2,03)</td></tr>
+<tr><td>IV y LATE (5)</td><td>Complidores (50%) / siempre y nunca tratados</td><td>Primera etapa, ITT y Wald; el LATE es solo de complidores</td><td>MCO 2,26; LATE 2,00 (verdad 2,0)</td></tr>
+<tr><td>RDD difuso (6)</td><td>Sobre el corte, que sube la prob. de tratarse</td><td>Forma reducida ÷ primera etapa</td><td>Wald 1,49 (verdad 1,5)</td></tr>
+<tr><td>Potencia y pruebas múltiples (7)</td><td>—</td><td>Potencia por simulación; Bonferroni y Holm</td><td>n = 800 da potencia 0,93 para 0,25 d.e.</td></tr>
+<tr><td>Cuantiles (8)</td><td>Asignado al azar / resto</td><td>El efecto medio esconde que el efecto crece con el nivel</td><td>QTE 0,24 / 0,50 / 0,95</td></tr>
+<tr><td>Double ML (9)</td><td>Tratamiento continuo con 10 controles no lineales</td><td>Cross-fitting con boosting y regresión de residuos</td><td>MCO 1,36; DML 1,00 (verdad 1,0)</td></tr></table></div>
+<div class="box">Teoría: ${IC('cap:exp','experimentos')} · ${IC('cap:obs','observables')} · ${IC('cap:iv','IV y LATE')} · ${IC('cap:rd','RDD')} · ${IC('cap:test','pruebas')} · ${IC('cap:mas','más allá del promedio')} · ${IC('cap:ml','machine learning')}. Por ahora este script existe solo en Python.</div>`);
 
 add('Fichas',`<h2>Mapa de la teoría: dónde está cada tema</h2>
 <p>La guía es el complemento de código. La teoría, las derivaciones, los casos y las presentaciones de clase están en dos libros HTML. Los enlaces abren el capítulo desde esta carpeta (<code>../</code>); no funcionan en el celular ni en GitHub salvo que publiques también los libros y cambies las bases en <code>LIBROS</code>.</p>

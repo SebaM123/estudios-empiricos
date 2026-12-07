@@ -7,7 +7,7 @@ Todo es HTML estático: se abre en el computador o en el celular, sin servidor n
 ## Qué hay
 | Archivo | Contenido |
 |---|---|
-| `index.html` | Presentación de 25 diapositivas: el orden universal de 10 pasos, árbol de decisión, **fichas de implementación** (tratado, control, qué se compara, datos mínimos, supuesto), cada método con su resultado, robustez, errores clásicos y fuentes |
+| `index.html` | Presentación de 26 diapositivas: el orden universal de 10 pasos, árbol de decisión, **fichas de implementación** (tratado, control, qué se compara, datos mínimos, supuesto), cada método con su resultado, robustez, errores clásicos y fuentes |
 | `codigo.html` | Visor de código prototipo en **Python, R y Stata**, con botón de copiar; legible desde el celular |
 | `code/`, `code_R/`, `code_stata/` | Los mismos scripts como archivos ejecutables |
 | `build.py` | Regenera `codigo.html` desde los scripts (`python3 build.py`) |
