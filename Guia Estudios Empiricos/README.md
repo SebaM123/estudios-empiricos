@@ -10,9 +10,27 @@ Todo es HTML estático: se abre en el computador o en el celular, sin servidor n
 | `index.html` | Presentación de 26 diapositivas: el orden universal de 10 pasos, árbol de decisión, **fichas de implementación** (tratado, control, qué se compara, datos mínimos, supuesto), cada método con su resultado, robustez, errores clásicos y fuentes |
 | `codigo.html` | Visor de código prototipo en **Python, R y Stata**, con botón de copiar; legible desde el celular |
 | `code/`, `code_R/`, `code_stata/` | Los mismos scripts como archivos ejecutables |
+| `code/09_…` a `code/16_…` | Ocho scripts adicionales, **solo en Python**, que acompañan las clases de abajo (ver «Clases complementarias») |
 | `build.py` | Regenera `codigo.html` desde los scripts (`python3 build.py`) |
 
 Los datos son **simulados** (con verdad conocida), para ver qué recupera cada método. No hay datos reales ni confidenciales.
+
+## Clases complementarias (diapositivas beamer)
+En `../Libro Libre Competencia/ppts/` hay ocho clases con su PDF y su fuente `.tex`; cada una tiene un script de simulación en `code/`.
+Todas usan datos o juegos simulados y sus conclusiones valen solo para el diseño simulado.
+
+| Clase (`ppts/`) | Script | Tema |
+|---|---|---|
+| `puente_logit_mixto` | `09_puente_logit_nested_mixto.py` | Del logit al nested, probit y logit mixto; desvíos y GUPPI |
+| `micro_datos_ceros` | `10_micro_datos_y_ceros.py` | Ceros en participaciones y micro-momentos |
+| `blp_identificacion` | `11_blp_instrumentos_diagnosticos.py` | Instrumentos BLP, instrumentos débiles, diferenciación (requiere `pyblp`) |
+| `contraste_conducta` | `12_contraste_de_conducta.py` | Contraste de conducta (Rivers–Vuong, Backus–Conlon–Sinkinson) |
+| `traspaso_retrospectiva` | `13_traspaso_y_fusion_retrospectiva.py` | Matriz de traspaso, UPP a precios, retrospectiva con diferencias en diferencias |
+| `juegos_subjuegos_senalizacion` | `14_juegos_subjuegos_y_senalizacion.py` | Subjuegos, compromiso (Dixit) y señalización |
+| `costos_rivales_entrada` | `15_costos_rivales_y_entrada.py` | Elevar costos de rivales y sobreentrada |
+| `efectos_coordinados` | `16_efectos_coordinados_fusiones.py` | Factor de descuento crítico en fusiones |
+
+Para compilar una clase: `cd "Libro Libre Competencia/ppts" && latexmk -xelatex <clase>.tex` (usa `preambulo.tex`, tema metropolis).
 
 ## Enlaces a la teoría
 Las fichas y el "Mapa de la teoría" enlazan con los capítulos de dos libros HTML hermanos (`../Libro Libre Competencia/` y
@@ -24,6 +42,7 @@ Para que funcionen en la web o en el celular, publica también esos libros y cam
 cd code
 python3 01_event_study_financiero.py        # numpy, pandas, scipy, matplotlib
 python3 06_nested_logit_blp_pyblp.py        # además: pip install pyblp
+python3 14_juegos_subjuegos_y_senalizacion.py   # 09-16: numpy (algunos scipy); el 11 usa además pandas y pyblp
 Rscript code_R/02_did_event_study_escalonado.R   # opcional: did, fixest, HonestDiD, Synth, rdrobust, rddensity
 # Stata: do code_stata/02_did_event_study_escalonado.do   (ver code_stata/00_instalar_paquetes.do)
 ```
