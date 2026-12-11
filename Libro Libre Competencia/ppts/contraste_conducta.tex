@@ -1,0 +1,137 @@
+\input{preambulo}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\title{Contraste de conducta}
+\subtitle{¿Qué modelo de comportamiento generó los precios?}
+\begin{document}
+\maketitle
+\begin{frame}{Contenido}\tableofcontents\end{frame}
+
+\section{El problema}
+\begin{frame}{La pregunta y por qué es difícil}
+Se observan precios y cantidades. ¿Compiten las empresas \`a la Bertrand, coordinan parcialmente o colusionan?
+\begin{itemize}
+  \item Sin más restricciones \alert{no se puede} decidir con $(P,Q)$: ``empezamos a coludir en $t$'' y ``hubo un choque de costos correlacionado'' explican lo mismo.
+  \item Dos caminos: (1) restricciones paramétricas al costo marginal; (2) \textbf{exclusiones}, variables que mueven los márgenes pero no el costo propio.
+  \item Bresnahan (1982): se necesitan \emph{rotaciones de la demanda}. Berry y Haile (2014): la conducta es contrastable si hay desplazadores de demanda excluidos del costo.
+\end{itemize}
+\nota{Estructura basada en las notas de Conlon, \emph{Grad-IO}, semana 7 (conducta), y en Duarte, Magnolfi, S{\o}lvsten y Sullivan (2024).}
+\end{frame}
+
+\begin{frame}{La conducta es un margen}
+La empresa $f$ pone el peso $\kappa_{fg}$ en los beneficios de la rival $g$ ($\kappa_{ff}=1$). La condición de primer orden:
+$$\big(H(\kappa)\odot\Delta\big)(p-c)=q\quad\Rightarrow\quad \eta^m=p-c=\big(H(\kappa_m)\odot\Delta\big)^{-1}q$$
+con $\Delta$ la matriz de derivadas de la demanda y $H_{jk}=\kappa_{fg}$ si $j$ es de $f$ y $k$ de $g$.
+\begin{itemize}
+  \item $\kappa=0$: Bertrand multiproducto. $\kappa=1$: colusión total. Una fusión cambia ceros por unos en $H$.
+  \item $\kappa>0$ no es siempre colusión: puede ser Cournot, dinámica, \emph{propiedad común}, etc.
+  \item Con $\Delta$ conocida, cada modelo $m$ da un margen $\eta^m$ y un \textbf{costo implícito} $MC^m=p-\eta^m$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Qué se contrasta realmente}
+Para cualquier $m$ \emph{existe} un costo que racionaliza los datos ($J$ ecuaciones, $J$ incógnitas). El contraste tiene contenido solo por las \textbf{exclusiones}:
+$$MC^m=h_s(x)+\omega^m,\qquad E[\omega^m\mid x,z^e]=0\ \text{ si } m \text{ es correcto}.$$
+\begin{itemize}
+  \item $x$: controles de costo (constante, desplazadores, efectos fijos).
+  \item $z^e$: instrumentos \emph{excluidos}: desplazadores de demanda $v$, demografía $y$, y características o costos de las \emph{rivales} (mueven mi margen, no mi costo).
+  \item Si el modelo es incorrecto, $\omega^m$ queda correlacionado con $z^e$: se omite una diferencia de márgenes.
+\end{itemize}
+\end{frame}
+
+\section{Enfoques clásicos}
+\begin{frame}{Tres maneras de usar la restricción de oferta}
+\begin{enumerate}
+  \item \textbf{Estimar} (Wald): $p=h_s(x)+\lambda\eta^m+\omega$, instrumentando el margen; contrastar $\lambda=1$ (Pakes 2017; Wollmann). A menudo con poco poder.
+  \item \textbf{Ajustar un modelo} (Anderson--Rubin / GMM-$J$): $MC^m=h_s(x)+\omega^m$ y contrastar $E[\omega^m\mid z]=0$. Bonnet y Dubois (2010), Villas-Boas (2007).
+  \item \textbf{Menú} (razón de verosimilitud): estimar demanda y oferta bajo cada $m$ y comparar ajuste (Bresnahan 1987; Nevo 1998).
+\end{enumerate}
+\alert{Problema común:} todos los modelos son falsos. Con suficientes datos un contraste de especificación rechaza \emph{todos}. Villas-Boas encuentra rechazos cruzados (el modelo 4 rechaza al 5 y el 5 al 4).
+\end{frame}
+
+\begin{frame}{Ranking, no veredicto}
+Duarte, Magnolfi, S{\o}lvsten y Sullivan (2024): lo sensato es \textbf{seleccionar} entre modelos igual de mal especificados (Rivers--Vuong 2002).
+$$H_0:\ Q(m_1)=Q(m_2),\qquad Q(m)=\|E[\omega^m\mid z]\|^2$$
+\begin{itemize}
+  \item Un ``contraste de conducta'' es entonces un \emph{ranking}: el conjunto de modelos no derrotados no es el conjunto de modelos correctos.
+  \item \textbf{Instrumentos débiles para contrastar}: si ninguno de los dos modelos es falsado por los instrumentos, Rivers--Vuong es degenerado. Se reporta una F efectiva (\texttt{pyRVtest}).
+  \item $\lambda\neq 1$ y bondad de ajuste sin exclusiones (Bonnet--Dubois sin $z^e$) responden otra pregunta: qué costo implícito se explica mejor con los controles.
+\end{itemize}
+\end{frame}
+
+\section{El contraste escalar}
+\begin{frame}{La dirección discriminante (Backus, Conlon y Sinkinson)}
+Sea $\Delta\eta=\eta^{m_1}-\eta^{m_2}$. El modelo erróneo omite una diferencia de márgenes. La mejor dirección única para distinguirlos:
+$$g(z)=E[\Delta\eta\mid x,z^e]-E[\Delta\eta\mid x]$$
+\begin{itemize}
+  \item Dos regresiones del $\Delta\eta$: sobre $(x,z^e)$ y sobre $x$; su diferencia es $g$ (Frisch--Waugh--Lovell).
+  \item Momento escalar $\bar m_m=E[\omega^m g(z)]$ y estadístico $T=\sqrt n\,(\bar m_1^2-\bar m_2^2)/\hat\sigma$. $T<0$ favorece $m_1$.
+  \item Por Cauchy--Schwarz ninguna otra dirección tiene más poder para separar los dos modelos.
+  \item $g$ debe ser función solo de $z$: la diferencia \emph{cruda} de márgenes depende de $\omega$ y no sirve.
+\end{itemize}
+\end{frame}
+
+\section{Ejemplo simulado}
+\begin{frame}{Diseño del ejemplo}
+Logit con $\alpha$ conocido, 4 productos y 2 empresas de 2 productos, 300 mercados, 200 réplicas. Costo $c=1+0{,}4w+\omega$.
+\begin{itemize}
+  \item \textbf{Modelos candidatos}: $m_1$ = Bertrand multiproducto ($\kappa=0$), $m_2$ = colusión total ($\kappa=1$).
+  \item \textbf{Verdad}: Bertrand, colusión o coordinación parcial ($\kappa=0{,}4$ y $0{,}6$).
+  \item \textbf{Instrumentos excluidos}: desplazador de demanda propio y de rivales, costo de rivales.
+  \item Se compara con el \textbf{ajuste simple del costo} (menor suma de cuadrados de $\omega^m$, sin instrumentos excluidos).
+\end{itemize}
+\nota{Demanda conocida para aislar el problema de conducta. Script \texttt{12\_contraste\_de\_conducta.py}.}
+\end{frame}
+
+\begin{frame}{Resultados: ¿qué elige el contraste?}
+\small
+\begin{center}
+\begin{tabular}{@{}L{4.3cm}ccc@{}}
+\toprule
+ & Favorece Bertrand & Favorece colusión & No distingue\\
+\midrule
+Verdad Bertrand & 100\,\% & 0\,\% & 0\,\%\\
+Verdad colusión & 0\,\% & 100\,\% & 0\,\%\\
+Parcial $\kappa=0{,}4$ & 100\,\% & 0\,\% & 0\,\%\\
+Parcial $\kappa=0{,}6$ & 7\,\% & 1\,\% & \textbf{92\,\%}\\
+Instrumentos débiles, verdad Bertrand & 6\,\% & 0\,\% & \textbf{94\,\%}\\
+Instrumentos débiles, verdad colusión & 0\,\% & 14\,\% & \textbf{86\,\%}\\
+Costo cuadrático, verdad colusión & 0\,\% & 90\,\% & 10\,\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{frame}
+
+\begin{frame}{Lectura}
+\begin{itemize}
+  \item Con instrumentos informativos el contraste elige el modelo correcto (100\,\% en ambos).
+  \item \textbf{Ningún modelo correcto}: con $\kappa=0{,}4$ prefiere Bertrand (el más cercano); con $\kappa=0{,}6$, casi equidistante, responde ``no distingue'' (92\,\%). Es un ranking, no un veredicto.
+  \item \textbf{Instrumentos débiles}: no distingue en 86 a 94\,\% de las réplicas. No es que se haya probado Bertrand: no hay información.
+  \item \textbf{El ajuste simple del costo} acierta en este diseño limpio, pero siempre elige un modelo: con $\kappa=0{,}6$ elige Bertrand en 40\,\% de las réplicas, casi al azar. No tiene incertidumbre.
+  \item Con costo cuadrático el contraste sigue funcionando en este ejemplo (90\,\% a 100\,\%).
+\end{itemize}
+\nota{Resultados de este diseño simulado; no se generalizan a cualquier demanda o a demanda estimada.}
+\end{frame}
+
+\section{Aplicación y cierre}
+\begin{frame}{Aplicación: propiedad común}
+Si inversionistas diversificados poseen acciones de empresas rivales, los pesos de beneficio vienen de las carteras:
+$$\kappa_{fg}=\frac{\sum_s\gamma_{fs}\beta_{gs}}{\sum_s\gamma_{fs}\beta_{fs}}$$
+con $\beta_{fs}$ la participación del inversionista $s$ en $f$ y $\gamma_{fs}$ su peso en las decisiones del gerente. La literatura suele suponer $\gamma=\beta$.
+\begin{itemize}
+  \item Entra en $H(\kappa)$ de la misma forma: es un caso más del menú de conducta.
+  \item Backus, Conlon y Sinkinson aplican este contraste a propiedad común en EE.\,UU. (1980--2017) y en cereales listos para comer.
+  \item Cuidado: $\kappa>0$ no prueba un daño; solo una desviación de Bertrand estático.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Ideas clave y lista de chequeo}
+\begin{enumerate}
+  \item La conducta se traduce en un margen; sin exclusiones no se identifica.
+  \item Todos los modelos son falsos: pensar en \alert{ranking} y en el conjunto de modelos no derrotados.
+  \item Informar el \alert{poder}: F efectiva o rechazos con instrumentos débiles.
+  \item Una buena demanda es condición necesaria: derivadas sesgadas sesgan todos los márgenes.
+  \item Revisar costos implícitos negativos: ¿conducta equivocada o demanda demasiado inelástica?
+\end{enumerate}
+\textbf{Para ampliar:} Bresnahan (1982, 1987); Berry y Haile (2014); Villas-Boas (2007); Bonnet y Dubois (2010); Rivers y Vuong (2002); Duarte et al.\ (2024); Backus, Conlon y Sinkinson (2021); Conlon, \emph{Grad-IO}, semana 7.
+\end{frame}
+\end{document}

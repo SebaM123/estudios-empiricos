@@ -1,0 +1,118 @@
+\input{preambulo}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\title{Micro-datos y ceros en demanda}
+\subtitle{Qué aportan los datos de consumidores y qué hacer cuando una participación es cero}
+\begin{document}
+\maketitle
+\begin{frame}{Contenido}\tableofcontents\end{frame}
+
+\section{Por qué micro-datos}
+\begin{frame}{El límite de los datos agregados}
+Con participaciones por producto y mercado, el modelo de coeficientes aleatorios $u_{ijt}=x_{jt}'(\beta+\Pi y_{it}+\Sigma\nu_{it})+\xi_{jt}+\varepsilon_{ijt}$ se identifica con:
+\begin{itemize}
+  \item variación de precios y características entre mercados;
+  \item variación en la \emph{distribución} de $y_{it}$ (ingreso, edad) entre mercados.
+\end{itemize}
+Con frecuencia hay \alert{poca variación entre mercados} (misma ciudad, mismo perfil de clientes): $\Pi$ y $\Sigma$ quedan mal identificados.
+\vspace{4pt}
+\textbf{Hoy hay más datos:} paneles de consumidores, encuestas, datos de alta frecuencia donde un mercado tiene pocos compradores.
+\end{frame}
+
+\begin{frame}{Cuatro maneras de usarlos}
+\begin{enumerate}
+  \item \textbf{Función de control} (Petrin y Train): un primer paso para el precio y su residuo entra como regresor; permite máxima verosimilitud con datos individuales.
+  \item \textbf{Verosimilitud completa} con una distribución paramétrica para $(\xi,\omega)$ (Jiang, Manchanda y Rossi).
+  \item \textbf{Micro-momentos}: se estima como BLP y se agregan momentos de los datos individuales (Petrin 2002; Berry, Levinsohn y Pakes 2004).
+  \item Combinar verosimilitud y momentos agregados (Grieco, Murry, Pinkse y Sagl).
+\end{enumerate}
+\nota{Lista según las notas del curso Grad-IO de Conlon (semana 5). Aquí se desarrolla la 3.}
+\end{frame}
+
+\section{Micro-momentos}
+\begin{frame}{Qué momentos se usan y qué parámetro informa cada uno}
+\begin{center}\small
+\begin{tabular}{@{}L{4.4cm}L{3.2cm}L{4.4cm}@{}}
+\toprule
+\textbf{Momento} & \textbf{Parámetro} & \textbf{Ejemplo}\\
+\midrule
+$\Pr(j\mid i\in\text{grupo})$ & $\Pi$ & Participación de la marca entre hogares de ingreso alto\\
+$E[y_i\mid j]$ & $\Pi$ & Ingreso medio de quienes compran $j$\\
+$\mathrm{Cov}(x_j,y_i\mid j\neq 0)$ & $\Pi$ & Compradores de alta calidad, ¿tienen más ingreso?\\
+Segundas opciones: $\mathrm{Cov}(x_j,x_k\mid j,k\neq 0)$ & $\Sigma$ & Quien compró $j$, ¿qué habría comprado si no estuviera?\\
+\bottomrule
+\end{tabular}
+\end{center}
+$\beta$ se informa solo indirectamente, a través de $\delta_{jt}=x_{jt}'\beta+\xi_{jt}$ fijado por las participaciones. Las \textbf{segundas opciones} dan directamente razones de desvío, la cantidad que importa en fusiones.
+\end{frame}
+
+\begin{frame}{Cómo se estima y qué cuidar}
+$$\hat\theta=\arg\min_\theta\ \hat g(\theta)'\hat W\hat g(\theta),\qquad \hat g=\begin{bmatrix}\hat g_A(\theta)\\ \hat g_M(\theta)\end{bmatrix}$$
+con $\hat g_A$ los momentos agregados de BLP (instrumentos) y $\hat g_M$ los micro-momentos (modelo $-$ encuesta).
+\begin{itemize}
+  \item \textbf{Compatibilidad}: los dos conjuntos de datos deben medir lo mismo (fechas, definiciones). Si no, usar momentos robustos a la escala (por ejemplo, correlaciones).
+  \item \textbf{Momentos discontinuos} (por ejemplo, ``ingreso por debajo de un umbral'') se integran mal con cuadratura; preferir momentos continuos en $y_i$.
+  \item Ponderación: con una estimación piloto inconsistente, no hay garantía de eficiencia.
+\end{itemize}
+\nota{En \texttt{pyblp}, los micro-momentos se agregan con \texttt{MicroMoment} (Conlon y Gortmaker 2023).}
+\end{frame}
+
+\section{Ejemplo simulado}
+\begin{frame}{Ejemplo: precio $\times$ ingreso}
+Verdad: sensibilidad al precio $\alpha_i=-1+0{,}5\,y_i$. El ingreso casi no varía entre mercados (3 productos, 120 mercados, 30 réplicas). Micro-momento: ingreso medio de los compradores de cada producto (encuesta de 1.500).
+\vspace{4pt}
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+ & Media & Desv. est. & Rango p5--p95 & \% con signo $+$\\
+\midrule
+Solo agregados & $-0{,}36$ & 0,26 & $-0{,}66$ a $0{,}02$ & 7\,\%\\
+Agregados + micro-momento & \textbf{0,49} & 0,03 & 0,44 a 0,55 & 100\,\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item Los agregados ven \emph{cuánto dispersa} la sensibilidad al precio, no \emph{quién} es más sensible: el signo de $\Pi$ queda sin identificar.
+  \item El micro-momento liga ingreso y elección \emph{dentro} del mercado.
+\end{itemize}
+\nota{Script \texttt{10\_micro\_datos\_y\_ceros.py}. Resultado propio de este diseño; en uno con más variación entre mercados, los agregados identifican mejor.}
+\end{frame}
+
+\section{Ceros}
+\begin{frame}{El problema de las participaciones iguales a cero}
+La inversión de Berry necesita $\ln s_{jt}$. Pero con mercados pequeños (pocos compradores) o productos de nicho, \alert{$s_{jt}=0$} es frecuente.
+\begin{itemize}
+  \item Cero \emph{observado} no es cero \emph{verdadero}: es una realización de una muestra finita.
+  \item Descartar los ceros $\Rightarrow$ \textbf{sesgo de selección}: se queda solo con lo que vendió.
+  \item Sustituir por una constante pequeña ($0{,}5/N$) $\Rightarrow$ el valor es arbitrario y sesga.
+  \item Hay métodos que tratan los ceros de forma explícita (Gandhi, Lu y Shi 2023; Dubé, Hortaçsu y Joo 2021).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Ejemplo: sesgo de los atajos}
+Logit con verdad $\alpha=-1{,}0$; mercados de 60 consumidores; 8 productos de participación pequeña. El 35\,\% de los pares producto-mercado tiene participación cero.
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+Tratamiento de los ceros & $\hat\alpha$\\
+\midrule
+Participaciones verdaderas (referencia) & $-1{,}03$\\
+Descartar los ceros & $-0{,}50$\\
+Reemplazar por $0{,}5/N$ & $-0{,}67$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Ambos atajos subestiman la sensibilidad al precio a la mitad o más. En una fusión eso significa márgenes e incrementos de precio mal calculados.
+\nota{Script \texttt{10\_micro\_datos\_y\_ceros.py}, parte A. Datos simulados; precios exógenos para aislar el efecto de los ceros.}
+\end{frame}
+
+\section{Cierre}
+\begin{frame}{Ideas clave}
+\begin{enumerate}
+  \item Los agregados identifican la dispersión de los gustos, no su relación con las características del consumidor.
+  \item Los micro-momentos aportan variación dentro del mercado; las segundas opciones dan desvíos de forma directa.
+  \item Elegir momentos continuos y compatibles con los datos agregados.
+  \item Los ceros no se descartan ni se reemplazan al azar: se modelan.
+\end{enumerate}
+\textbf{Para ampliar:} Conlon, \emph{Grad-IO}, semana 5 (micro data y desvíos); Conlon y Gortmaker (2023); Petrin (2002); Berry, Levinsohn y Pakes (2004); Gandhi, Lu y Shi (2023).
+\end{frame}
+\end{document}

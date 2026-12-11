@@ -1,0 +1,107 @@
+\input{preambulo}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\title{Elevar costos de rivales y entrada}
+\subtitle{Exclusión sin sacrificar utilidades, y por qué entran demasiadas empresas}
+\begin{document}
+\maketitle
+\begin{frame}{Contenido}\tableofcontents\end{frame}
+
+\section{Elevar costos de rivales}
+\begin{frame}{La idea (Salop y Scheffman)}
+Excluir o debilitar a un rival no exige bajar precios: basta \alert{elevar su costo}.
+\begin{itemize}
+  \item La rival produce menos o sube su precio; el precio de mercado sube; la empresa que ejecuta la estrategia gana.
+  \item Diferencia con la \textbf{depredación}: no hay sacrificio de utilidades presentes, por lo que no se descubre con una prueba de precios bajo costo.
+  \item Medios típicos: cabildeo por regulación que pesa más sobre el rival, contratos con insumos escasos, estándares, litigio, acuerdos de exclusividad con un proveedor clave.
+  \item Condición: la estrategia debe elevar el costo del rival \emph{más} que el propio (o dañar su capacidad de disciplinar el precio).
+\end{itemize}
+\nota{Church y Ware, cap.\ 20; Salop y Scheffman (1983, 1987).}
+\end{frame}
+
+\begin{frame}{Ejemplo 1: duopolio de Cournot}
+$P=1-Q$, costo marginal inicial 0,2 las dos. La empresa 1 eleva el costo de la 2 en $\Delta$.
+\begin{center}\small
+\begin{tabular}{cccc}
+\toprule
+$\Delta c_2$ & Precio & $q_2$ & Ganancia bruta de la empresa 1\\
+\midrule
+0 & 0,467 & 0,267 & 0\\
+0,05 & 0,483 & 0,233 & 0,0092\\
+0,10 & 0,500 & 0,200 & 0,0189\\
+0,20 & 0,533 & 0,133 & 0,0400\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item Conviene si la ganancia bruta supera lo que cuesta elevar el costo del rival.
+  \item Los consumidores pierden: el precio sube aunque la rival \emph{siga operando}. No hace falta que salga del mercado para que haya daño.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Ejemplo 2: dominante con franja competitiva}
+Demanda $D(p)=1-p$; la franja ofrece $S(p)=p-c_f$; el dominante tiene costo 0 y maximiza sobre su demanda residual.
+\begin{center}\small
+\begin{tabular}{ccccc}
+\toprule
+$c_f$ & Precio & $q$ dominante & $q$ franja & Utilidad del dominante\\
+\midrule
+0 & 0,250 & 0,500 & 0,250 & 0,1250\\
+0,10 & 0,275 & 0,550 & 0,175 & 0,1512\\
+0,20 & 0,300 & 0,600 & 0,100 & 0,1800\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item Elevar el costo de la franja de 0 a 0,10 sube el precio de 0,250 a 0,275 y la utilidad del dominante de 0,125 a 0,151, sin sacrificar utilidades presentes.
+  \item Es el esquema de las franjas competitivas que se mencionan en el abuso de posición dominante.
+\end{itemize}
+\nota{Modelos de juguete con parámetros inventados.}
+\end{frame}
+
+\begin{frame}{Cómo se prueba en la práctica}
+\begin{itemize}
+  \item \textbf{Cuatro preguntas}: ¿eleva el costo de los rivales?, ¿ese aumento pasa a precios?, ¿hay una justificación de eficiencia?, ¿la empresa tiene poder de mercado para beneficiarse?
+  \item Relación con el cierre vertical: negarse a vender un insumo, o venderlo a precio alto, eleva el costo de los rivales aguas abajo.
+  \item Cuidado: muchas estrategias que elevan costos de rivales también ahorran costos propios (integración, contratos de largo plazo). Hay que separar los dos efectos.
+\end{itemize}
+\end{frame}
+
+\section{Entrada}
+\begin{frame}{Entrada con costo hundido}
+Cournot con $N$ empresas, $P=1-Q$, costo marginal 0 y costo hundido de entrada $F$. Cada empresa gana $1/(N+1)^2-F$; entran hasta que esa ganancia se agota.
+\begin{center}\small
+\begin{tabular}{ccc}
+\toprule
+$F$ & Entran (equilibrio) & Óptimo social\\
+\midrule
+0,001 & 30 & 9\\
+0,005 & 13 & 5\\
+0,02 & 6 & 3\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item \textbf{Sobreentrada} (Mankiw y Whinston 1986): cada entrante ignora que le quita ventas a los demás, y eso no es un beneficio social. Hay que pagar el costo hundido varias veces.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Qué implica para política}
+\begin{itemize}
+  \item Más entrada no siempre es mejor: con costos hundidos y producto homogéneo, el bienestar baja al pasar del óptimo (ejemplo: con $F=0{,}005$, $0{,}432$ en equilibrio frente a $0{,}461$ en el óptimo).
+  \item Esto \emph{no} es un argumento contra la entrada: con productos diferenciados o con mejoras de costos del entrante, la conclusión se debilita o se revierte.
+  \item Costos hundidos de la incumbente (capacidad, publicidad) sirven de compromiso (clase de juegos); el costo hundido del entrante es una barrera a la entrada.
+\end{itemize}
+\nota{Resultado de un modelo de un solo diseño (Cournot, costo marginal 0).}
+\end{frame}
+
+\section{Cierre}
+\begin{frame}{Ideas clave}
+\begin{enumerate}
+  \item Se puede excluir elevando el costo del rival, sin bajar precios ni sacrificar utilidades presentes.
+  \item El daño llega a los consumidores por precios más altos, aun si la rival no sale.
+  \item Con costo hundido, el equilibrio tiene sobreentrada.
+  \item Siempre separar el efecto de excluir del de ahorrar costos propios.
+\end{enumerate}
+\textbf{Para ampliar:} Church y Ware, caps.\ 4, 14, 20; Salop y Scheffman (1983, 1987); Mankiw y Whinston (1986); Riordan y Salop (1995).
+\end{frame}
+\end{document}

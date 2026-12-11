@@ -1,0 +1,164 @@
+\input{preambulo}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\title{Del logit al logit mixto}
+\subtitle{Clase puente: IIA, nested logit, probit y coeficientes aleatorios}
+\begin{document}
+\maketitle
+\begin{frame}{Contenido}\tableofcontents\end{frame}
+
+\section{El problema: IIA}
+\begin{frame}{Qué hace el logit y dónde se queda corto}
+Utilidad del consumidor $i$ por el producto $j$: $u_{ij}=\delta_j+\alpha p_j+\varepsilon_{ij}$, con $\varepsilon_{ij}$ de valor extremo independiente.
+$$s_j=\frac{e^{\delta_j+\alpha p_j}}{1+\sum_k e^{\delta_k+\alpha p_k}}$$
+\begin{itemize}
+  \item Cómodo: forma cerrada, se estima por regresión (Berry 1994): $\ln(s_j/s_0)=\delta_j+\alpha p_j$.
+  \item Costo: \alert{IIA}. El cociente $s_j/s_k$ no depende de las demás alternativas.
+  \item Elasticidad cruzada $\varepsilon_{jk}=-\alpha p_k s_k$: \emph{no depende de $j$}. Si sube $p_k$, todos los demás productos ganan en proporción a su tamaño.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Por qué importa en competencia}
+\begin{itemize}
+  \item Una fusión sube el precio si parte de la demanda que pierde un producto va a otro de la \emph{misma dueña}.
+  \item Esa fracción es la \textbf{razón de desvío} $D_{jk}$; con el logit $D_{jk}=s_k/(1-s_j)$, así que depende solo del tamaño de $k$.
+  $$GUPPI_j=D_{jk}\cdot\frac{p_k-c_k}{p_j}$$
+  \item Fusionar dos marcas premium o dos de bajo costo da el \emph{mismo} desvío que fusionar una premium con una económica, si tienen igual participación.
+\end{itemize}
+\defin{\textbf{IIA} (independencia de alternativas irrelevantes): agregar o quitar una alternativa no cambia las razones de probabilidad entre las demás.}
+\end{frame}
+
+\section{Nested logit}
+\begin{frame}{Primer remedio: agrupar en nidos}
+Los productos se agrupan en nidos $g$ (por ejemplo, premium y económicos). Con el parámetro $\rho\in[0,1)$:
+$$\ln\frac{s_j}{s_0}=\delta_j+\alpha p_j+\rho\ln s_{j|g}+\xi_j$$
+\begin{itemize}
+  \item $\rho=0$: vuelve el logit. $\rho\to 1$: casi toda la sustitución ocurre \emph{dentro} del nido.
+  \item Train usa $\lambda_g=1-\rho$ (índice de similitud); es el mismo modelo con otro nombre.
+  \item Estimación: $\ln s_{j|g}$ es endógeno (depende de $\xi_j$); se instrumenta con características y precios de los rivales (ver script \texttt{09}).
+\end{itemize}
+\alert{Pregunta de clase:} ¿qué pasa si los nidos los define el analista y están mal puestos?
+\end{frame}
+
+\begin{frame}{Qué corrige y qué no}
+\begin{columns}[T]
+\column{.5\textwidth}
+\textbf{Corrige}
+\begin{itemize}
+  \item La sustitución dentro del nido es mayor que la de fuera.
+  \item Sigue siendo una regresión lineal con instrumentos.
+\end{itemize}
+\column{.5\textwidth}
+\textbf{No corrige}
+\begin{itemize}
+  \item Los nidos son una decisión previa del analista.
+  \item Un solo $\rho$ por nido: todos los productos del nido son igual de cercanos.
+  \item IIA \emph{dentro} del nido sigue vigente.
+  \item La sensibilidad al precio es la misma para todos los consumidores.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\section{Probit}
+\begin{frame}{Segundo remedio: errores normales con correlación libre}
+$\varepsilon_i\sim N(0,\Omega)$ con $\Omega$ sin restricciones: cualquier patrón de sustitución cabe.
+\begin{itemize}
+  \item Sin IIA y sin definir nidos.
+  \item \textbf{Costo:} no hay forma cerrada; la probabilidad es una integral de dimensión $J-1$. Se aproxima por simulación (por ejemplo, el simulador GHK de Train, cap.~5).
+  \item \textbf{Identificación:} solo importan las diferencias de utilidad; hay que normalizar la escala y el nivel de $\Omega$. Con $J$ grande tiene del orden de $J^2/2$ parámetros.
+  \item Por eso casi no se usa con participaciones de mercado: demasiados parámetros para los datos.
+\end{itemize}
+\end{frame}
+
+\section{Logit mixto}
+\begin{frame}{Tercer remedio: coeficientes aleatorios}
+Los gustos varían entre consumidores: $u_{ij}=x_j'\beta_i+\alpha_i p_j+\varepsilon_{ij}$, con $(\beta_i,\alpha_i)\sim F(\theta)$.
+$$P_{ij}=\int \frac{e^{x_j'\beta+\alpha p_j}}{1+\sum_k e^{x_k'\beta+\alpha p_k}}\,dF(\beta,\alpha;\theta),\qquad s_j=\int P_{ij}\,dF$$
+\begin{itemize}
+  \item Para cada $\beta$ es un logit con IIA; \emph{al promediar} sobre $\beta$ el IIA desaparece.
+  \item Un cambio de precio atrae a los consumidores que ya valoraban productos parecidos: el desvío depende de \textbf{quién} compra cada producto.
+  \item McFadden y Train (2000): con la mezcla adecuada se aproxima cualquier modelo de utilidad aleatoria.
+  \item La integral se aproxima con $R$ draws (aleatorios, Halton): \alert{ruido de simulación}.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{De mixed logit a BLP}
+\begin{itemize}
+  \item \textbf{Mixed logit} clásico (Train): datos de cada consumidor, se estima por máxima verosimilitud simulada.
+  \item \textbf{BLP} (1995): mismo modelo, pero con \emph{participaciones por mercado}.
+  \begin{enumerate}
+    \item Dado $\sigma$, se invierte la demanda: $\delta_{jt}(\sigma)$ tal que $s^{modelo}=s^{datos}$ (contracción de Berry).
+    \item $\xi_{jt}=\delta_{jt}-x_{jt}'\beta-\alpha p_{jt}$ se pone ortogonal a los instrumentos (GMM).
+  \end{enumerate}
+  \item El precio es endógeno: se instrumenta; los parámetros no lineales $\sigma$ se buscan numéricamente (cuidado con óptimos locales).
+  \item Herramienta: \texttt{pyblp} (Conlon y Gortmaker 2020).
+\end{itemize}
+\nota{En el libro, el capítulo \emph{Coeficientes aleatorios (BLP)} desarrolla este paso.}
+\end{frame}
+
+\section{Comparación y ejemplo}
+\begin{frame}{Cuadro comparativo}
+\small
+\begin{tabular}{@{}L{2.4cm}L{2.4cm}L{2.7cm}L{2.5cm}L{2.7cm}@{}}
+\toprule
+ & \textbf{Logit} & \textbf{Nested} & \textbf{Probit} & \textbf{Mixto / BLP}\\
+\midrule
+Sustitución & IIA (por tamaño) & Más cerca dentro del nido & Libre ($\Omega$) & Según quién compra\\
+Forma cerrada & Sí & Sí & No & No (simulación)\\
+Parámetros no lineales & 0 & $\rho$ por nido & $\sim J^2/2$ & $\sigma$ (pocos)\\
+Estimación & MCO/2SLS & 2SLS & Verosimilitud simulada & GMM, optimización\\
+Riesgo principal & Desvíos irreales & Nidos mal elegidos & Demasiados parámetros & Ruido, óptimos locales\\
+\bottomrule
+\end{tabular}
+\end{frame}
+
+\begin{frame}{Ejemplo simulado: a dónde va la demanda de P1}
+Mercado de 4 productos (P1, P2 premium; E3, E4 económicos). Verdad: logit mixto; el que compra premium es poco sensible al precio. Se estiman logit y nested con 1.200 mercados.
+\vspace{4pt}
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+Desvío de P1 hacia & Logit & Nested & Verdad (mixto)\\
+\midrule
+P2 (premium) & 0,216 & 0,391 & \textbf{0,291}\\
+E3 (económico) & 0,143 & 0,112 & 0,168\\
+E4 (económico) & 0,152 & 0,118 & 0,171\\
+Externo & 0,489 & 0,380 & 0,370\\
+\bottomrule
+\end{tabular}
+\end{center}
+Nested estimado: $\hat\alpha=-0{,}71$, $\hat\rho=0{,}32$. Logit: $\hat\alpha=-0{,}87$.
+\nota{Datos simulados, script \texttt{09\_puente\_logit\_nested\_mixto.py} de la Guía de estudios empíricos.}
+\end{frame}
+
+\begin{frame}{Consecuencia en una fusión de P1 y P2}
+$GUPPI_1=D_{12}\cdot(p_2-c_2)/p_1$, con margen de P2 sobre el precio de P1 $\approx 0{,}37$.
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+Modelo & $D_{12}$ & $GUPPI_1$\\
+\midrule
+Logit & 0,216 & 7,9\,\%\\
+Nested & 0,391 & 14,3\,\%\\
+Verdad (mixto) & 0,291 & \textbf{10,7\,\%}\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item El \textbf{logit subestima} la presión al alza: trata a P2 como un sustituto promedio.
+  \item El \textbf{nested sobreestima} aquí: impone un único $\rho$ al nido y atribuye todo el desvío a la pertenencia al nido.
+  \item Ninguno acierta: la elección del modelo cambia la conclusión de una fusión.
+\end{itemize}
+\end{frame}
+
+\section{Cierre}
+\begin{frame}{Ideas clave y guía de lectura}
+\begin{enumerate}
+  \item IIA es la restricción central del logit; en fusiones determina el desvío.
+  \item Nested logit relaja el IIA solo entre nidos fijados de antemano.
+  \item Probit es flexible, pero con muchos parámetros y sin forma cerrada.
+  \item Logit mixto relaja el IIA con heterogeneidad; BLP lo estima con datos de mercado, con instrumentos y GMM.
+  \item \alert{Verificar con la elasticidad cruzada y el desvío}, no solo con el ajuste.
+\end{enumerate}
+\textbf{Para ampliar:} Train (2009), cap.~3--6 (descarga del autor); Conlon, curso \emph{Grad-IO}, semanas 3 y 4; Berry, Levinsohn y Pakes (1995); Conlon y Gortmaker (2020).
+\end{frame}
+\end{document}

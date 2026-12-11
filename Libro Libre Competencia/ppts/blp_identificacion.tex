@@ -1,0 +1,118 @@
+\input{preambulo}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\title{BLP: identificación e instrumentos}
+\subtitle{De dónde viene la variación, qué instrumentos usar y cómo diagnosticar}
+\begin{document}
+\maketitle
+\begin{frame}{Contenido}\tableofcontents\end{frame}
+
+\section{El problema}
+\begin{frame}{Dos problemas de endogeneidad, no uno}
+$\delta_{jt}(\theta_2)=x_{jt}'\beta-\alpha p_{jt}+\xi_{jt}$, con $\theta_2=(\Pi,\Sigma)$ los parámetros no lineales.
+\begin{itemize}
+  \item \textbf{El precio} es endógeno: la empresa conoce $\xi_{jt}$ cuando fija $p_{jt}$.
+  \item \textbf{Los parámetros no lineales} también necesitan variación exógena: $\Sigma$ solo se identifica por cómo cambian las participaciones cuando cambia el \emph{conjunto de competidores}.
+  \item Supuesto de base: $E[\xi_{jt}\mid x_{jt},z_{jt}]=0$. Cualquier función $f(x,z)$ es un instrumento válido; la pregunta es cuál es \emph{informativo}.
+\end{itemize}
+\alert{En la práctica, el problema suele ser: demasiados parámetros y pocos (o malos) instrumentos.}
+\nota{Estructura de esta presentación basada en las notas de Conlon, \emph{Grad-IO}, semana 4.}
+\end{frame}
+
+\section{Instrumentos}
+\begin{frame}{Tres fuentes de variación exógena}
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{3.6cm}L{4.4cm}L{4.2cm}@{}}
+\toprule
+\textbf{Fuente} & \textbf{Idea} & \textbf{Cuidado}\\
+\midrule
+\textbf{Desplazadores de costo} ($w_{jt}$) & Mueven el precio sin entrar en la demanda & Que no afecten la demanda (por ejemplo, la calidad del insumo)\\
+\textbf{Desplazadores de demanda excluidos} ($v_{jt}$) & Mueven la demanda y no la oferta & Difíciles de encontrar\\
+\textbf{Desplazadores de margen}: características de los rivales, número de productos o de firmas & Cambian la curva de ingreso marginal & Se vuelven débiles cuando hay muchos productos (Armstrong)\\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Hausman} (precio del mismo producto en otro mercado): capta costos comunes, pero falla si hay choques de demanda comunes (publicidad nacional).
+\end{frame}
+
+\begin{frame}{Instrumentos BLP y por qué se debilitan}
+\begin{itemize}
+  \item \textbf{BLP:} promedios de $x$ de los otros productos del mismo mercado, de la misma firma y de otras firmas.
+  \item Funcionan por variación en el \emph{número de productos} y la composición del mercado.
+  \item \textbf{Armstrong (2016):} con muchos productos, el margen tiende a una constante, $\frac{\sigma_j}{|\partial\sigma_j/\partial p_j|}\to\frac{1}{\alpha}$. Es difícil instrumentar una constante con desplazadores de margen.
+  \item Conclusión de Conlon: \alert{se necesitan desplazadores de costo}.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Instrumentos de diferenciación (Gandhi y Houde 2019)}
+En vez del promedio de las características de los rivales, se usa la \emph{distancia} a $x_j$: $d^k_{jt}=|x_{kt}-x_{jt}|$.
+$$DIV_1=\sum_{k\neq j}d_{jt}^{k\,2}\ ,\qquad DIV_2=\sum_{k\neq j}\mathbb{I}[d_{jt}^k<c]$$
+\begin{itemize}
+  \item $DIV_1$ mide qué tan lejos están los rivales; $DIV_2$ cuenta los rivales \emph{cercanos}. Se calculan por separado para la misma firma y para otras firmas.
+  \item El umbral $c$ suele ser una desviación estándar de $x$ entre mercados.
+  \item Informan sobre $\Sigma$: la heterogeneidad importa justo cuando hay rivales cercanos.
+  \item Advertencia práctica (Conlon): suelen ser casi colineales; revisar con componentes principales.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Instrumentos óptimos}
+Chamberlain (1987): con restricciones de momentos condicionales, el instrumento eficiente es el valor esperado del \emph{jacobiano} de los momentos respecto de $\theta$: $G=E[\partial g/\partial\theta\mid z]$. Es infactible: depende del verdadero $\theta_0$.
+\begin{itemize}
+  \item \textbf{Receta factible} (BLP 1999): estimación piloto de $\theta$, calcular el jacobiano esperado y usarlo como instrumento.
+  \item \textbf{Versión simple} (Reynaert y Verboven 2014): si $p\approx mc$, el instrumento para el precio es la primera etapa $E[p\mid x,z]$; el aporte clave está en la \emph{forma} del jacobiano para $\Sigma$.
+  \item Con \texttt{pyblp}: \texttt{results.compute\_optimal\_instruments()}.
+  \item Advertencia: si la estimación piloto es mala, los óptimos también.
+\end{itemize}
+\end{frame}
+
+\section{Diagnóstico}
+\begin{frame}{Qué revisar antes de creer los resultados}
+\begin{enumerate}
+  \item \textbf{Primera etapa}: $E[p\mid x,z]$ y su F. Lo primero, antes de estimar nada (Conlon).
+  \item \textbf{Varios valores iniciales} para $\Sigma$; comparar el valor del objetivo (Knittel y Metaxoglou 2014).
+  \item \textbf{Frontera}: si $\hat\sigma$ queda en $0$ (o en el borde), no hay información sobre ese parámetro.
+  \item \textbf{Elasticidades propias} $<-1$ y \textbf{costos marginales} $>0$ cuando se agrega la oferta.
+  \item \textbf{Sustitución}: ¿el desvío al bien externo es enorme ($>0{,}9$)? Se parece a competencia monopolística.
+  \item \textbf{Matriz de desvíos}: un BLP con un solo coeficiente aleatorio suele parecerse mucho al logit.
+\end{enumerate}
+\end{frame}
+
+\section{Ejemplo simulado}
+\begin{frame}{Monte Carlo: ¿qué instrumentos recuperan $\alpha=-2$ y $\sigma=0{,}8$?}
+100 mercados, 6 productos, 25 réplicas, \texttt{pyblp}.
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+Conjunto de instrumentos & F precio & $\hat\alpha$ (d.e.) & $\hat\sigma$ (d.e.) & $\hat\sigma=0$\\
+\midrule
+BLP clásicos, sin costo & 1,3 & $-1{,}51$ (1,33) & 0,67 (0,87) & 52\,\%\\
+BLP + costo & 27,6 & $-2{,}01$ (0,06) & 0,81 (0,54) & 20\,\%\\
+Diferenciación + costo & 20,9 & $-2{,}01$ (0,06) & 0,61 (0,55) & 36\,\%\\
+Óptimos (un paso) & --- & $-2{,}00$ (0,06) & 0,45 (0,56) & 56\,\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{frame}
+
+\begin{frame}{Lectura del ejemplo}
+\begin{itemize}
+  \item \textbf{Sin desplazador de costo}: la F del precio es 1,3 y $\hat\alpha$ es muy inestable (d.e. 1,33).
+  \item \textbf{Con costo}: $\alpha$ se recupera bien en todos los conjuntos (d.e. 0,06).
+  \item \textbf{El parámetro difícil es $\sigma$}: en este tamaño de muestra su dispersión es grande y en 20 a 56\,\% de las réplicas el óptimo queda en el borde ($\hat\sigma=0$).
+  \item Los óptimos no ayudaron aquí: parten de una estimación piloto que ya cae en el borde.
+  \item En un conjunto de datos, probar cuatro valores iniciales de $\sigma$ llevó siempre al mismo borde: no son óptimos locales, es \alert{falta de información}.
+\end{itemize}
+\nota{Datos simulados; los números dependen de este diseño (muestra pequeña, un coeficiente aleatorio). Script \texttt{11\_blp\_instrumentos\_diagnosticos.py}.}
+\end{frame}
+
+\section{Cierre}
+\begin{frame}{Ideas clave}
+\begin{enumerate}
+  \item El precio y los parámetros no lineales necesitan instrumentos; no es suficiente instrumentar el precio.
+  \item Los desplazadores de costo son los más valiosos; los instrumentos de rivales se debilitan con muchos productos.
+  \item Diferenciación y óptimos mejoran la información sobre $\Sigma$ solo si el piloto y los datos lo permiten.
+  \item Diagnosticar: primera etapa, varios inicios, frontera, elasticidades, costos y desvíos.
+  \item Si $\hat\sigma=0$, el modelo es un logit con otro nombre.
+\end{enumerate}
+\textbf{Para ampliar:} Conlon y Gortmaker (2020), \emph{Best practices for differentiated products demand estimation with PyBLP}; Gandhi y Houde (2019); Reynaert y Verboven (2014); Armstrong (2016); Berry y Haile (2014); Conlon, \emph{Grad-IO}, semana 4.
+\end{frame}
+\end{document}

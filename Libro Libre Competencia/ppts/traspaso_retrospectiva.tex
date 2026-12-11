@@ -1,0 +1,138 @@
+\input{preambulo}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\title{Traspaso y evaluación retrospectiva de fusiones}
+\subtitle{De UPP a precios, y cómo comprobar después qué pasó}
+\begin{document}
+\maketitle
+\begin{frame}{Contenido}\tableofcontents\end{frame}
+
+\section{Traspaso}
+\begin{frame}{Qué es el traspaso y por qué cuesta tanto}
+Cuánto responde el precio a un cambio de costos: choques de commodities, impuestos, tipo de cambio, y el efecto en precios de una fusión (convertir UPP en $\Delta p$).
+\begin{itemize}
+  \item \textbf{Niveles vs.\ logs} (Sangani 2026): $\rho^{\log}=\rho/\mu$ con $\mu=p/mc$. Traspaso completo en niveles es \emph{incompleto} en logs cuando $p>mc$.
+  \item Con competencia perfecta y costo marginal constante, $\partial p/\partial mc=1$. Todo lo demás depende de la \textbf{curvatura} de la demanda y de la \textbf{conducta}.
+  \item Ninguna de las dos la fija la elasticidad propia: por eso las estimaciones empíricas varían de 0,25 a más de 2.
+\end{itemize}
+\nota{Resumen de la semana 7 de Conlon, \emph{Grad-IO} (traspaso), y de Weyl y Fabinger (2013).}
+\end{frame}
+
+\begin{frame}{Traspaso en el logit: $1-s_j$}
+Producto único, logit, rivales con precio fijo. La condición de primer orden $p_j=c_j+\eta_j(p_j)$ con $\eta_j=\frac{1}{\alpha(1-s_j)}$ da
+$$\rho_j=\frac{1}{1-\partial\eta_j/\partial p_j}=1-s_j$$
+\begin{itemize}
+  \item Siempre menor que 1: la demanda logit es log-cóncava en su propio precio.
+  \item Un producto de nicho traspasa casi todo; uno dominante, poco: el margen cae cuando el precio sube.
+  \item Observación: \alert{$\alpha$ no aparece}. El coeficiente de precio fija el nivel de los márgenes, pero la curvatura la fija la participación. Es el análogo de segundo orden del IIA.
+  \item Con logit mixto la curvatura depende de la heterogeneidad (Miravete, Seim y Thurk 2023).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Con varios productos, el traspaso es una matriz}
+Con $\Omega(p)=H\odot\Delta(p)$ y margen $\eta=\Omega^{-1}s$, el teorema de la función implícita da
+$$\mathcal P=\frac{\partial p}{\partial mc}=\Big(I-\frac{\partial\eta}{\partial p}\Big)^{-1},\qquad \mathcal P_{jk}=\frac{\partial p_j}{\partial mc_k}$$
+\begin{itemize}
+  \item \textbf{Diagonal}: traspaso propio, incluidas las respuestas de los rivales.
+  \item \textbf{Fuera de la diagonal}: el costo de un rival mueve mi precio, y el de un producto hermano también.
+  \item Todo lo difícil está en $\partial\eta/\partial p$: la derivada de un margen es una \emph{segunda derivada de la demanda}.
+  \item Cómo se calcula: numéricamente (se perturba el costo de cada producto y se resuelve el equilibrio) o analíticamente; \texttt{pyblp} lo hace con \texttt{compute\_passthrough}.
+\end{itemize}
+\end{frame}
+
+\section{De UPP a precios}
+\begin{frame}{Un choque de costo, no un precio}
+$UPP_j=\Delta c_j+\sum_{k\in\text{socio}}(p_k-c_k)\,D_{jk}$ es un cambio en el \emph{costo de oportunidad}. Pasarlo a precios:
+$$\Delta p\approx\mathcal P\cdot UPP$$
+\begin{itemize}
+  \item Es la aproximación de primer orden de Jaffe y Weyl (2013) para fusiones.
+  \item Necesita la matriz completa: $J^2$ números. En la práctica se restringe: solo la diagonal, un valor fijo (por ejemplo, $0{,}8$) o solo las filas de las partes.
+  \item Miller, Remer, Ryan y Sheu (2016) comparan estas aproximaciones con la simulación completa: la calidad depende de la curvatura de la demanda, justo lo que la aproximación quería evitar estimar.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Ejemplo: matriz de traspaso (logit, 5 productos)}
+A $=\{0,1\}$, B $=\{2\}$, C $=\{3\}$, D $=\{4\}$. Participaciones cercanas a 0,10 cada una.
+\begin{center}\small
+\begin{tabular}{lccccc}
+\toprule
+Precio de $\backslash$ costo de & 0 & 1 & 2 & 3 & 4\\
+\midrule
+0 (de A) & \textbf{0,892} & $-0{,}084$ & 0,022 & 0,021 & 0,023\\
+1 (de A) & $-0{,}108$ & \textbf{0,916} & 0,022 & 0,021 & 0,023\\
+2 (de B) & 0,010 & 0,008 & \textbf{0,900} & 0,010 & 0,011\\
+3 (de C) & 0,009 & 0,007 & 0,010 & \textbf{0,908} & 0,010\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item La diagonal coincide con $1-s_j$ (0,891, 0,915, \ldots) porque las participaciones son chicas.
+  \item El costo de un \textbf{rival} sube mi precio (positivo, pequeño). El de un \textbf{producto hermano} lo \emph{baja} ($-0{,}084$): en el logit el margen depende de la participación total de la empresa.
+\end{itemize}
+\nota{Datos simulados; script \texttt{13\_traspaso\_y\_fusion\_retrospectiva.py}.}
+\end{frame}
+
+\begin{frame}{Ejemplo: fusión A+B, simulación vs.\ aproximaciones}
+\small
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Producto & Simulación completa & $\mathcal P\cdot UPP$ & Solo diagonal & $0{,}8\cdot UPP$\\
+\midrule
+0 (de A) & 0,0780 & 0,0721 & 0,0751 & 0,0673\\
+1 (de A) & 0,0780 & 0,0699 & 0,0751 & 0,0656\\
+2 (de B) & 0,1628 & 0,1615 & 0,1600 & 0,1423\\
+3 (rival C) & 0,0031 & 0,0031 & 0 & 0\\
+4 (rival D) & 0,0036 & 0,0036 & 0 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item Error medio en las partes: matriz completa 0,0050; solo diagonal 0,0029; constante 0,8: 0,0145.
+  \item Para las \textbf{partes}, la diagonal basta aquí (la matriz completa no gana). Para los \textbf{rivales}, la diagonal da cero por construcción: se necesitan los elementos fuera de la diagonal.
+\end{itemize}
+\nota{Un solo diseño simulado con participaciones pequeñas; con otras participaciones o demanda, las diferencias entre aproximaciones pueden cambiar.}
+\end{frame}
+
+\section{Evaluación retrospectiva}
+\begin{frame}{Después de la fusión: diferencias en diferencias}
+La simulación prospectiva depende del modelo de demanda. La \textbf{retrospectiva} mira lo que pasó: diferencias en diferencias, como en la Guía de estudios empíricos.
+\begin{itemize}
+  \item \textbf{Tratados}: mercados (o productos) donde las partes \emph{se traslapan}; \textbf{control}: mercados donde solo está una de las partes.
+  \item Ejemplos clásicos: Hastings (2004), estaciones de servicio cercanas a las adquiridas, con un comentario de Taylor, Kreisle y Zimmerman (2010); Ashenfelter y Hosken (2010), fusiones de bienes de consumo.
+  \item \textbf{Supuesto}: sin la fusión, tratados y control habrían evolucionado igual (tendencias paralelas).
+  \item Revisar: anticipación, la \emph{selección} de qué fusiones se revisan, entrada posterior y cambios de calidad o de surtido.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Ejemplo simulado: estimar el efecto en los mercados con traslape}
+400 mercados; 200 con traslape de las partes. Choque de costos común de $+0{,}10$ en el período posterior a todos.
+\begin{center}\small
+\begin{tabular}{lc}
+\toprule
+ & Efecto en el precio de los productos de A\\
+\midrule
+Efecto verdadero (mercados con traslape) & $+0{,}071$\\
+Antes-después sin control & $+0{,}157$\\
+Diferencias en diferencias & $+0{,}077$ (ee 0,010)\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item El antes-después mezcla la fusión con el choque común: más que \textbf{duplica} el efecto.
+  \item El control sin traslape absorbe el choque común y recupera el efecto.
+  \item \textbf{Rivales}: efecto verdadero $+0{,}003$; diferencias en diferencias $-0{,}001$ (ee 0,010). Un efecto tan pequeño no se distingue del ruido.
+\end{itemize}
+\end{frame}
+
+\section{Cierre}
+\begin{frame}{Ideas clave}
+\begin{enumerate}
+  \item El traspaso es una \alert{matriz}; en logit, la diagonal $\approx 1-s_j$ no depende de $\alpha$.
+  \item $\Delta p\approx\mathcal P\cdot UPP$ conecta UPP con precios; para los rivales hacen falta los elementos fuera de la diagonal.
+  \item Cuidado con logs vs.\ niveles al comparar con la literatura.
+  \item La retrospectiva con control recupera el efecto; el antes-después simple no.
+  \item Ambas miradas se complementan: la simulación predice, la retrospectiva valida el modelo.
+\end{enumerate}
+\textbf{Para ampliar:} Weyl y Fabinger (2013); Jaffe y Weyl (2013); Miller, Remer, Ryan y Sheu (2016); Conlon y Rao (2025); Sangani (2026); Hastings (2004); Ashenfelter y Hosken (2010); Conlon, \emph{Grad-IO}, semana 7.
+\end{frame}
+\end{document}

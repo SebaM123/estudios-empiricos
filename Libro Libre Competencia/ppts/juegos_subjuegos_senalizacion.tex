@@ -1,0 +1,99 @@
+\input{preambulo}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\title{Juegos para IO: subjuegos, compromiso y señalización}
+\subtitle{Por qué una amenaza debe ser creíble, y qué revela un precio}
+\begin{document}
+\maketitle
+\begin{frame}{Contenido}\tableofcontents\end{frame}
+
+\section{Subjuegos}
+\begin{frame}{El problema: ¿Nash basta?}
+En IO muchas decisiones son \textbf{secuenciales}: una empresa entra, la otra responde.
+\begin{itemize}
+  \item Nash exige que nadie quiera desviarse \emph{dado} lo que hace el otro, pero no pide que las acciones sean óptimas en nodos que no se alcanzan.
+  \item Resultado: equilibrios sostenidos por \alert{amenazas no creíbles} (``si entras, inundo el mercado'').
+  \item \defin{Perfecto en subjuegos} (Selten): el comportamiento es de equilibrio de Nash en \emph{cada} subjuego. En juegos finitos con información perfecta se halla por \textbf{inducción hacia atrás}.
+\end{itemize}
+\nota{Contenido de Church y Ware, caps.\ 7 y 9; Fudenberg y Tirole.}
+\end{frame}
+
+\begin{frame}{Ejemplo: el juego de entrada}
+Pagos (entrante, incumbente): entra y acomoda $(2,3)$; entra y pelea $(-1,0)$; no entra $(0,5)$.
+\begin{itemize}
+  \item Equilibrios de Nash: (Entra, Acomoda) y (No entra, Pelea).
+  \item Inducción hacia atrás: si el entrante entra, el incumbente prefiere acomodar ($3>0$). Anticipándolo, el entrante entra.
+  \item Perfecto en subjuegos: \alert{(Entra, Acomoda)}. (No entra, Pelea) es Nash, pero pelear no es óptimo en el nodo donde hubo entrada.
+  \item \textbf{Lección}: para disuadir, el incumbente debe \emph{cambiar los pagos} de pelear antes de que el entrante decida, es decir, comprometerse.
+\end{itemize}
+\nota{Pagos inventados; script \texttt{14\_juegos\_subjuegos\_y\_senalizacion.py}.}
+\end{frame}
+
+\section{Compromiso}
+\begin{frame}{Capacidad como compromiso (Dixit 1980)}
+Demanda $P=1-Q$, costo marginal 0. El incumbente instala capacidad $K$ (irreversible); el entrante la observa y decide entrar pagando $F$.
+\begin{itemize}
+  \item Si entra, produce $q_e=(1-K)/2$ y gana $q_e^2-F$. No entra si $K\ge K^*=1-2\sqrt{F}$.
+  \item Disuadir cuesta: hay que producir más que el monopolio. Conviene si la utilidad disuadiendo supera a la de acomodar (líder de Stackelberg: $1/8$).
+\end{itemize}
+\begin{center}\small
+\begin{tabular}{cccl}
+\toprule
+$F$ & $K^*$ & Utilidad disuadiendo & Resultado\\
+\midrule
+0,005 & 0,859 & 0,121 (< 0,125) & acomoda\\
+0,030 & 0,654 & 0,226 & disuade\\
+0,100 & 0,368 & 0,233 & entrada bloqueada\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{frame}
+
+\begin{frame}{Lectura del ejemplo}
+\begin{itemize}
+  \item Con costo de entrada \textbf{bajo}, disuadir sale caro y el incumbente acomoda; con costo \textbf{intermedio}, vale sobreinvertir en capacidad (\emph{disuasión}); con costo \textbf{alto}, la entrada ya está bloqueada.
+  \item El compromiso funciona porque es \emph{irreversible} (hundido). Con capacidad reversible la amenaza vuelve a ser increíble.
+  \item Contrapunto: Bulow, Geanakoplos y Klemperer (1985): según si las decisiones son complementos o sustitutos estratégicos, el incumbente puede preferir \emph{acomodar} y no disuadir.
+\end{itemize}
+\nota{Resultados de un modelo simple de un solo diseño; no sirven para generalizar sin revisar los supuestos (costo marginal cero, producto homogéneo).}
+\end{frame}
+
+\section{Señalización}
+\begin{frame}{Información incompleta: el precio como señal}
+El entrante no sabe si el incumbente tiene costo bajo (L) o alto (H). El incumbente fija precio bajo (Lo) o alto (Hi) y luego decide el entrante.
+\begin{itemize}
+  \item Entrante: entra si cree suficientemente que es H. Pagos: contra H $+2$, contra L $-2$, no entrar $0$. Prior $P(L)=0{,}6$.
+  \item Incumbente (período 1 + período 2): L con Lo $4$, con Hi $3$; H con Lo $1$, con Hi $3$. Período 2: sin entrada L $6$, H $4$; con entrada L $2$, H $1$.
+  \item \defin{Equilibrio bayesiano perfecto}: estrategias óptimas dadas las creencias, y creencias por Bayes donde sea posible. Fuera de la ruta, se exigen creencias que justifiquen la respuesta.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Resultado: no hay separación, y hay dos agrupadores}
+\begin{itemize}
+  \item \textbf{Separador} (L envía Lo, H envía Hi): H preferiría imitar a L ($1+4=5>3+1=4$), así que no es equilibrio. El precio bajo es demasiado barato de imitar.
+  \item \textbf{Agrupador en Lo}: ambos envían Lo; el entrante no entra; tras Hi, entra. H gana 5 y no se desvía.
+  \item \textbf{Agrupador en Hi}: ambos envían Hi; sostenido solo con la creencia fuera de la ruta de que Lo viene de H.
+  \item Muchos equilibrios por la libertad de creencias fuera de la ruta: hace falta un \emph{refinamiento}.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Criterio intuitivo (Cho y Kreps 1987)}
+Si una desviación solo puede convenir a un tipo, la creencia fuera de la ruta debe asignarle esa probabilidad.
+\begin{itemize}
+  \item \textbf{Agrupador en Hi}: desviarse a Lo solo puede convenir a L (máximo $10>9$; H a lo más $5<7$). Se cree que es L, no hay entrada y L gana: \alert{se descarta}.
+  \item \textbf{Agrupador en Lo}: desviarse a Hi solo puede convenir a H (máximo $7>5$), pero creyéndolo H, entran y gana $4<5$: \alert{se mantiene}.
+  \item Sobrevive el agrupador en precio bajo: \textbf{precio límite} sin información nueva (Milgrom y Roberts 1982). El precio bajo no revela el tipo, pero impide la entrada.
+\end{itemize}
+\nota{El resultado depende de los pagos inventados; con otros, podría haber separación (el costo de imitar para H debe ser mayor).}
+\end{frame}
+
+\section{Cierre}
+\begin{frame}{Ideas clave}
+\begin{enumerate}
+  \item Nash no basta en juegos secuenciales: pedir \alert{perfección en subjuegos} elimina amenazas increíbles.
+  \item Disuadir exige un \alert{compromiso} irreversible (capacidad, costos hundidos), y no siempre conviene.
+  \item Con información incompleta, las acciones son \alert{señales}; hay que fijar creencias (EBP) y refinarlas (criterio intuitivo).
+  \item En la práctica, el precio límite o la capacidad ociosa son hipótesis a contrastar, no veredictos (ver clase de precios predatorios y exclusión).
+\end{enumerate}
+\textbf{Para ampliar:} Church y Ware, caps.\ 7, 9, 13--16; Dixit (1980); Milgrom y Roberts (1982); Bulow, Geanakoplos y Klemperer (1985); Cho y Kreps (1987); Fudenberg y Tirole, \emph{Game Theory}.
+\end{frame}
+\end{document}

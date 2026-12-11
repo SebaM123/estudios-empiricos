@@ -13,6 +13,14 @@ TEMAS = [
     ("06", "Nested logit y BLP", "pyblp (Python); nested por 2SLS (R, Stata)"),
     ("07", "Ejemplos canónicos simulados", "DiD 2x2, RDD de elecciones, control sintético"),
     ("08", "Ejemplos estilo Clarke", "Experimento, IPW/doble robustez, IV-LATE, RDD difuso, potencia, cuantiles, double ML"),
+    ("09", "Puente logit, nested y mixto", "IIA, desvíos y GUPPI según el modelo (solo Python; acompaña la PPT puente_logit_mixto)"),
+    ("10", "Micro-datos y ceros", "Micro-momentos con encuesta y sesgo de los atajos con participaciones cero (solo Python; acompaña la PPT micro_datos_ceros)"),
+    ("11", "BLP: instrumentos y diagnósticos", "Monte Carlo con pyblp: BLP, diferenciación, óptimos; frontera y primera etapa (solo Python; acompaña la PPT blp_identificacion)"),
+    ("12", "Contraste de conducta", "Pesos de beneficio kappa, contraste escalar Rivers-Vuong y poder con instrumentos débiles (solo Python; acompaña la PPT contraste_conducta)"),
+    ("13", "Traspaso y fusión retrospectiva", "Matriz de traspaso, UPP a precios, y diferencias en diferencias para una fusión (solo Python; acompaña la PPT traspaso_retrospectiva)"),
+    ("14", "Juegos: subjuegos y señalización", "Inducción hacia atrás, compromiso por capacidad y precio límite con criterio intuitivo (solo Python; acompaña la PPT juegos_subjuegos_senalizacion)"),
+    ("15", "Costos de rivales y entrada", "Elevar costos de rivales (Cournot, dominante con franja) y sobreentrada con costo hundido (solo Python; acompaña la PPT costos_rivales_entrada)"),
+    ("16", "Efectos coordinados", "Factor de descuento crítico en Cournot y Bertrand, simetría y frecuencia de interacción (solo Python; acompaña la PPT efectos_coordinados)"),
 ]
 LANG = [("Python", "code", ".py"), ("R", "code_R", ".R"), ("Stata", "code_stata", ".do")]
 def buscar(carpeta, num, ext):

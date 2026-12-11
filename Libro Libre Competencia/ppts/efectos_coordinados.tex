@@ -1,0 +1,114 @@
+\input{preambulo}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\title{Efectos coordinados de una fusión}
+\subtitle{Cuándo una fusión vuelve sostenible la colusión}
+\begin{document}
+\maketitle
+\begin{frame}{Contenido}\tableofcontents\end{frame}
+
+\section{Marco}
+\begin{frame}{Efectos unilaterales y coordinados}
+Una fusión puede dañar al consumidor por dos vías:
+\begin{itemize}
+  \item \textbf{Unilaterales}: la entidad fusionada sube precios por sí sola (UPP, simulación; clases de fusiones).
+  \item \textbf{Coordinados}: la fusión facilita que las empresas del mercado \emph{coordinen} precios o cantidades, tácita o explícitamente.
+\end{itemize}
+Los coordinados se analizan con juegos repetidos: la colusión es un equilibrio si desviarse no conviene.
+\begin{itemize}
+  \item Ganancia de desviarse hoy contra la pérdida futura por el castigo.
+  \item \defin{Factor de descuento crítico} $\delta^*$: la colusión se sostiene si $\delta\ge\delta^*$ (con castigo de gatillo).
+\end{itemize}
+\nota{Church y Ware, caps.\ 10 y 23; Tirole (1988); Ivaldi, Jullien, Rey, Seabright y Tirole (2003).}
+\end{frame}
+
+\begin{frame}{La condición de sostenibilidad}
+Con castigo de reversión a Nash para siempre, la utilidad colusiva $\pi^M$, la de desviarse $\pi^D$ y la de Nash $\pi^C$:
+$$\frac{\pi^M}{1-\delta}\ \ge\ \pi^D+\frac{\delta\,\pi^C}{1-\delta}\quad\Longleftrightarrow\quad \delta\ \ge\ \delta^*=\frac{\pi^D-\pi^M}{\pi^D-\pi^C}$$
+\begin{itemize}
+  \item Una fusión cambia $\delta^*$ por el número de empresas, su simetría y la transparencia.
+  \item $\delta^*$ \textbf{menor} = colusión más fácil. Es una condición necesaria, no la probabilidad de que haya colusión.
+\end{itemize}
+\end{frame}
+
+\section{Ejemplos}
+\begin{frame}{Cournot simétrico: menos empresas, colusión más fácil}
+$P=1-Q$, costo marginal 0. Colusión = repartir el monopolio; castigo = Cournot.
+\begin{center}\small
+\begin{tabular}{cccc}
+\toprule
+$N$ & $\delta^*$ & Utilidad colusiva & Desvío\\
+\midrule
+2 & 0,529 & 0,1250 & 0,1406\\
+3 & 0,571 & 0,0833 & 0,1111\\
+4 & 0,610 & 0,0625 & 0,0977\\
+6 & 0,671 & 0,0417 & 0,0851\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item Fusión de 4 a 3 empresas: $\delta^*$ baja de 0,610 a 0,571. Si el factor de descuento de las empresas está entre ambos, la colusión pasa de no sostenible a sostenible.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Bertrand homogéneo: importa la simetría}
+Castigo = precio igual a costo. Con participaciones $s_i$ en la colusión, $\delta_i^*=1-s_i$, y la colusión exige $\delta\ge 1-s_{\min}$.
+\begin{center}\small
+\begin{tabular}{lc}
+\toprule
+Estructura & $\delta^*$ vinculante\\
+\midrule
+4 simétricas (25 \% cada una) & 0,750\\
+Fusión simétrica (3 de 33,3 \%) & 0,667\\
+Fusión de 2 de 4 (50 \%, 25 \%, 25 \%) & 0,750\\
+Asimétrica (50 \%, 30 \%, 20 \%) & 0,800\\
+Asimétrica (70 \%, 20 \%, 10 \%) & 0,900\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item La empresa \textbf{más pequeña} limita la colusión. Una fusión que deja a las rivales de tamaño parecido la facilita; la que deja una empresa muy pequeña, no.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Frecuencia de interacción}
+Con $N=6$ ($\delta^*=0{,}671$ por período), y un factor anual $\delta_a$, si se interactúa $m$ veces al año el factor por período es $\delta_a^{1/m}$:
+\begin{center}\small
+\begin{tabular}{cccc}
+\toprule
+$\delta_a$ & $m=1$ & $m=4$ \\
+\midrule
+0,3 & 0,300 (no sostenible) & 0,740 (sostenible)\\
+0,5 & 0,500 (no sostenible) & 0,841 (sostenible)\\
+0,7 & 0,700 (sostenible) & 0,915 (sostenible)\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item Precios que se observan y se ajustan con frecuencia (semanal, trimestral) facilitan la colusión.
+\end{itemize}
+\nota{Modelos de juguete; $\delta^*$ cambia con el castigo elegido y el tipo de competencia.}
+\end{frame}
+
+\section{En la práctica}
+\begin{frame}{Qué mirar en un análisis de efectos coordinados}
+\begin{itemize}
+  \item \textbf{Número y simetría}: pocas empresas, de tamaño y costos parecidos.
+  \item \textbf{Transparencia}: precios públicos, observables, contratos que revelan condiciones.
+  \item \textbf{Castigo creíble}: capacidad para castigar rápido (capacidad ociosa, pocos compradores grandes).
+  \item \textbf{Entrada}: barreras bajas debilitan la colusión.
+  \item \textbf{Poder de compra} y \textbf{historia} de colusión o contactos entre competidores.
+  \item Mercados con \emph{maverick}: la fusión que elimina un competidor agresivo puede ser lo que habilita la coordinación (el caso de la empresa pequeña de arriba).
+\end{itemize}
+\end{frame}
+
+\section{Cierre}
+\begin{frame}{Ideas clave}
+\begin{enumerate}
+  \item La colusión es sostenible si $\delta\ge\delta^*$; la fusión mueve $\delta^*$.
+  \item Menos empresas, más simetría y más frecuencia facilitan la colusión.
+  \item La empresa pequeña (el \emph{maverick}) es la restricción; desaparecerla pesa más que el número de empresas.
+  \item Es una condición necesaria: se complementa con evidencia del mercado.
+\end{enumerate}
+\textbf{Para ampliar:} Church y Ware, caps.\ 10 y 23; Tirole (1988); Ivaldi et al.\ (2003); Compte, Jenny y Rey (2002).
+\end{frame}
+\end{document}
