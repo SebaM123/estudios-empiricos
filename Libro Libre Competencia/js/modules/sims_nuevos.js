@@ -37,7 +37,15 @@
           { pts: [[0, 0], [c, 0], [a, (a - c) / d]], color: '--c2', label: 'Oferta' }];
         if (t > 0) lines.push({ pts: [[c, t], [a, (a - c) / d + t]], color: '--c5', dash: true, label: 'Oferta con impuesto' });
         if (cap > 0) lines.push({ pts: [[0, cap], [a, cap]], color: '--c4', dash: true, label: 'Precio máximo' });
-        D.bindPlotOnce(cv, () => D.plot(cv, { xmax: a, ymax: a / b, xlabel: 'cantidad', ylabel: 'precio', lines,
+        const PD = q => (a - q) / b, PSf = q => Math.max((q - c) / d, 0), seg = (f, q1, q2, n = 40) => Array.from({ length: n + 1 }, (_, i) => { const q = q1 + (q2 - q1) * i / n; return [q, f(q)]; });
+        const areas = [];
+        if (Q > 0) {
+          areas.push({ pts: [...seg(PD, 0, Q), [Q, pc], [0, pc]], color: '--c1', label: 'Excedente del consumidor', tag: 'EC' });
+          areas.push({ pts: [[0, pp], [Q, pp], ...seg(PSf, Q, 0)], color: '--c2', label: 'Excedente del productor', tag: 'EP' });
+          if (t > 0 && pc > pp) areas.push({ pts: [[0, pc], [Q, pc], [Q, pp], [0, pp]], color: '--c5', label: 'Recaudación', tag: 'Rec.' });
+        }
+        if (Q < Q0 - 1e-9) areas.push({ pts: [...seg(PD, Q, Q0), ...seg(PSf, Q0, Q)], color: '--c4', alpha: 0.5, label: 'Pérdida de eficiencia', tag: 'PE' });
+        D.bindPlotOnce(cv, () => D.plot(cv, { xmax: a, ymax: a / b, xlabel: 'cantidad', ylabel: 'precio', lines, areas,
           points: [{ x: Q0, y: p0, color: '--c6', label: 'Sin intervención' }, { x: Q, y: pc, color: '--c4', label: 'Con intervención' }] }));
         out.replaceChildren(el('div', { class: 'stats' },
           D.stat('Precio sin intervención', D.fmt(p0)), D.stat('Cantidad sin intervención', D.fmt(Q0)),
@@ -78,7 +86,13 @@
         const pi = (P - c) * Q, CS = 0.5 * b * Q * Q, W = CS + pi, eps = Q > 0 ? P / (b * Q) : Infinity;
         const lines = [{ pts: [[0, a], [a / b, 0]], color: '--c1', label: 'Demanda' }, { pts: [[0, a], [a / (2 * b), 0]], color: '--c5', label: 'Ingreso marginal' }, { pts: [[0, c], [a / b, c]], color: '--c2', label: 'Costo marginal' }];
         if (cap > 0) lines.push({ pts: [[0, cap], [a / b, cap]], color: '--c4', dash: true, label: 'Precio máximo' });
-        D.bindPlotOnce(cv, () => D.plot(cv, { xmax: a / b, ymax: a, xlabel: 'cantidad', ylabel: 'precio', lines,
+        const areas = [];
+        if (Q > 0) {
+          areas.push({ pts: [[0, a], [Q, a - b * Q], [Q, P], [0, P]], color: '--c1', label: 'Excedente del consumidor', tag: 'EC' });
+          if (P > c) areas.push({ pts: [[0, P], [Q, P], [Q, c], [0, c]], color: '--c2', label: 'Beneficio (excedente del productor)', tag: 'Beneficio' });
+          if (Q < Qc - 1e-9) areas.push({ pts: [[Q, a - b * Q], [Qc, c], [Q, c]], color: '--c4', alpha: 0.5, label: 'Pérdida de eficiencia', tag: 'PE' });
+        }
+        D.bindPlotOnce(cv, () => D.plot(cv, { xmax: a / b, ymax: a, xlabel: 'cantidad', ylabel: 'precio', lines, areas,
           points: [{ x: QM, y: PM, color: '--c3', label: 'Monopolio' }, { x: Qc, y: c, color: '--c6', label: 'Competencia' }, ...(cap > 0 && Q > 0 ? [{ x: Q, y: P, color: '--c4', label: 'Regulado' }] : [])] }));
         out.replaceChildren(el('div', { class: 'stats' },
           D.stat('Cantidad', D.fmt(Q), 'competitiva: ' + D.fmt(Qc)), D.stat('Precio', D.fmt(P)),

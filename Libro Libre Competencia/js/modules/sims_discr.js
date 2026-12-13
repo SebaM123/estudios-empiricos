@@ -47,7 +47,7 @@
     render(root) {
       root.append(el('h2', { class: 't' }, 'Tarifa en dos partes con dos tipos de clientes'),
         el('p', { class: 'lead', html: 'Dos grupos de igual tamaño con demandas $q_L=a_L-p$ y $q_H=a_H-p$. El cargo fijo es el máximo que acepta el grupo bajo, $F=\\tfrac12(a_L-p)^2$. Mueve el precio por unidad y ve el beneficio: el óptimo queda <b>sobre</b> el costo marginal.' }));
-      const cv = el('canvas'), out = el('div');
+      const cv = el('canvas'), cv2 = el('canvas'), out = el('div');
       const S = {
         al: D.slider({ label: 'Demanda grupo bajo $a_L$', min: 5, max: 12, step: 0.5, value: 8, dec: 1, onChange: upd }),
         ah: D.slider({ label: 'Demanda grupo alto $a_H$', min: 8, max: 16, step: 0.5, value: 10, dec: 1, onChange: upd }),
@@ -55,7 +55,8 @@
         p: D.slider({ label: 'Precio por unidad $p$', min: 0, max: 12, step: 0.1, value: 2, dec: 1, onChange: upd })
       };
       root.append(el('div', { class: 'grid' }, el('div', { class: 'card' }, el('h3', {}, 'Parámetros'), ...Object.values(S).map(s => s.el)),
-        el('div', { class: 'card' }, el('h3', {}, 'Beneficio según el precio por unidad'), cv)), out);
+        el('div', {}, el('div', { class: 'card' }, el('h3', {}, 'Beneficio según el precio por unidad'), cv),
+          el('div', { class: 'card', style: 'margin-top:16px' }, el('h3', {}, 'Quién se queda con qué: cargo fijo, renta y margen por unidad'), cv2))), out);
       D.mate(root);
       function upd() {
         let aL = S.al.get(), aH = Math.max(S.ah.get(), aL + 0.5), c = S.c.get(), pp = Math.min(S.p.get(), aL);
@@ -67,6 +68,14 @@
           lines: [{ pts, color: '--c1', label: 'Beneficio sirviendo a ambos' }, { pts: [[0, hOnly], [aL, hOnly]], color: '--c4', label: 'Solo grupo alto (p=c)', dash: true }],
           points: [{ x: pp, y: Math.max(prof(pp), 0), color: '--c2', label: 'tu precio' }, { x: Math.min(pStar, aL), y: Math.max(prof(Math.min(pStar, aL)), 0), color: '--c3', label: 'óptimo' }] }));
         const F = (aL - pp) * (aL - pp) / 2;
+        {
+          const qL = aL - pp, qH = aH - pp, areas = [
+            { pts: [[0, aL], [qL, pp], [0, pp]], color: '--c1', label: 'Cargo fijo F (excedente del grupo bajo)', tag: 'F' },
+            { pts: [[0, aH], [qH, pp], [qL, pp], [0, aL]], color: '--c4', alpha: 0.45, label: 'Renta que conserva el grupo alto', tag: 'Renta' }];
+          if (pp > c) areas.push({ pts: [[0, pp], [qH, pp], [qH, c], [0, c]], color: '--c2', alpha: 0.3, label: 'Margen por unidad (grupo alto)', tag: '(p−c)q' });
+          D.bindPlotOnce(cv2, () => D.plot(cv2, { xmax: aH * 1.02, ymax: aH * 1.05, xlabel: 'cantidad por cliente', ylabel: 'precio', areas,
+            lines: [{ pts: [[0, aL], [aL, 0]], color: '--c1', label: 'Demanda grupo bajo' }, { pts: [[0, aH], [aH, 0]], color: '--c5', label: 'Demanda grupo alto' }, { pts: [[0, c], [aH * 1.02, c]], color: '--c2', dash: true, label: 'Costo marginal' }, { pts: [[0, pp], [aH * 1.02, pp]], color: '--c3', dash: true, label: 'Precio por unidad p' }] }));
+        }
         out.replaceChildren(el('div', { class: 'stats' },
           D.stat('Cargo fijo $F$', D.fmt(F, 2)), D.stat('Beneficio con tu $p$', D.fmt(prof(pp), 2)),
           D.stat('$p^*=c+(a_H-a_L)/2$', D.fmt(pStar, 2), pStar > c ? 'sobre el costo marginal' : ''),

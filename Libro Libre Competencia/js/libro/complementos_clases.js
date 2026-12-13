@@ -96,4 +96,10 @@
 <p>La identificación de $\sigma$ depende de qué variación de los instrumentos mueve las participaciones. Con instrumentos BLP clásicos (características de los rivales) la fuerza se debilita (Armstrong 2016). Alternativas: instrumentos de diferenciación (Gandhi y Houde), instrumentos óptimos (Chamberlain; Reynaert y Verboven) y reconocer las soluciones en el borde ($\sigma=0$), que reflejan falta de información y no óptimos locales.</p>
 <p><b>Monte Carlo con pyblp</b> (verdad $\alpha=-2$, $\sigma=0{,}8$; $T=100$, $J=6$; 25 réplicas): BLP sin ecuación de costo, $F=1{,}3$, $\hat\alpha=-1{,}51$ (desviación estándar $1{,}33$) y $\hat\sigma$ en cero el 52 % de las veces; BLP con ecuación de costo, $F=27{,}6$, $\hat\alpha=-2{,}01$ ($0{,}06$) y $\hat\sigma=0{,}81$ ($0{,}54$), con 20 % en cero; instrumentos de diferenciación más costo, $\hat\alpha=-2{,}01$, $\hat\sigma=0{,}61$ y 36 % en cero; instrumentos óptimos en un paso, $\hat\sigma=0{,}45$ y 56 % en cero.</p>
 `+ nota('Script 11_blp_instrumentos_diagnosticos.py; requiere pyblp.'));
+
+  // simulador comparativo de excedentes (js/modules/sims_excedentes.js) en los capítulos afines
+  ['cperfecta', 'monopolio', 'comparacion', 'discgrados'].forEach(id => {
+    const c = D.caps.find(x => x.id === id);
+    if (c) { c.sims = c.sims || []; if (!c.sims.some(s => s.modulo === 'sim_excedentes')) c.sims.push({ nombre: 'Reparto de excedentes', modulo: 'sim_excedentes' }); }
+  });
 })();
