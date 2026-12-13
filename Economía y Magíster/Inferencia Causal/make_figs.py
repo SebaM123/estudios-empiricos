@@ -218,6 +218,71 @@ if True:
     fig.tight_layout(rect=(0,0,1,0.93)); fig.savefig(f"fig_manipcmp{SUF}.png"); plt.close(fig)
     print("ok5",SUF)
 
+# 11. RD: salto en el umbral y trade-off sesgo-varianza del ancho de banda (datos simulados; verdad tau = 2)
+if True:
+    rng=np.random.default_rng(7); n=2000
+    x=rng.uniform(-1,1,n); tau=2.0
+    y=3+2*x+4*np.sign(x)*x**2+tau*(x>=0)+rng.normal(0,1,n)
+    def ll(h):
+        out=[]
+        for side in (x<0,x>=0):
+            k=side&(np.abs(x)<=h); xs=x[k]; ys=y[k]; w=1-np.abs(xs)/h
+            X=np.vander(xs,2,increasing=True); XtW=X.T*w; A=np.linalg.inv(XtW@X); b=A@(XtW@ys); res=ys-X@b
+            V=A@((XtW*res**2)@XtW.T)@A; out.append((b,V[0,0]))
+        return out
+    fig,axs=plt.subplots(1,2,figsize=(9.6,3.9))
+    ax=axs[0]
+    edges=np.linspace(-1,1,41); mid=(edges[:-1]+edges[1:])/2
+    bm=[y[(x>=a)&(x<b)].mean() for a,b in zip(edges[:-1],edges[1:])]
+    ax.scatter(mid,bm,s=22,color=B,zorder=3,label="Promedios por bin")
+    h=0.3; (bl,_),(br,_)=ll(h)
+    xl=np.linspace(-h,0,20); xr=np.linspace(0,h,20)
+    ax.plot(xl,bl[0]+bl[1]*xl,color=O,lw=2.6,label=f"Lineal local (h = {h})")
+    ax.plot(xr,br[0]+br[1]*xr,color=O,lw=2.6)
+    ax.axvline(0,color=R,lw=1.8,ls="--")
+    ax.annotate("",xy=(0.02,br[0]),xytext=(0.02,bl[0]),arrowprops=dict(arrowstyle="<->",color=G,lw=2))
+    ax.text(0.06,(bl[0]+br[0])/2,"salto = efecto\nen el umbral",color=G,fontsize=9.5,va="center")
+    ax.set_xlabel("variable de asignación X (umbral c = 0)"); ax.set_ylabel("resultado Y")
+    ax.legend(frameon=False,fontsize=9,loc="upper left")
+    ax.set_title("(a) El tratamiento salta en c",fontsize=10.5,loc="left")
+    ax=axs[1]
+    hs=np.array([0.1,0.15,0.2,0.3,0.4,0.5,0.65,0.8,1.0]); est=[];se=[]
+    for hh in hs:
+        (b0,v0),(b1,v1)=ll(hh); est.append(b1[0]-b0[0]); se.append(np.sqrt(v0+v1))
+    est=np.array(est); se=np.array(se)
+    ax.fill_between(hs,est-1.96*se,est+1.96*se,color=B,alpha=0.25,label="IC 95 % (convencional)")
+    ax.plot(hs,est,color=B,lw=2.4,marker="o",label="Estimación")
+    ax.axhline(tau,color=G,lw=2,ls="--",label="Efecto verdadero (2,0)")
+    ax.set_xlabel("ancho de banda h"); ax.set_ylabel("efecto estimado")
+    ax.legend(frameon=False,fontsize=9,loc="lower left")
+    ax.set_title("(b) h chico: más varianza; h grande: más sesgo",fontsize=10.5,loc="left")
+    fig.tight_layout(); fig.savefig(f"fig_rd_salto{SUF}.png"); plt.close(fig)
+    print("ok6",SUF)
+
+# 12. IV: los cuatro tipos y el cociente de Wald (ejemplo numérico del texto)
+if True:
+    fig,axs=plt.subplots(1,2,figsize=(9.6,3.9))
+    ax=axs[0]
+    tipos=[("Always-takers",0.2,"#7c3aed" if not DARK else "#a78bfa"),("Compliers",0.5,B),("Never-takers",0.3,L)]
+    for j,(zlab,d_for) in enumerate([("Z = 0 (sin instrumento)",{"Always-takers":1,"Compliers":0,"Never-takers":0}),("Z = 1 (con instrumento)",{"Always-takers":1,"Compliers":1,"Never-takers":0})]):
+        bottom=0
+        for nom,sh,colr in tipos:
+            ax.bar(j,sh,bottom=bottom,color=colr,edgecolor=(O if d_for[nom]==1 else BG),linewidth=(4 if d_for[nom]==1 else 1.5),alpha=0.95)
+            ax.text(j,bottom+sh/2,f"{nom}\n{int(sh*100)} %"+(" · trata" if d_for[nom] else " · no trata"),ha="center",va="center",fontsize=8.5,color="white" if nom!="Never-takers" or not DARK else "white")
+            bottom+=sh
+    ax.set_xticks([0,1]); ax.set_xticklabels(["Z = 0","Z = 1"]); ax.set_ylim(0,1); ax.set_ylabel("proporción de la población")
+    ax.set_title("(a) Solo los compliers cambian (borde naranja = trata)",fontsize=10,loc="left")
+    ax=axs[1]
+    ax.bar([0,1],[11.0,13.0],color=[L,B],width=0.55)
+    ax.set_xticks([0,1]); ax.set_xticklabels(["E[Y | Z = 0]","E[Y | Z = 1]"]); ax.set_ylim(0,16); ax.set_ylabel("resultado promedio")
+    for xx,v in [(0,11.0),(1,13.0)]: ax.text(xx,v+0.3,f"{v:.1f}",ha="center",fontsize=10)
+    ax.annotate("",xy=(1,13.0),xytext=(1,11.0),arrowprops=dict(arrowstyle="<->",color=R,lw=2))
+    ax.text(1.32,12.0,"ITT = 2",color=R,fontsize=10,va="center")
+    ax.text(0.5,15.0,"primera etapa = 0,5  →  LATE = 2 / 0,5 = 4",ha="center",fontsize=10.5,color=G,fontweight="bold")
+    ax.set_title("(b) Wald: ITT reescalado por la primera etapa",fontsize=10,loc="left")
+    fig.tight_layout(); fig.savefig(f"fig_iv_wald{SUF}.png"); plt.close(fig)
+    print("ok7",SUF)
+
 if not DARK and os.environ.get("FIGDARK") is None:
     env=dict(os.environ,FIGDARK="1")
     subprocess.run([sys.executable,__file__],env=env,check=True)

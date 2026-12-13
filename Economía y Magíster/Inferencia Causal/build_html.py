@@ -193,7 +193,7 @@ def pair(m):
         dark=(tag.replace('class="','class="img-dark ',1) if 'class="' in tag else tag.replace('<img','<img class="img-dark"',1)).replace(base+".png",base+"_dark.png")
         return light+dark
     return tag
-raw = re.sub(r'<img[^>]*src="(fig_[A-Za-z0-9]+)\.png"[^>]*>', pair, raw)
+raw = re.sub(r'<img[^>]*src="(fig_[A-Za-z0-9_]+)\.png"[^>]*>', pair, raw)
 raw = re.sub(r'src="([^"]+\.(?:png|jpg|jpeg|gif|svg))"', embed, raw)
 
 page = open(HERE / "html_template.html").read()

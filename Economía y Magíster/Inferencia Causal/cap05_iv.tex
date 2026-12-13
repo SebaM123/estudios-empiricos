@@ -1,6 +1,36 @@
 \chapter{Variables instrumentales y LATE}\label{cap:iv}
 
-\section{Contexto: por qué IV y cuándo}
+\section{Primero la intuición, con números}
+\paragraph{El problema.} Queremos el efecto de recibir un tratamiento $D$ (por ejemplo, un programa), pero quienes lo reciben \emph{se eligen a sí mismos}: comparar tratados con no tratados mezcla el efecto con las diferencias previas entre ellos. Un \textbf{instrumento} $Z$ es un empujón que cambia quién recibe el tratamiento pero que es «como aleatorio» y solo actúa a través de $D$: un sorteo de cupos, la cercanía a una universidad, la asignación aleatoria de un juez.
+
+\paragraph{Quién se mueve.} Ante el instrumento, la gente se divide en cuatro tipos (según lo que haría con $Z=0$ y con $Z=1$): los \textbf{always-takers} se tratan siempre, los \textbf{never-takers} nunca, los \textbf{compliers} se tratan solo si $Z=1$, y los \textbf{defiers} harían lo contrario (se supone que no existen: monotonía). Como el instrumento solo cambia el comportamiento de los compliers, \emph{solo de ellos puede aprender} el efecto.
+
+\paragraph{Un ejemplo con números.} Población con 20\% always-takers, 50\% compliers y 30\% never-takers; la mitad recibe $Z=1$ al azar. Los resultados promedio son: always-takers, $18$ (tratados); never-takers, $8$ (sin tratar); compliers, $10$ sin tratamiento y $14$ con tratamiento (el efecto verdadero para ellos es $4$).
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+ & $Z=0$ & $Z=1$ & Diferencia\\
+\midrule
+Proporción tratada $E[D\mid Z]$ & $0{,}2$ (solo always-takers) & $0{,}7$ (always-takers y compliers) & $0{,}5$ \\
+Resultado medio $E[Y\mid Z]$ & $0{,}2\cdot18+0{,}3\cdot8+0{,}5\cdot10=11$ & $0{,}2\cdot18+0{,}3\cdot8+0{,}5\cdot14=13$ & $2$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+La diferencia de $Y$ entre quienes recibieron y no recibieron el instrumento (el \textbf{ITT}) es $2$, pero ese efecto está «diluido»: solo la mitad de la población cambia de comportamiento (la \textbf{primera etapa}, $0{,}5$). Al reescalar,
+\[
+\text{LATE}=\frac{\text{ITT}}{\text{primera etapa}}=\frac{13-11}{0{,}7-0{,}2}=4,
+\]
+exactamente el efecto de los compliers. En cambio, comparar tratados con no tratados sin usar el instrumento daría $15{,}8-8{,}9\approx6{,}9$, muy distinto de $4$, porque los always-takers y los never-takers difieren de los compliers (selección).
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.98\linewidth]{fig_iv_wald.png}
+\caption{Ejemplo numérico del texto. A la izquierda, la composición de la población y quién recibe el tratamiento según $Z$: el instrumento solo cambia a los compliers. A la derecha, el ITT ($2$) dividido por la primera etapa ($0{,}5$) da el LATE ($4$).}
+\end{figure}
+\begin{idea}
+Tres pasos: (1) comparar $Y$ según $Z$ (ITT); (2) medir cuánto mueve $Z$ al tratamiento (primera etapa); (3) dividir. Lo que se obtiene es el efecto \emph{para los compliers}, no para toda la población. El resto del capítulo precisa los supuestos que lo justifican y cómo inferir.
+\end{idea}
+
+\section{Contexto y notación}
 Los métodos de panel (cap.~\ref{cap:did}) exigen datos y supuestos que no siempre se cumplen. Los IV permiten identificar un efecto \emph{sin} varios períodos, aunque la recepción del tratamiento dependa de inobservables, siempre que exista un factor externo que genere variación «como aleatoria» en el tratamiento. El caso prototípico es la \textbf{asignación aleatoria con incumplimiento}: se asigna al azar, pero solo cumplen quienes perciben ganancias ($Y(1)>Y(0)$; Heckman, 1997). Entonces los resultados potenciales se correlacionan con el tratamiento recibido y ni siquiera unconfoundedness condicional es razonable, pero la asignación original sigue dando variación para aislar un efecto bien definido. Los IV son antiguos (Wright, 1928, elasticidades con oferta y demanda simultáneas; Stock y Trebbi, 2003). En este capítulo el tratamiento recibido se escribe $D_i$ (y no $W_i$) para enfatizar que depende de la elección individual, y el instrumento es $Z_i$. El aporte de Imbens y Angrist (1994) fue reinterpretar los supuestos con el modelo causal de Rubin, destacando que \textbf{con efectos heterogéneos} el parámetro identificado es distinto de los vistos antes. El gran desafío práctico es encontrar un instrumento que cumpla los supuestos.
 
 \textbf{Estimador de Wald} (instrumento binario): $\tau^{Wald}=\dfrac{\E[Y\mid Z=1]-\E[Y\mid Z=0]}{\E[D\mid Z=1]-\E[D\mid Z=0]}$: el efecto del instrumento sobre $Y$ reescalado por su efecto sobre el tratamiento.
@@ -33,7 +63,7 @@ Defiers (excluidos por monotonía) & 1 & 0 \\
 \end{tabular}
 \end{center}
 
-\paragraph{Cómo leer los supuestos.} \textbf{Independencia:} $[Y_i(1,1),Y_i(1,0),Y_i(0,1),Y_i(0,0),D_i(1),D_i(0)]\indep Z_i$; no restringe cómo se relacionan $D$ e $Y$ entre sí, pero impone que quienes reciben el instrumento no estén más seleccionados en su propensión a tratarse ni en sus resultados potenciales (si la oferta se hace a los más propensos, $\mathrm{corr}(Z,D(1))>0$ y se viola). Se cumple por definición si $Z$ es una asignación aleatoria. \textbf{Exclusión:} $Y_i(0,d)=Y_i(1,d)$; es un supuesto de \emph{atribución} (permite atribuir el efecto a $D$) y es un argumento \emph{distinto} de la independencia: aun con asignación aleatoria puede fallar si el instrumento hace algo más que empujar al tratamiento. Con exclusión se escribe $Y_i(D_i)$; si en un contexto IV aparece $Y_i(1),Y_i(0)$ ya se asumió exclusión. \textbf{Relevancia:} $\E[D_i(1)-D_i(0)]\ne0$ (primera etapa): el instrumento debe mover a algunos, y es compatible con independencia (esta dice que la distribución de $(D_i(0),D_i(1))$ es igual con y sin instrumento; no dice que nadie se mueva). \textbf{Monotonía:} $D_i(1)\ge D_i(0)$ para todo $i$ (o $\le$ para todos; si el instrumento es un desaliento se redefine $Z'=1-Z$); sin ella, con efectos heterogéneos no hay interpretación. La figura típica de Clarke muestra los tres tipos permitidos con proporciones iguales para $Z=0$ y $Z=1$ (independencia), alguien que cambia de $D(0)=0$ a $D(1)=1$ (relevancia) y nadie con $D(1)=0,D(0)=1$ (monotonía).
+\paragraph{Cómo leer los supuestos.} \textbf{Independencia:} $[Y_i(1,1),Y_i(1,0),Y_i(0,1),Y_i(0,0),D_i(1),D_i(0)]\indep Z_i$; no restringe cómo se relacionan $D$ e $Y$ entre sí, pero impone que quienes reciben el instrumento no estén más seleccionados en su propensión a tratarse ni en sus resultados potenciales (si la oferta se hace a los más propensos, $\mathrm{corr}(Z,D(1))>0$ y se viola). Se cumple por definición si $Z$ es una asignación aleatoria. \textbf{Exclusión:} $Y_i(0,d)=Y_i(1,d)$; es un supuesto de \emph{atribución} (permite atribuir el efecto a $D$) y es un argumento \emph{distinto} de la independencia: aun con asignación aleatoria puede fallar si el instrumento hace algo más que empujar al tratamiento. Con exclusión se escribe $Y_i(D_i)$; si en un contexto IV aparece $Y_i(1),Y_i(0)$ ya se asumió exclusión. \textbf{Relevancia:} $\E[D_i(1)-D_i(0)]\ne0$ (primera etapa): el instrumento debe mover a algunos, y es compatible con independencia (esta dice que la distribución de $(D_i(0),D_i(1))$ es igual con y sin instrumento; no dice que nadie se mueva). \textbf{Monotonía:} $D_i(1)\ge D_i(0)$ para todo $i$ (o $\le$ para todos; si el instrumento es un desaliento se redefine $Z'=1-Z$); sin ella, con efectos heterogéneos no hay interpretación. La figura de este capítulo lo ilustra: los tres tipos permitidos tienen proporciones iguales para $Z=0$ y $Z=1$ (independencia), hay quienes cambian de $D(0)=0$ a $D(1)=1$ (relevancia) y nadie con $D(1)=0,D(0)=1$ (monotonía).
 
 \section{ITT y LATE}
 \begin{align*}
@@ -49,7 +79,7 @@ La razón por la que el ITT es «robusto» es que no depende del cumplimiento: e
 
 \paragraph{ITT y la relación de Bloom.} $\tau_{ITT}=\E[Y(1,D(1))-Y(0,D(0))]$ mezcla dos cosas: el efecto de la asignación sobre la exposición y el efecto de la exposición sobre $Y$ (un ITT chico puede deberse a un efecto chico o a poca adopción). Con \textbf{incumplimiento unilateral} ($\Pr(D=1\mid Z=0)=0$; p.\,ej. diseños tipo Zelen, 1979) Bloom (1984) muestra que $\ITT=\ATT\times\Pr(D=1\mid Z=1)$: la tasa de cumplimiento; el ITT es el ATT diluido con el efecto nulo en los asignados que no toman el tratamiento. El ITT es un parámetro de interés por sí mismo cuando asignar es costoso.
 
-\paragraph{Teorema LATE y su demostración.} $\dfrac{\E[Y(1,D(1))-Y(0,D(0))]}{\E[D(1)-D(0)]}=\E[Y(1)-Y(0)\mid D(1)-D(0)=1]$ (Imbens y Angrist, 1994), que es el Wald. Pasos: escribir $\tau^{Wald}$ con las ecuaciones de cambio (5.9); la independencia permite quitar el condicionamiento en $Z$ (5.10); reordenar (5.11); como por monotonía $D(1)-D(0)\in\{0,1\}$, numerador y denominador se reescriben condicionando en $D(1)>D(0)$ (5.12); con relevancia el denominador es no nulo y queda el LATE (5.13). Es el efecto para quienes el instrumento mueve al tratamiento; no dice nada de los \emph{always-takers} ni de los \emph{never-takers}. Imbens y Angrist: «el LATE es un efecto promedio para individuos cuyo estatus de tratamiento es influenciado por cambiar un regresor exógeno que satisface una restricción de exclusión». Antes se requerían modelos estructurales o paramétricos, cotas (Manski, 1994) o límites al incumplimiento.
+\paragraph{Teorema LATE y su demostración.} $\dfrac{\E[Y(1,D(1))-Y(0,D(0))]}{\E[D(1)-D(0)]}=\E[Y(1)-Y(0)\mid D(1)-D(0)=1]$ (Imbens y Angrist, 1994), que es el Wald. Pasos: (1) escribir $\tau^{Wald}$ con las ecuaciones de cambio; (2) la independencia permite quitar el condicionamiento en $Z$; (3) reordenar; (4) como por monotonía $D(1)-D(0)\in\{0,1\}$, numerador y denominador se reescriben condicionando en $D(1)>D(0)$; (5) con relevancia el denominador es no nulo y queda el LATE. Es el efecto para quienes el instrumento mueve al tratamiento; no dice nada de los \emph{always-takers} ni de los \emph{never-takers}. Imbens y Angrist: «el LATE es un efecto promedio para individuos cuyo estatus de tratamiento es influenciado por cambiar un regresor exógeno que satisface una restricción de exclusión». Antes se requerían modelos estructurales o paramétricos, cotas (Manski, 1994) o límites al incumplimiento.
 
 \paragraph{Estimadores equivalentes con un instrumento binario.} Wald, \emph{indirect least squares} (cociente de dos coeficientes), IV $=\mathrm{Cov}(Y,Z)/\mathrm{Cov}(D,Z)$ y 2SLS $=\mathrm{Cov}(Y,\hat D)/\mathrm{Cov}(D,\hat D)$ coinciden: es el análogo de que diferencia de medias y OLS bivariado coinciden en el cap.~\ref{cap:exp}. 2SLS es el preferido porque admite instrumentos no binarios (Wald no) y \emph{varios} instrumentos (IV simple no). Primera etapa $D_i=\pi_0+\pi_1Z_i+\eta_i$; segunda $Y_i=\mu_0+\tau\hat D_i+\varepsilon_i$. Ejemplo del libro: Oregon Health Insurance Experiment (Finkelstein et al., 2012), con acceso a seguro asignado al azar e incumplimiento.
 
