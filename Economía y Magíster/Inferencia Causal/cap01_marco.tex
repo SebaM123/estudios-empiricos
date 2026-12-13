@@ -1,5 +1,31 @@
 \chapter{El marco de resultados potenciales}\label{cap:marco}
 
+\section{Primero la intuición, con números}
+\paragraph{El contrafactual que falta.} Para saber si un programa funciona necesitaríamos ver a la misma persona con y sin programa; solo vemos una de las dos versiones. El marco de resultados potenciales le pone nombre a lo que falta: cada unidad tiene un resultado $Y(1)$ si se trata y $Y(0)$ si no, y el efecto individual es $Y(1)-Y(0)$.
+
+\paragraph{Un ejemplo con 4 unidades.} Imaginemos que, por una vez, pudiéramos ver ambos resultados:
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+Unidad & $Y(0)$ & $Y(1)$ & Efecto & ¿Se trata?\\
+\midrule
+A & 10 & 16 & 6 & sí\\
+B & 12 & 16 & 4 & sí\\
+C & 4 & 6 & 2 & no\\
+D & 6 & 10 & 4 & no\\
+\bottomrule
+\end{tabular}
+\end{center}
+El efecto promedio de toda la población (ATE) es $(6+4+2+4)/4=4$; el de las tratadas (ATT) es $(6+4)/2=5$; el de las no tratadas (ATU) es $(2+4)/2=3$. Pero en la práctica observamos solo $16,16$ (tratadas) y $4,6$ (controles). La diferencia de medias ingenua es $16-5=11$, muy superior al ATT de $5$. La diferencia es el \textbf{sesgo de selección}: sin tratamiento, las tratadas ya habrían tenido en promedio $11$ y las controles $5$, una brecha de $6$ ($5+6=11$).
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\linewidth]{fig_potenciales.png}
+\caption{Cada unidad tiene dos resultados potenciales; el círculo rojo marca el único que observamos.}
+\end{figure}
+\begin{idea}
+Toda la econometría causal es una forma de argumentar que podemos reemplazar el punto que falta por algo observable. Los métodos de los capítulos siguientes se distinguen por \emph{qué} usan para reemplazarlo.
+\end{idea}
+
 \section{¿Qué es una pregunta causal?}
 La mayor parte de las preguntas de la economía aplicada son contrafactuales: ¿cuánto sube el salario si una persona estudia un año más?, ¿el seguro de salud mejora la salud?, ¿una alza del salario mínimo reduce el empleo? En cada caso comparamos el mundo que observamos con otro que no observamos: \emph{qué habría pasado con la misma unidad si hubiera recibido otro tratamiento}. La econometría aplicada no consiste en «correr regresiones», sino en \textbf{construir comparaciones} que se parezcan lo más posible a un experimento ideal, y en explicitar los supuestos que lo justifican.
 

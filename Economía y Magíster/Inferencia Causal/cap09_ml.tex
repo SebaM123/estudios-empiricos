@@ -1,5 +1,17 @@
 \chapter{Machine learning y causalidad}\label{cap:ml}
 
+\section{Primero la intuición, con números}
+\paragraph{Predecir no es lo mismo que estimar un efecto.} El aprendizaje automático es muy bueno prediciendo $Y$ a partir de muchas variables, pero un modelo flexible puede \emph{memorizar} el ruido de la muestra. En la figura se ajustan polinomios de grado creciente a $30$ observaciones simuladas: el error dentro de la muestra baja siempre (de $0{,}48$ con grado $1$ a $0{,}06$ con grado $14$), pero el error en datos nuevos es mínimo alrededor del grado $5$ ($0{,}18$) y explota con grados altos (más de $2$ con grado $14$).
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.8\linewidth]{fig_sobreajuste.png}
+\caption{Datos simulados. El mejor modelo para predecir es de flexibilidad intermedia, no el que mejor ajusta la muestra.}
+\end{figure}
+\paragraph{Qué se hace con esto en inferencia causal.} Se usa ML para estimar partes auxiliares (las «funciones de molestia»: el resultado esperado dado $X$, o la probabilidad de tratamiento) y se protege la estimación del efecto del sobreajuste con dos ideas que verás más abajo: \emph{ortogonalización} (el efecto no es sensible a errores pequeños en esas partes) y \emph{cross-fitting} (estimar las partes auxiliares en una submuestra y evaluarlas en otra).
+\begin{idea}
+ML ayuda a controlar por muchas variables y a descubrir heterogeneidad, pero \emph{no} resuelve el problema de identificación: sin un supuesto creíble (unconfoundedness, instrumento, etc.), el algoritmo no convierte correlación en causalidad.
+\end{idea}
+
 \section{La lógica del aprendizaje automático}
 El ML usa instrucciones que una máquina aplica para «aprender» sobre un contexto, típicamente \emph{predecir} o \emph{clasificar} casos no vistos. En nuestro caso, aprender suele significar predecir lo mejor posible un resultado, por ejemplo un estado contrafactual. Dos extensiones respecto de la econometría de los capítulos anteriores: (i) se aprende \emph{también qué variables incluir} (no solo los parámetros), y (ii) el aprendizaje («entrenamiento») se hace en una partición de los datos y la predicción en otra: si se entrenara y evaluara con los mismos datos, incluir muchas variables daría predicciones excelentes pero que solo capturan ruido de esa muestra (\emph{sobreajuste}), y no se generalizarían. Textos: Hastie, Tibshirani y Friedman (2017), Hansen (2022), Chernozhukov et al.\ (2024); revisiones: Mullainathan y Spiess (2017), Athey e Imbens (2019), Varian (2014).
 

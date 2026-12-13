@@ -1,5 +1,14 @@
 \chapter{Más allá del efecto promedio y de la población estudiada}\label{cap:mas}
 
+\section{Primero la intuición, con números}
+\paragraph{Un promedio puede esconder quién gana.} Un programa de refuerzo escolar sube el puntaje promedio en $2{,}3$ puntos. Pero al mirar la distribución, el efecto en el cuantil $0{,}2$ (los alumnos con peores resultados) es de solo $0{,}3$ puntos y en el cuantil $0{,}8$ es de $4{,}5$. El efecto promedio es verdadero y aun así no resuelve el problema de los alumnos en riesgo. Los \textbf{efectos cuantílicos} (QTE) comparan los mismos cuantiles de las dos distribuciones, con y sin tratamiento.
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.8\linewidth]{fig_cuantil.png}
+\caption{Ejemplo ilustrativo (simulado): el efecto crece con el cuantil, aunque el promedio ($\approx2{,}3$) sea el mismo para todos.}
+\end{figure}
+\paragraph{Otras tres ideas del capítulo, en una línea cada una.} (1) \emph{Derrames}: si tratar a una persona cambia los resultados de sus vecinos, comparar tratados con controles mezcla efecto directo e indirecto. (2) \emph{Validez externa}: un efecto estimado en un lugar y momento no se traslada automáticamente a otro. (3) \emph{MTE}: el efecto puede variar según cuánto «resistencia» tiene cada persona a tratarse, y los métodos de IV y RD promedian esos efectos con pesos distintos.
+
 \section{Introducción}
 Hasta aquí nos concentramos en (a) cantidades específicas (efectos \emph{promedio}), (b) contextos específicos y (c) nociones muy acotadas de asignación del tratamiento. Este capítulo generaliza en tres direcciones: (1) \textbf{más allá de la media} (efectos sobre toda la distribución del resultado: un mismo ATE puede venir de levantar a los de arriba o a los de abajo, lo que importa para bienestar y economía política; Heckman, Smith y Clements, 1997); (2) \textbf{relajar SUTVA} (derrames y equilibrio general); (3) \textbf{validez externa} (¿qué se aprende de México, de Pakistán o de Kenia sobre otros lugares? En sentido econométrico estricto, nada, pero es justo lo que se quiere saber) y \textbf{selección en el tratamiento} (auto-selección, modelo de Roy, MTE). El mensaje: cada supuesto importa, pero con cuidado se puede ir más allá de ellos de manera empíricamente significativa.
 
@@ -12,13 +21,13 @@ Con $F_{Y(d)}(y)=\Pr[Y(d)<y]$ y la función cuantil $F^{-1}_{Y(d)}(q)=\inf\{y:F_
 \tau_{QTE}(q)=F^{-1}_{Y(1)}(q)-F^{-1}_{Y(0)}(q),\qquad
 \tau_{QTT}(q)=F^{-1}_{Y(1)\mid D=1}(q)-F^{-1}_{Y(0)\mid D=1}(q).
 \]
-En el ejemplo de la figura del libro, $F^{-1}_{Y(1)}(0.2)\approx6.2$ y $F^{-1}_{Y(0)}(0.2)\approx4.1$, así que $\tau_{QTE}(0.2)\approx2.1$.
+En el ejemplo ilustrativo, $F^{-1}_{Y(1)}(0.2)\approx6.2$ y $F^{-1}_{Y(0)}(0.2)\approx4.1$, así que $\tau_{QTE}(0.2)\approx2.1$.
 \begin{ojo}[Qué no es el QTE]
 Se define como diferencia de \emph{dos distribuciones}: dice cómo cambian los resultados en cierto punto de la distribución al asignar tratamiento vs.\ control, \textbf{no} el efecto sobre una unidad ubicada en ese cuantil. El efecto individual por cuantil $F^{-1}_{Y(1)-Y(0)}(q)$ no se identifica ni con aleatorización: requiere toda la distribución conjunta de $(Y(1),Y(0))$, es decir, saber qué posición ocuparía cada individuo en la distribución contrafactual. Un supuesto que lo resolvería es \emph{rank invariance} (el rango se mantiene con ambos tratamientos), muy fuerte y poco usado; Heckman, Smith y Clements (1997) lo discuten y lo relajan para obtener cotas.
 \end{ojo}
 
 \subsection{Estimación según el diseño}
-\paragraph{Con unconfoundedness (SUTVA + supuestos 2 y 3).} $F_{Y(1)}=F_{Y\mid W=1}$ y $F_{Y(0)}=F_{Y\mid W=0}$, así que se usan las distribuciones observadas (QTE y QTT coinciden con aleatorización; deben existir los cuantiles: Firpo, 2007, supuesto 2). También por \textbf{regresión cuantílica} (Koenker y Bassett, 1978), que minimiza una pérdida de error absoluto (menos sensible a valores atípicos que OLS):
+\paragraph{Con unconfoundedness (SUTVA, unconfoundedness y solapamiento).} $F_{Y(1)}=F_{Y\mid W=1}$ y $F_{Y(0)}=F_{Y\mid W=0}$, así que se usan las distribuciones observadas (QTE y QTT coinciden con aleatorización; deben existir los cuantiles: Firpo, 2007, supuesto 2). También por \textbf{regresión cuantílica} (Koenker y Bassett, 1978), que minimiza una pérdida de error absoluto (menos sensible a valores atípicos que OLS):
 \[
 Q_N(\tau(q))=\sum_{i:Y_i\ge W_i\tau}q\,|Y_i-W_i\tau|+\sum_{i:Y_i<W_i\tau}(1-q)\,|Y_i-W_i\tau|=\sum_i\rho_q(Y_i-W_i\tau),\quad \rho_q(u)=\begin{cases}qu&u\ge0\\(q-1)u&u<0\end{cases}
 \]

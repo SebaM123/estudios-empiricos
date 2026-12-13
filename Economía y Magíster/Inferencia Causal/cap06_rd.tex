@@ -21,6 +21,30 @@ Observaciones usadas & $208$ & $393$ & $587$ & $1005$ & $2000$\\
 \end{tabular}
 \end{center}
 Con $h$ chico se usan pocas observaciones (error estándar alto, pero casi sin sesgo); con $h$ grande el error estándar baja, pero el ajuste lineal no capta la curvatura y la estimación se aleja del verdadero $2$. Un polinomio \emph{global} (toda la muestra) es peor: con un polinomio de grado 1 (o 2) común a toda la muestra más el salto entrega $0{,}70$, y con uno de grado 3 entrega $1{,}84$. Por eso hoy se usan métodos \textbf{locales} con un ancho de banda elegido por datos (sec.~\ref{sec:bw}).
+\paragraph{El método moderno: inferencia robusta con corrección de sesgo (Calonico, Cattaneo y Titiunik, CCT).} El intervalo «convencional» de la tabla anterior supone que el ajuste lineal local no tiene sesgo; con un $h$ grande, esa suposición falla y el intervalo queda bien angosto pero \emph{mal centrado}. CCT proponen (i) elegir $h$ minimizando el error cuadrático medio (MSE-óptimo), (ii) \emph{estimar el sesgo} del ajuste lineal con un polinomio de grado mayor (cuadrático) y restarlo, y (iii) construir el intervalo con un error estándar que incluye la incertidumbre de haber estimado ese sesgo (de ahí «robusto»). Con los mismos datos, y usando el cuadrático local con el mismo $h$ (equivale a la corrección de sesgo cuando el ancho auxiliar es igual a $h$):
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+$h$ & Convencional (lineal) & Robusto con corrección de sesgo & ¿Cubre el $2$?\\
+\midrule
+$0{,}2$ & $2{,}03\ [1{,}63;\,2{,}43]$ & $2{,}13\ [1{,}53;\,2{,}72]$ & ambos\\
+$0{,}5$ & $1{,}89\ [1{,}64;\,2{,}15]$ & $2{,}04\ [1{,}68;\,2{,}40]$ & ambos\\
+$0{,}75$ & $1{,}66\ [1{,}45;\,1{,}88]$ & $2{,}10\ [1{,}80;\,2{,}39]$ & solo el robusto\\
+\bottomrule
+\end{tabular}
+\end{center}
+Con $h=0{,}75$ el intervalo convencional \emph{no} contiene el efecto verdadero; el robusto sí, a costa de ser más ancho. (Cálculo propio sobre estos datos simulados; el paquete \texttt{rdrobust} usa un ancho auxiliar distinto de $h$, así que sus números difieren algo, pero la lógica es la misma.)
+
+\paragraph{El procedimiento completo, en orden.}
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Graficar} la relación $Y$ contra $X$ con promedios por bins y el salto en el umbral (en fuzzy, también la probabilidad de tratamiento contra $X$).
+\item \textbf{Validar el diseño}: test de densidad (\texttt{rddensity}, Cattaneo--Jansson--Ma) para detectar manipulación de $X$; balance de covariables predeterminadas; umbrales placebo.
+\item \textbf{Elegir $h$} MSE-óptimo (\texttt{rdbwselect}), kernel triangular, polinomio local de grado 1.
+\item \textbf{Estimar} el salto con \texttt{rdrobust} y reportar los tres: estimación convencional, con corrección de sesgo, y el \textbf{intervalo robusto}.
+\item \textbf{Chequear sensibilidad}: otros $h$ (la mitad y el doble), otro grado, \emph{donut hole}, otro kernel.
+\item \textbf{Fuzzy}: dividir la forma reducida por la primera etapa (es un IV; cap.~\ref{cap:iv}) y reportar la primera etapa.
+\item \textbf{Interpretar}: el efecto es local (en $X=c$) y, en fuzzy, para los compliers del umbral. Extensiones: running variable discreta, varios umbrales o dimensiones (\texttt{rdmulti}), aleatorización local (\texttt{rdlocrand}) cuando hay pocos datos cerca del corte.
+\end{enumerate}
 \begin{idea}
 RD: (1) graficar la relación entre $X$ y $Y$ cerca del umbral; (2) estimar a cada lado con una regresión lineal local; (3) el efecto es la diferencia entre las dos rectas \emph{en el umbral}; (4) verificar que nadie manipula $X$ para quedar de un lado y que las covariables no saltan. Es un efecto \emph{local}: vale para quienes están justo en $c$.
 \end{idea}
@@ -31,7 +55,7 @@ En el capítulo anterior vimos una fuente de efectos \emph{locales}: variación 
 \section{La idea}
 El tratamiento se asigna según si una variable continua, la \textbf{variable de asignación} ($X_i$, \emph{running variable}), cruza un \textbf{umbral} $c$: becas por puntaje, elegibilidad por edad, mayorías electorales, etc. Las unidades justo a ambos lados del umbral son comparables en todo salvo en el tratamiento: es un «experimento local».
 
-\paragraph{Notación del libro.} La variable de asignación es $Z_i$ (a veces $X_i$) y el umbral $\kappa$; con adherencia perfecta, $W_i=\ind{Z_i\ge\kappa}$ (diseño \emph{sharp}) y la ecuación de cambio es $Y_i=Y_i(0)$ si $Z_i<\kappa$ e $Y_i(1)$ si $Z_i\ge\kappa$. Hahn, Todd y van der Klaauw (2001) establecen la identificación mediante límites de medias condicionales cuando $z\to\kappa$.
+\paragraph{Notación alternativa.} La variable de asignación es $Z_i$ (a veces $X_i$) y el umbral $\kappa$; con adherencia perfecta, $W_i=\ind{Z_i\ge\kappa}$ (diseño \emph{sharp}) y la ecuación de cambio es $Y_i=Y_i(0)$ si $Z_i<\kappa$ e $Y_i(1)$ si $Z_i\ge\kappa$. Hahn, Todd y van der Klaauw (2001) establecen la identificación mediante límites de medias condicionales cuando $z\to\kappa$.
 \begin{supuesto}[Discontinuidad en el RD]
 Existen $\lim_{z\uparrow\kappa}\E[W\mid Z=z]$ y $\lim_{z\downarrow\kappa}\E[W\mid Z=z]$, y son distintos (el tratamiento salta en $\kappa$).
 \end{supuesto}

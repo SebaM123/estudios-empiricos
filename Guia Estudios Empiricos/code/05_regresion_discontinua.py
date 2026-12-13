@@ -65,6 +65,12 @@ if __name__ == "__main__":
     print(f"Ancho de banda (regla simple) h = {h:.2f}")
     t, se, n = local_lineal(df, h=h)
     print(f"Efecto en el corte (verdad 2,0): {t:.2f}  (ee {se:.2f}), IC95% [{t-1.96*se:.2f}, {t+1.96*se:.2f}], n efectivo = {n}")
+    # Inferencia robusta con corrección de sesgo (CCT): con ancho auxiliar b = h, el estimador corregido es el cuadrático local
+    tb, sb, _ = local_lineal(df, h=h, poly=2)
+    print(f"Con corrección de sesgo (CCT, b=h): {tb:.2f}  IC robusto 95% [{tb-1.96*sb:.2f}, {tb+1.96*sb:.2f}]  <- reportar convencional, corregido y robusto")
+    th, sh, _ = local_lineal(df, h=3 * h)
+    tbh, sbh, _ = local_lineal(df, h=3 * h, poly=2)
+    print(f"Con h grande (3h; aquí la curvatura es leve, con más curvatura el convencional se descentra): convencional {th:.2f} [{th-1.96*sh:.2f}, {th+1.96*sh:.2f}] vs robusto {tbh:.2f} [{tbh-1.96*sbh:.2f}, {tbh+1.96*sbh:.2f}]")
     print("\nSensibilidad al ancho de banda y al polinomio:")
     for mult in [0.5, 1, 1.5, 2]:
         for poly in [1, 2]:

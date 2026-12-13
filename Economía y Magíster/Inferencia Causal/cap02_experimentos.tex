@@ -1,5 +1,18 @@
 \chapter{Experimentos y asignación aleatoria}\label{cap:exp}
 
+\section{Primero la intuición, con números}
+\paragraph{Por qué sortear.} Si dejamos que cada persona elija si se trata, quienes se tratan suelen diferir de los demás por razones que también afectan el resultado. Sortear rompe ese vínculo: el azar, y solo el azar, decide quién recibe el tratamiento, así que ambos grupos son comparables \emph{en promedio}, incluso en lo que no podemos medir.
+
+\paragraph{Un ejemplo con 6 unidades.} Se sortean 3 de 6 personas para recibir un programa. Los resultados observados son $12,15,9$ (tratadas) y $6,8,5$ (controles). La diferencia de medias es $12-6{,}33=5{,}67$. ¿Pudo salir por pura suerte del sorteo? Bajo la \textbf{nula aguda} (el programa no cambia el resultado de nadie), cada persona habría tenido el mismo resultado en cualquier sorteo, de modo que podemos repetir el sorteo en el computador: hay $\binom63=20$ asignaciones posibles y calculamos la diferencia de medias de cada una. Solo 2 de las 20 (la observada y su espejo) son tan extremas como $5{,}67$, así que el p-valor exacto es $2/20=0{,}10$.
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.8\linewidth]{fig_permutacion.png}
+\caption{Las 20 asignaciones posibles y su diferencia de medias bajo la nula aguda. En rojo, las tan extremas como la observada.}
+\end{figure}
+\begin{idea}
+Aleatorizar tiene dos consecuencias: (1) la diferencia de medias estima el efecto promedio sin sesgo de selección, y (2) la propia aleatorización da la distribución de referencia para hacer inferencia, sin supuestos de normalidad. El resto del capítulo precisa estimadores, errores estándar y diseños.
+\end{idea}
+
 \section{Contexto y valor de aleatorizar}
 La asignación experimental tiene una larga historia (Fisher, \emph{The Design of Experiments}) y hoy es un pilar de la economía: grandes experimentos sociales en EE.UU.\ desde los años 60 (impuesto al ingreso, salud: RAND) y la evaluación experimental de PROGRESA en México (Schultz, 2004). Su fuerza es la simplicidad y la credibilidad: si tratados y controles se sortean de un grupo mayor, no hay diferencias sistemáticas salvo el tratamiento, y quienes tienen altos resultados potenciales no son más propensos a ser tratados. Eso sí, aleatorizar exige poder implementar el tratamiento, controlar la asignación y medir resultados en ambos grupos; en cierto sentido, «pagar» el costo de aleatorizar «compra» identificación.
 
@@ -53,7 +66,7 @@ La regresión de $Y$ sobre $W$ da un ATE insesgado si $W$ no se correlaciona con
 \[
 Y_i=\mu(0)+\beta_0(X_i-\bar X)+\tau_{ATE}W_i+(\beta_1-\beta_0)(X_i-\bar X)W_i+\varepsilon_i,
 \]
-es decir, basta una interacción tratamiento$\times$covariable para capturar heterogeneidad observada; el ATE sigue siendo $\mu(1)-\mu(0)$ (si $\beta_0=\beta_1$ no hay heterogeneidad en $X$). Ejemplo del libro: microfinanzas y negocios pequeños en Pakistán (Bari et al., 2024).
+es decir, basta una interacción tratamiento$\times$covariable para capturar heterogeneidad observada; el ATE sigue siendo $\mu(1)-\mu(0)$ (si $\beta_0=\beta_1$ no hay heterogeneidad en $X$). Ejemplo aplicado: microfinanzas y negocios pequeños en Pakistán (Bari et al., 2024).
 
 \subsection{Regresión}
 \[
@@ -102,7 +115,7 @@ Remuestrear (por cluster si corresponde) para aproximar la distribución del est
 Muestra grande y asignación individual: errores robustos. Asignación por grupos: clusters en el nivel de asignación. Pocos clusters ($\lesssim 40$--$50$): wild cluster bootstrap. Muestra muy pequeña o diseño inusual: aleatorización (Fisher). Reportar más de uno es buena práctica.
 \end{cuando}
 
-\paragraph{Bootstrap de pares.} Se remuestrean parejas $(Y_i,W_i)$ con reemplazo ($B=1000$ o $5000$), se recalcula $\hat\tau^*_b$ y el IC por percentiles es $[\hat\tau^*_{(B\alpha/2)},\hat\tau^*_{(B(1-\alpha/2))}]$ (con $B=5000$: $[\hat\tau^*_{(125)},\hat\tau^*_{(4875)}]$); el error estándar es la desviación estándar de los $\hat\tau^*_b$. Es válido para parámetros «suaves» (regresiones), no para máximos o mínimos. Poco usado en RCT, pero será la primera opción en otros contextos (ejemplo del libro: Banerjee, Duflo y Sharma, 2021).
+\paragraph{Bootstrap de pares.} Se remuestrean parejas $(Y_i,W_i)$ con reemplazo ($B=1000$ o $5000$), se recalcula $\hat\tau^*_b$ y el IC por percentiles es $[\hat\tau^*_{(B\alpha/2)},\hat\tau^*_{(B(1-\alpha/2))}]$ (con $B=5000$: $[\hat\tau^*_{(125)},\hat\tau^*_{(4875)}]$); el error estándar es la desviación estándar de los $\hat\tau^*_b$. Es válido para parámetros «suaves» (regresiones), no para máximos o mínimos. Poco usado en RCT, pero será la primera opción en otros contextos (ejemplo aplicado: Banerjee, Duflo y Sharma, 2021).
 
 \paragraph{¿Qué procedimiento usar?} Depende de la fuente de incertidumbre: \emph{muestreo} si hay un marco muestral claro (encuestas representativas); \emph{aleatorización} si se experimenta con todas las unidades (todas las escuelas de un distrito) o con estados (Manski y Pepper, 2018). Abadie et al.\ (2020) proponen un estimador que reconoce ambas incertidumbres. Casi todos los experimentos usan regresión; Freedman (2008) y Samii y Aronow (2012) notan que con homocedasticidad no coincide con los estimadores de aleatorización, pero los robustos a heterocedasticidad son casi idénticos.
 
@@ -137,15 +150,14 @@ Consentimiento informado, equipoise, no negar tratamientos ya demostrados como b
 
 \paragraph{Críticas y validez.} Deaton (2009) y Deaton y Cartwright (2018): costo, preguntas importantes no manipulables, muestras no representativas, atrición, a veces atéoricos. Consenso: ningún método es el mejor para todo. \textbf{Validez interna} (se identifica el efecto en la población estudiada) vs.\ \textbf{externa} (a qué poblaciones, contextos y mediciones se generaliza; Campbell y Stanley, 1963); la segunda afecta a todo método (cap.~\ref{cap:mas}).
 
-\paragraph{Ética.} Los RCT requieren comité de ética (IRB), idealmente local; estándares: Declaración de Helsinki e Informe Belmont (respeto, beneficencia, justicia). \emph{Nota de fechas:} Clarke da 1967 y 1974; las fechas habituales son 1964 (Helsinki) y 1979 (Belmont, de una comisión creada en 1974), así que verifícalas antes de citarlas: consentimiento informado, no dañar, proteger a vulnerables; principio de \emph{equipoise} (Abramowicz y Szafarz, 2020).
+\paragraph{Ética.} Los RCT requieren comité de ética (IRB), idealmente local; estándares: Declaración de Helsinki e Informe Belmont (respeto, beneficencia, justicia). Fechas habituales: 1964 (Helsinki) y 1979 (Belmont, de una comisión creada en 1974): consentimiento informado, no dañar, proteger a vulnerables; principio de \emph{equipoise} (Abramowicz y Szafarz, 2020).
 
 \subsection{Mecanismos de asignación alternativos}
 \begin{itemize}[leftmargin=*]
 \item \textbf{Estratificada}: se aleatoriza dentro de estratos definidos por covariables fuertemente predictivas; mejora precisión.
-\item \textbf{Pareada (matched pairs)}: casos extremos de estratificación con dos unidades por estrato.
-\item \textbf{Por clusters}: se asigna a grupos completos.\item \textbf{Por clusters} (aldeas, aulas; típico con derrames): el ATE se estima igual, pero el error debe agruparse en el nivel de asignación (Liang y Zeger, 1986). Abadie et al.\ (2022): no agrupar si el tratamiento se asigna al azar \emph{individualmente}.
+\item \textbf{Por clusters} (aldeas, aulas; típico con derrames): el ATE se estima igual, pero el error debe agruparse en el nivel de asignación (Liang y Zeger, 1986). Abadie et al.\ (2022): no agrupar si el tratamiento se asigna al azar \emph{individualmente}.
 \item \textbf{Estratificada} (Fisher, 1926): $\hat\tau=\sum_s\frac{N_s}{N}\hat\tau_s$ (si la proporción tratada es igual por estrato, coincide con la diferencia de medias global). Es más eficiente que aleatorizar sin estratos y controlar después, pues asegura solapamiento dentro de cada grupo (más de 800 de 5000 RCT del registro AEA; Bai, 2022). Se estima con efectos fijos de estrato.
-\item \textbf{Pareada}: estratos de dos unidades (Bai, 2022: cierto diseño de pares es óptimo; 56\% de una muestra de economistas del desarrollo la usó). Pares por orden del baseline (SE $\approx10\%$ menor en simulaciones) o por distancia de Mahalanobis $d_M(X_i,X_j)=\sqrt{(X_i-X_j)'\hat\Sigma^{-1}(X_i-X_j)}$. Con efectos fijos de par, agrupar al nivel del par y \emph{no} corregir grados de libertad (de Chaisemartin y Ramirez-Cuellar, 2024); agrupar al nivel de aleatorización cuando éste es por clusters.
+\item \textbf{Pareada} (matched pairs, caso extremo de estratificación con dos unidades por estrato) (Bai, 2022: cierto diseño de pares es óptimo; 56\% de una muestra de economistas del desarrollo la usó). Pares por orden del baseline (SE $\approx10\%$ menor en simulaciones) o por distancia de Mahalanobis $d_M(X_i,X_j)=\sqrt{(X_i-X_j)'\hat\Sigma^{-1}(X_i-X_j)}$. Con efectos fijos de par, agrupar al nivel del par y \emph{no} corregir grados de libertad (de Chaisemartin y Ramirez-Cuellar, 2024); agrupar al nivel de aleatorización cuando éste es por clusters.
 \item \textbf{Re-aleatorización}: se descartan asignaciones con mal balance (la inferencia debe reflejarlo).
 \item \textbf{Diseño de aliento (encouragement)}: se aleatoriza un incentivo a tomar el tratamiento, no el tratamiento (conecta con IV).
 \item \textbf{Despliegue escalonado aleatorio}: genera variación temporal aleatoria (conecta con DiD y event study).

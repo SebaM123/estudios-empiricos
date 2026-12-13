@@ -283,6 +283,98 @@ if True:
     fig.tight_layout(); fig.savefig(f"fig_iv_wald{SUF}.png"); plt.close(fig)
     print("ok7",SUF)
 
+# 13. Cap. 2: distribución de aleatorización (Fisher) con 6 unidades
+if True:
+    from itertools import combinations
+    yy=np.array([12,15,9,6,8,5.]); ds=[]
+    for c in combinations(range(6),3):
+        m=np.zeros(6,bool); m[list(c)]=True; ds.append(yy[m].mean()-yy[~m].mean())
+    ds=np.array(ds); obs=5.6667
+    fig,ax=plt.subplots(figsize=(7.2,3.6))
+    vals,cnt=np.unique(ds.round(2),return_counts=True)
+    cols=[R if abs(v)>=obs-0.01 else L for v in vals]
+    ax.bar(vals,cnt,width=0.5,color=cols)
+    ax.axvline(obs,color=O,lw=2,ls="--"); ax.axvline(-obs,color=O,lw=2,ls="--")
+    ax.text(obs-0.15,2.2,"observado\n5,67",color=O,ha="right",fontsize=9.5)
+    ax.set_xlabel("diferencia de medias bajo cada una de las 20 asignaciones posibles"); ax.set_ylabel("n.º de asignaciones")
+    ax.set_title("2 de 20 asignaciones son tan extremas: p = 0,10",fontsize=10.5,loc="left")
+    fig.tight_layout(); fig.savefig(f"fig_permutacion{SUF}.png"); plt.close(fig); print("ok8",SUF)
+
+# 14. Cap. 3: sesgo de selección y comparación dentro de celdas
+if True:
+    fig,axs=plt.subplots(1,2,figsize=(9.6,3.9))
+    ax=axs[0]
+    for j,(lab,p) in enumerate([("Habilidad baja",0.2),("Habilidad alta",0.8)]):
+        ax.bar(j,p,color=B,width=0.55,label="% que se trata" if j==0 else None); ax.text(j,p+0.02,f"{int(p*100)} %",ha="center",fontsize=10)
+    ax.set_xticks([0,1]); ax.set_xticklabels(["Habilidad baja","Habilidad alta"]); ax.set_ylim(0,1); ax.set_ylabel("proporción tratada")
+    ax.set_title("(a) Quién se trata depende de X (confusión)",fontsize=10.5,loc="left")
+    ax=axs[1]
+    ax.bar([0,1,2],[5.6,2.0,2.0],color=[R,G,G],width=0.55)
+    for xx,v in zip([0,1,2],[5.6,2.0,2.0]): ax.text(xx,v+0.12,f"{v:.1f}",ha="center",fontsize=10)
+    ax.axhline(2.0,color=G,lw=1.6,ls="--")
+    ax.set_xticks([0,1,2]); ax.set_xticklabels(["Ingenua\n(todos juntos)","Dentro de\nhabilidad baja","Dentro de\nhabilidad alta"]); ax.set_ylim(0,6.6); ax.set_ylabel("efecto estimado (verdad = 2)")
+    ax.set_title("(b) Comparar dentro de cada celda recupera el 2",fontsize=10.5,loc="left")
+    fig.tight_layout(); fig.savefig(f"fig_confusion{SUF}.png"); plt.close(fig); print("ok9",SUF)
+
+# 15. Cap. 1: tabla de resultados potenciales (4 unidades)
+if True:
+    fig,ax=plt.subplots(figsize=(7.6,3.6))
+    un=["A","B","C","D"]; y0=[10,12,4,6]; y1=[16,16,6,10]; dd=[1,1,0,0]
+    for i,(u,a,b,d) in enumerate(zip(un,y0,y1,dd)):
+        ax.plot([i,i],[a,b],color=L,lw=2,zorder=1)
+        ax.scatter(i,a,s=110,facecolor=BG,edgecolor=B,lw=2.2,zorder=2,label="Y(0)" if i==0 else None)
+        ax.scatter(i,b,s=110,color=O,zorder=2,label="Y(1)" if i==0 else None)
+        ax.scatter(i,b if d else a,s=420,facecolor="none",edgecolor=R,lw=2.4,zorder=3,label="lo que se observa" if i==0 else None)
+        ax.text(i+0.1,(a+b)/2,f"efecto {b-a}",fontsize=9.5,va="center",color=G)
+    ax.set_xticks(range(4)); ax.set_xticklabels(["A (tratada)","B (tratada)","C (control)","D (control)"]); ax.set_ylabel("resultado"); ax.set_ylim(2,18)
+    ax.legend(frameon=False,fontsize=9,loc="upper right")
+    ax.set_title("De cada unidad solo vemos uno de los dos puntos (círculo rojo)",fontsize=10.5,loc="left")
+    fig.tight_layout(); fig.savefig(f"fig_potenciales{SUF}.png"); plt.close(fig); print("ok10",SUF)
+
+# 16. Cap. 7: poder vs tamaño muestral y n.º de rechazos por método
+if True:
+    from math import erf,sqrt
+    Phi=lambda z:0.5*(1+erf(z/sqrt(2)))
+    fig,axs=plt.subplots(1,2,figsize=(9.6,3.9))
+    ax=axs[0]; ns=np.arange(10,321,5)
+    for tau,col in [(0.2,L),(0.3,B),(0.5,G)]:
+        pw=[Phi(tau/np.sqrt(2/n)-1.96) for n in ns]; ax.plot(ns,pw,color=col,lw=2.4,label=f"efecto = {tau}")
+    ax.axhline(0.8,color=R,ls="--",lw=1.6); ax.text(322,0.81,"80 %",color=R,ha="right",fontsize=9)
+    ax.set_xlabel("observaciones por brazo (σ = 1)"); ax.set_ylabel("poder"); ax.legend(frameon=False,fontsize=9,loc="lower right")
+    ax.set_title("(a) El poder crece con N y con el efecto",fontsize=10.5,loc="left")
+    ax=axs[1]
+    ax.bar([0,1,2,3],[4,1,2,3],color=[L,R,B,G],width=0.6)
+    ax.set_xticks(range(4)); ax.set_xticklabels(["Sin\ncorregir","Bonferroni","Holm","Benjamini–\nHochberg"])
+    for xx,v in enumerate([4,1,2,3]): ax.text(xx,v+0.1,str(v),ha="center",fontsize=10)
+    ax.set_ylim(0,5); ax.set_ylabel("hipótesis rechazadas (de 5)")
+    ax.set_title("(b) Mismos 5 p-valores, distinta exigencia",fontsize=10.5,loc="left")
+    fig.tight_layout(); fig.savefig(f"fig_poder{SUF}.png"); plt.close(fig); print("ok11",SUF)
+
+# 17. Cap. 8: efecto promedio vs efectos cuantílicos
+if True:
+    q=np.linspace(0.05,0.95,19); qte=7*q**2; ate=7/3
+    fig,ax=plt.subplots(figsize=(7.2,3.6))
+    ax.plot(q,qte,color=B,lw=2.6,marker="o",label="Efecto en el cuantil q")
+    ax.axhline(ate,color=O,lw=2,ls="--",label=f"Efecto promedio ≈ {ate:.1f}")
+    ax.set_xlabel("cuantil q de la distribución del resultado"); ax.set_ylabel("efecto"); ax.legend(frameon=False,fontsize=9,loc="upper left")
+    ax.set_title("El promedio esconde que los cuantiles bajos casi no ganan",fontsize=10.5,loc="left")
+    fig.tight_layout(); fig.savefig(f"fig_cuantil{SUF}.png"); plt.close(fig); print("ok12",SUF)
+
+# 18. Cap. 9: sobreajuste
+if True:
+    rg=np.random.default_rng(5)
+    def gen(n):
+        x=rg.uniform(-1,1,n); return x,np.sin(3.5*x)+rg.normal(0,0.4,n)
+    xt,yt=gen(30); xv,yv=gen(3000); ds=[1,2,3,4,5,7,9,12,14]; tr=[];te=[]
+    for d in ds:
+        c=np.polyfit(xt,yt,d); tr.append(np.mean((np.polyval(c,xt)-yt)**2)); te.append(np.mean((np.polyval(c,xv)-yv)**2))
+    fig,ax=plt.subplots(figsize=(7.2,3.6))
+    ax.plot(ds,tr,color=B,lw=2.4,marker="o",label="Error en la muestra de entrenamiento")
+    ax.plot(ds,np.minimum(te,1.0),color=R,lw=2.4,marker="o",label="Error en datos nuevos (truncado en 1,0)")
+    ax.set_xlabel("flexibilidad del modelo (grado del polinomio)"); ax.set_ylabel("error cuadrático medio"); ax.legend(frameon=False,fontsize=9,loc="upper center")
+    ax.set_title("Más flexibilidad ajusta mejor lo visto y predice peor lo nuevo",fontsize=10.5,loc="left")
+    fig.tight_layout(); fig.savefig(f"fig_sobreajuste{SUF}.png"); plt.close(fig); print("ok13",SUF)
+
 if not DARK and os.environ.get("FIGDARK") is None:
     env=dict(os.environ,FIGDARK="1")
     subprocess.run([sys.executable,__file__],env=env,check=True)

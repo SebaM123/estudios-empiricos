@@ -1,5 +1,18 @@
 \chapter{Testing en diseños (cuasi)experimentales}\label{cap:test}
 
+\section{Primero la intuición, con números}
+\paragraph{Poder: ¿alcanza mi muestra para ver el efecto?} Un experimento tiene $100$ personas por brazo, el resultado tiene desviación estándar $1$ y el efecto verdadero es $0{,}3$. El error estándar de la diferencia de medias es $\sqrt{2/100}\approx0{,}14$, de modo que el estadístico típico es $0{,}3/0{,}14\approx2{,}12$, apenas sobre el umbral $1{,}96$. El poder es $\Phi(2{,}12-1{,}96)\approx0{,}56$: aun existiendo el efecto, solo lo detectaríamos poco más de la mitad de las veces. Para llegar a 80\% se necesitan $N=2(0{,}84+1{,}96)^2/0{,}3^2\approx175$ por brazo.
+
+\paragraph{Muchos resultados: el riesgo se acumula.} Si miramos 5 resultados y declaramos significativo todo $p<0{,}05$, podemos equivocarnos mucho más que 5\%. Con los p-valores $0{,}004;\ 0{,}011;\ 0{,}02;\ 0{,}045;\ 0{,}20$: sin corregir, se rechazan 4; \textbf{Bonferroni} (umbral $0{,}05/5=0{,}01$) rechaza 1; \textbf{Holm} (umbrales $0{,}01;\ 0{,}0125;\ 0{,}0167;\dots$, se detiene en el primer fallo) rechaza 2; \textbf{Benjamini--Hochberg} (umbrales $0{,}01;\ 0{,}02;\ 0{,}03;\ 0{,}04;\ 0{,}05$; se rechaza hasta el mayor $j$ que cumple) rechaza 3. Cuanto más estricto el control, menos descubrimientos y menos falsas alarmas.
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.98\linewidth]{fig_poder.png}
+\caption{(a) Poder según tamaño muestral y efecto. (b) Hipótesis rechazadas con los 5 p-valores del texto.}
+\end{figure}
+\begin{idea}
+Calcular el poder \emph{antes} de recoger datos, fijar de antemano qué resultados son primarios y corregir por tests múltiples cuando se mira más de uno.
+\end{idea}
+
 \section{Introducción}
 La naturaleza de los tests frecuentistas implica cometer errores: al decir «significativo al 95\%» se acepta una probabilidad de $5\%$ de rechazar una nula verdadera, y como los parámetros se estiman con incertidumbre, a menudo no se rechaza una nula falsa. Esto no es un problema mientras la inferencia respete esa naturaleza. Hay dos situaciones donde sí lo es: (i) \textbf{varias variables dependientes} (problema técnico con muchas soluciones) y (ii) el \textbf{abuso} del test por incentivos a reportar resultados significativos (un problema más profundo, que recién recibe atención). Este capítulo repasa el test básico, el poder, la corrección por tests múltiples y las herramientas para evitar el reporte selectivo (pre-registro y planes de preanálisis), que eliminan los «grados de libertad del investigador» (Simmons, Nelson y Simonsohn, 2011).
 
@@ -37,11 +50,11 @@ B(k')=\Pr(|T_N|>1.96\mid\tau=k')=\Phi\Big(\tfrac{k'-k}{\hat\sigma/\sqrt N}-z_{1-
 \[
 1-\beta=\Phi\!\Big(\frac{\tau}{\sqrt{\sigma^2\big[\frac{1+(N_{c0}-1)\rho}{N_{c0}k_0}+\frac{1+(N_{c1}-1)\rho}{N_{c1}k_1}\big]}}-z_{1-\alpha/2}\Big),
 \]
-con $k$ clusters por brazo, $N_c$ observaciones por cluster y $\rho$ la correlación intra-cluster (para clusters del mismo tamaño $m$, el efecto de diseño es $1+(m-1)\rho$). Ejemplo del libro: efecto mínimo detectable y poder al 80\% en Alan y Kubilay (2025).
+con $k$ clusters por brazo, $N_c$ observaciones por cluster y $\rho$ la correlación intra-cluster (para clusters del mismo tamaño $m$, el efecto de diseño es $1+(m-1)\rho$). Ejemplo aplicado: efecto mínimo detectable y poder al 80\% en Alan y Kubilay (2025).
 
-\paragraph{Poder en otros diseños (tabla del libro).} La forma es siempre $\Phi\big(\tau/\sqrt{V}-z_{1-\alpha/2}\big)$, cambiando la varianza relevante: comparación de medias, $V=\sigma_1^2/N_1+\sigma_0^2/N_0$; clusters, la expresión anterior; \textbf{DiD} (Burlig, Preonas y Woerman, 2020), $V=\frac1{P(1-P)J}\big[\frac{m+r}{mr}\sigma^2_\omega+\frac{m-1}m\Psi_B+\frac{r-1}r\Psi_A-2\Psi_X\big]$ con $J$ grupos, $m$ períodos pre, $r$ post, proporción $P$ tratada y covarianzas de errores intra-período ($\Psi_B,\Psi_A$) y entre períodos ($\Psi_X$); \textbf{IV} (Burgess, 2014), $V=\frac{\sigma^2}{N}\big(\frac{\Var(Z)}{\mathrm{Cov}(Z,D)}\big)^2$ (instrumentos débiles quitan poder); \textbf{RD} (Cattaneo, Titiunik y Vazquez-Bare, 2019), $V=V^{bc}$ (varianza con corrección de sesgo); tests de varios coeficientes (F; Cohen, 1988, cap.~9).
+\paragraph{Poder en otros diseños (resumen).} La forma es siempre $\Phi\big(\tau/\sqrt{V}-z_{1-\alpha/2}\big)$, cambiando la varianza relevante: comparación de medias, $V=\sigma_1^2/N_1+\sigma_0^2/N_0$; clusters, la expresión anterior; \textbf{DiD} (Burlig, Preonas y Woerman, 2020), $V=\frac1{P(1-P)J}\big[\frac{m+r}{mr}\sigma^2_\omega+\frac{m-1}m\Psi_B+\frac{r-1}r\Psi_A-2\Psi_X\big]$ con $J$ grupos, $m$ períodos pre, $r$ post, proporción $P$ tratada y covarianzas de errores intra-período ($\Psi_B,\Psi_A$) y entre períodos ($\Psi_X$); \textbf{IV} (Burgess, 2014), $V=\frac{\sigma^2}{N}\big(\frac{\Var(Z)}{\mathrm{Cov}(Z,D)}\big)^2$ (instrumentos débiles quitan poder); \textbf{RD} (Cattaneo, Titiunik y Vazquez-Bare, 2019), $V=V^{bc}$ (varianza con corrección de sesgo); tests de varios coeficientes (F; Cohen, 1988, cap.~9).
 
-\paragraph{Poder por simulación.} Si el diseño no encaja en fórmulas cerradas o no se quieren supuestos distribucionales: simular datos con la variación del contexto, introducir un efecto de tamaño dado, estimar y testear, repetir muchas veces y calcular la proporción de rechazos. Se puede hacer con datos simulados o con datos reales a los que se agrega un efecto artificial, p.\,ej. en períodos pre-tratamiento de un estudio observacional (Black et al., 2022). Ejercicio del libro: $N=200$ (100 tratados), $\epsilon\sim N(0,1)$, $\tau\in\{0.01,\dots,0.5\}$, 1000 simulaciones, comparar con (7.7) y hallar el $N$ mínimo para 80\%.
+\paragraph{Poder por simulación.} Si el diseño no encaja en fórmulas cerradas o no se quieren supuestos distribucionales: simular datos con la variación del contexto, introducir un efecto de tamaño dado, estimar y testear, repetir muchas veces y calcular la proporción de rechazos. Se puede hacer con datos simulados o con datos reales a los que se agrega un efecto artificial, p.\,ej. en períodos pre-tratamiento de un estudio observacional (Black et al., 2022). Ejercicio: $N=200$ (100 tratados), $\epsilon\sim N(0,1)$, $\tau\in\{0.01,\dots,0.5\}$, 1000 simulaciones, comparar con la fórmula y hallar el $N$ mínimo para 80\%.
 
 \section{Tests múltiples}
 \subsection{Tasas de error con muchas hipótesis}
