@@ -273,6 +273,22 @@
     });
   };
 
+
+  // 12. Síntesis: sesgo de cada método cuando falla su supuesto
+  SIMS['cap:sintesis'] = function () {
+    return build('qué tanto sesga cada método cuando falla su supuesto', function (P) {
+      var cf = slider(P, 'Confusor no observado (selección sobre inobservables)', 0, 4, 0.1, 1, 1), tr = slider(P, 'Diferencia de tendencias entre tratados y controles (DiD)', 0, 4, 0.1, 0.5, 1), ex = slider(P, 'Violación de exclusión del instrumento (φ)', 0, 1, 0.02, 0.1, 2), pi = slider(P, 'Fuerza del instrumento (primera etapa π)', 0.05, 1, 0.01, 0.5, 2), mn = slider(P, 'Manipulación de la variable de asignación (RD)', 0, 4, 0.1, 0.3, 1);
+      P.render = function () {
+        var c = cf(), t = tr(), e = ex(), p = pi(), m = mn();
+        var rows = [{ l: 'Experimento', v: 0, color: C.c }, { l: 'Regresión con controles', v: c, color: C.d }, { l: 'DiD', v: t, color: C.b }, { l: 'IV', v: e / p, color: C.e }, { l: 'RD', v: m * 0.5, color: C.a }];
+        var mx = Math.max.apply(null, rows.map(function (r) { return r.v; })), best = rows.slice(1).reduce(function (a, r) { return r.v < a.v ? r : a; }, rows[1]);
+        plot(P.cv, { cats: 1, xmax: 1, ymax: Math.max(mx, 0.5) * 1.25, ylabel: 'sesgo en el efecto estimado (unidades del resultado)', bars: rows });
+        P.out.innerHTML = '<div class="stats">' + stat('Menor sesgo entre los métodos observacionales', best.l, 'sesgo ' + fmt(best.v, 2)) + stat('Sesgo del IV', fmt(e / p, 2), 'φ / π: se amplifica si el instrumento es débil') + stat('Sesgo del RD', fmt(m * 0.5, 2), 'proporcional a la manipulación') + '</div>' +
+          '<div class="note">Cada barra es el sesgo cuando falla justo el supuesto que ese método necesita: selección sobre inobservables para la regresión, tendencias distintas para el DiD, exclusión para el IV y manipulación del umbral para el RD. No hay un método mejor en general: el correcto es el que tiene el supuesto más creíble en tu contexto. En el IV el sesgo es φ/π, así que una violación pequeña de exclusión se vuelve grande si el instrumento es débil. El experimento no tiene estos sesgos, pero puede tener otros (atrición, derrames). La relación entre manipulación y sesgo en el RD es un supuesto estilizado, no una fórmula general.</div>';
+      };
+    });
+  };
+
   var chaps = document.querySelectorAll('section.chap');
   [].forEach.call(chaps, function (c) {
     var h = c.querySelector('h1'); if (!h || !SIMS[h.id]) return;

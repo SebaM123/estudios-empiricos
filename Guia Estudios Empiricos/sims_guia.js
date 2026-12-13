@@ -170,8 +170,39 @@
     });
   };
 
+
+  // Control sintético: pesos de donantes y placebos
+  SIMS['synth'] = function () {
+    return build('control sintético: períodos pre, donantes y placebos', function (P) {
+      var T0s = slider(P, 'Períodos pre-tratamiento T₀', 4, 40, 1, 20, 0), Js = slider(P, 'Donantes J', 5, 40, 1, 20, 0), sg = slider(P, 'Ruido idiosincrático σ', 0, 1.5, 0.05, 0.3, 2), ts = slider(P, 'Efecto verdadero final τ', 0, 5, 0.1, 3, 1);
+      function proj(v) { var u = v.slice().sort(function (a, b) { return b - a; }), cs = 0, rho = 0, th = 0; for (var i = 0; i < u.length; i++) { cs += u[i]; if (u[i] - (cs - 1) / (i + 1) > 0) { rho = i + 1; th = (cs - 1) / (i + 1); } } return v.map(function (x) { return Math.max(0, x - th); }); }
+      function weights(y, Y) { var J = Y.length, T = y.length, w = []; for (var j = 0; j < J; j++) w.push(1 / J);
+        var v = []; for (var t = 0; t < T; t++) v.push(1); var lam = 1;
+        for (var k = 0; k < 15; k++) { var z = Y.map(function (r) { var s = 0; for (var t2 = 0; t2 < T; t2++) s += r[t2] * v[t2]; return s; }), nv = []; for (var t3 = 0; t3 < T; t3++) { var s2 = 0; for (var j2 = 0; j2 < J; j2++) s2 += Y[j2][t3] * z[j2]; nv.push(s2); } var nr = Math.sqrt(nv.reduce(function (a, b) { return a + b * b; }, 0)) + 1e-12; lam = nr / Math.sqrt(v.reduce(function (a, b) { return a + b * b; }, 0)); v = nv.map(function (x) { return x / nr; }); }
+        var st = 1 / (2 * lam + 1e-9);
+        for (var it = 0; it < 400; it++) { var g = []; for (var j3 = 0; j3 < J; j3++) g.push(0); for (var t4 = 0; t4 < T; t4++) { var f = 0; for (var j4 = 0; j4 < J; j4++) f += w[j4] * Y[j4][t4]; var r = f - y[t4]; for (var j5 = 0; j5 < J; j5++) g[j5] += 2 * r * Y[j5][t4]; } w = proj(w.map(function (x, j) { return x - st * g[j]; })); }
+        return w; }
+      function rms(a) { return Math.sqrt(a.reduce(function (s, x) { return s + x * x; }, 0) / a.length); }
+      P.render = function () {
+        var T0 = T0s(), J = Js(), s = sg(), tau = ts(), K = 10, T = T0 + K, rd = seeded(7), nrm = function () { return Math.sqrt(-2 * Math.log(rd() + 1e-12)) * Math.cos(2 * Math.PI * rd()); };
+        var f1 = [], f2 = [], a = 0, b = 0; for (var t = 0; t < T; t++) { a += nrm() * 0.5; b += nrm() * 0.5; f1.push(a); f2.push(b); }
+        var units = []; for (var i = 0; i <= J; i++) { var l1 = i === 0 ? 0.5 : rd(), l2 = i === 0 ? 0.5 : rd(), tr = i === 0 ? 0.3 : rd() * 0.6, y = []; for (var t2 = 0; t2 < T; t2++) y.push(l1 * f1[t2] + l2 * f2[t2] + tr * t2 * 0.2 + s * nrm()); units.push(y); }
+        var yt = units[0].slice(); for (var k = 0; k < K; k++) yt[T0 + k] += tau * (k + 1) / K;
+        var Y = units.slice(1), w = weights(yt.slice(0, T0), Y.map(function (r) { return r.slice(0, T0); }));
+        var syn = []; for (var t3 = 0; t3 < T; t3++) { var q = 0; for (var j = 0; j < J; j++) q += w[j] * Y[j][t3]; syn.push(q); }
+        var gap = yt.map(function (v, t4) { return v - syn[t4]; }), pre = rms(gap.slice(0, T0)), post = rms(gap.slice(T0)), ratio = post / (pre + 1e-9), larger = 1;
+        for (var d = 0; d < J; d++) { var yy = Y[d].slice(0, T0), others = Y.filter(function (_, m) { return m !== d; }).map(function (r) { return r.slice(0, T0); }), wd = weights(yy, others), gg = []; for (var t5 = 0; t5 < T; t5++) { var q2 = 0; for (var m = 0; m < J - 1; m++) q2 += wd[m] * (Y.filter(function (_, mm) { return mm !== d; })[m][t5]); gg.push(Y[d][t5] - q2); } if (rms(gg.slice(T0)) / (rms(gg.slice(0, T0)) + 1e-9) >= ratio) larger++; }
+        var pval = larger / (J + 1), est = gap.slice(T0).reduce(function (x, y2) { return x + y2; }, 0) / K, tru = tau * (K + 1) / (2 * K), act = w.filter(function (x) { return x > 0.05; }).length;
+        var pts = function (arr) { return arr.map(function (v, t6) { return [t6 + 1, v]; }); }, ymin = Math.min.apply(null, yt.concat(syn)), shift = ymin < 0 ? -ymin : 0;
+        plot(P.cv, { xmin: 1, xmax: T, ymin: Math.min.apply(null, yt.concat(syn)) - 0.5, ymax: Math.max.apply(null, yt.concat(syn)) + 0.5, xlabel: 'período (el tratamiento empieza después de T₀)', ylabel: 'resultado', lines: [{ pts: pts(yt), color: C.b, label: 'Unidad tratada' }, { pts: pts(syn), color: C.a, label: 'Control sintético' }, { pts: [[T0 + 0.5, Math.min.apply(null, yt.concat(syn)) - 0.5], [T0 + 0.5, Math.max.apply(null, yt.concat(syn)) + 0.5]], color: C.d, dash: [4, 4], label: 'Inicio del tratamiento' }] });
+        P.out.innerHTML = '<div class="stats">' + stat('RMSPE pre (calidad del ajuste)', fmt(pre, 2), 'donantes con peso > 5 %: ' + act) + stat('Efecto medio estimado', fmt(est, 2), 'verdadero: ' + fmt(tru, 2)) + stat('Razón RMSPE post/pre', fmt(ratio, 1)) + stat('p exacto por placebos', fmt(pval, 3), 'mínimo posible: ' + fmt(1 / (J + 1), 3)) + '</div>' +
+          '<div class="note">Los donantes siguen dos factores comunes con cargas aleatorias y la unidad tratada está dentro de su casco convexo. Con pocos períodos pre o mucho ruido el ajuste empeora y el efecto estimado se aleja del verdadero; con pocos donantes el p exacto no puede bajar de 1/(J+1). Si el ajuste pre es malo, no interpretes la brecha. El efecto crece linealmente hasta τ en 10 períodos. Simulación con semilla fija; la guía usa 30 donantes y obtiene p = 0,032.</div>';
+      };
+    });
+  };
+
   var slides = document.querySelectorAll('section.slide');
-  var MAP = [['Estudio de eventos financiero: el orden', 'event'], ['DiD escalonado: código guía y resultado', 'did'], ['Regresión discontinua: código guía y resultado', 'rd'], ['Concentración, demanda y fusión: el orden', 'merger'], ['Nested logit y BLP con pyblp: el orden', 'nested']];
+  var MAP = [['Estudio de eventos financiero: el orden', 'event'], ['Control sintético: el orden', 'synth'], ['DiD escalonado: código guía y resultado', 'did'], ['Regresión discontinua: código guía y resultado', 'rd'], ['Concentración, demanda y fusión: el orden', 'merger'], ['Nested logit y BLP con pyblp: el orden', 'nested']];
   [].forEach.call(slides, function (sl) {
     var h = sl.querySelector('h2'); if (!h) return;
     MAP.forEach(function (m) { if (h.textContent.indexOf(m[0]) === 0 && SIMS[m[1]]) h.after(SIMS[m[1]]()); });
