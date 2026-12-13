@@ -350,6 +350,62 @@
     }
   });
 
+
+  // ---------- Función de producción: sesgo de MCO y proxies ----------
+  D.register({
+    id: 'sim_prod', seccion: 'Simuladores', titulo: 'Función de producción: sesgo de simultaneidad y proxies',
+    render(root) {
+      root.append(el('h2', { class: 't' }, 'Estimar la función de producción: por qué MCO falla y qué arreglan los proxies'),
+        el('p', { class: 'lead', html: 'Datos simulados de 1.500 firmas: $y=\\beta_l l+\\beta_k k+\\omega+\\varepsilon$, donde la productividad $\\omega$ la ve la firma pero no el econometrista. El trabajo responde a ella: $l=0{,}5k+\\gamma\\omega+\\nu$. MCO queda sesgado cuando $\\gamma>0$. El enfoque Olley–Pakes / Levinsohn–Petrin controla por un polinomio en $(k,m)$ con $m$ (materiales) como proxy de $\\omega$, pero solo identifica $\\beta_l$ si el trabajo tiene variación propia $\\nu$ (Ackerberg–Caves–Frazer).' }));
+      D.mate(root);
+      const S = {
+        g: D.slider({ label: 'Respuesta del trabajo a la productividad <i>γ</i>', min: 0, max: 1.5, step: 0.05, value: 0.8, dec: 2, onChange: upd }),
+        v: D.slider({ label: 'Variación propia del trabajo, desv. est. de <i>ν</i>', min: 0.02, max: 1, step: 0.01, value: 0.4, dec: 2, onChange: upd }),
+        b: D.slider({ label: 'Elasticidad verdadera del trabajo <i>β<sub>l</sub></i>', min: 0.3, max: 0.8, step: 0.01, value: 0.6, dec: 2, onChange: upd })
+      };
+      const cv = el('canvas'), out = el('div');
+      root.append(el('div', { class: 'grid' }, el('div', { class: 'card' }, el('h3', {}, 'Parámetros'), ...Object.values(S).map(s => s.el)),
+        el('div', { class: 'card' }, el('h3', {}, 'Estimación de β_l según cuánto responde el trabajo a ω'), cv)), out);
+      // datos simulados con semilla fija (se generan una vez)
+      let seed = 12345; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+      const nrm = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
+      const N = 1500, Z = { k: [], w: [], n: [], e: [] };
+      for (let i = 0; i < N; i++) { Z.k.push(nrm()); Z.w.push(0.6 * nrm()); Z.n.push(nrm()); Z.e.push(0.2 * nrm()); }
+      function ols(X, y) {
+        const p = X[0].length, A = Array.from({ length: p }, () => new Array(p + 1).fill(0));
+        for (let i = 0; i < X.length; i++) for (let a = 0; a < p; a++) { for (let b = 0; b < p; b++) A[a][b] += X[i][a] * X[i][b]; A[a][p] += X[i][a] * y[i]; }
+        for (let a = 0; a < p; a++) A[a][a] += 1e-9;
+        for (let c = 0; c < p; c++) { let m = c; for (let r = c + 1; r < p; r++) if (Math.abs(A[r][c]) > Math.abs(A[m][c])) m = r; [A[c], A[m]] = [A[m], A[c]];
+          for (let r = 0; r < p; r++) if (r !== c) { const q = A[r][c] / A[c][c]; for (let j = c; j <= p; j++) A[r][j] -= q * A[c][j]; } }
+        return A.map((row, i) => row[p] / row[i]);
+      }
+      function est(g, v, bl) {
+        const X1 = [], X2 = [], y = [];
+        for (let i = 0; i < N; i++) {
+          const k = Z.k[i], w = Z.w[i], l = 0.5 * k + g * w + v * Z.n[i], m = 0.7 * k + 0.8 * w;
+          y.push(bl * l + 0.3 * k + w + Z.e[i]); X1.push([1, l, k]); X2.push([1, l, k, m, k * k, k * m, m * m]);
+        }
+        const o = ols(X1, y), q = ols(X2, y); return { bl: o[1], bk: o[2], pl: q[1] };
+      }
+      function upd() {
+        const g = S.g.get(), v = S.v.get(), b = S.b.get(), xs = []; for (let i = 0; i <= 15; i++) xs.push(1.5 * i / 15);
+        const cl = z => Math.max(0, Math.min(1.5, z)), r = xs.map(x => est(x, v, b));
+        const here = est(g, v, b);
+        D.bindPlotOnce(cv, () => D.plot(cv, { xmax: 1.5, ymax: 1.5, xlabel: 'respuesta del trabajo a la productividad γ', ylabel: 'estimación de β_l',
+          lines: [{ pts: xs.map((x, i) => [x, cl(r[i].bl)]), color: '--c4', label: 'MCO' }, { pts: xs.map((x, i) => [x, cl(r[i].pl)]), color: '--c1', label: 'Proxy (polinomio en k, m)' }, { pts: [[0, b], [1.5, b]], color: '--c2', label: 'Verdadero β_l' }],
+          points: [{ x: g, y: cl(here.bl), color: '--c4', label: 'MCO' }, { x: g, y: cl(here.pl), color: '--c1', label: 'Proxy' }] }));
+        const se = 0.2 / (Math.sqrt(N) * v);
+        out.replaceChildren(el('div', { class: 'stats' },
+          D.stat('β_l verdadero', D.fmt(b, 2)), D.stat('β_l por MCO', D.fmt(here.bl, 3), 'sesgo ' + D.fmt(here.bl - b, 3)),
+          D.stat('β_l por proxy', D.fmt(here.pl, 3), 'error ' + D.fmt(here.pl - b, 3)),
+          D.stat('Error estándar aprox. del proxy', D.fmt(se, 3), 'σ_ε / (√N · σ_ν)'), D.stat('β_k por MCO (verdadero 0,30)', D.fmt(here.bk, 3))),
+          el('div', { class: 'note', html: '<b>Lectura:</b> con $\\gamma=0$ el trabajo no responde a $\\omega$ y MCO funciona. A medida que $\\gamma$ sube, la firma contrata más cuando es más productiva y MCO atribuye al trabajo parte de lo que es productividad: el sesgo es hacia arriba. El proxy corrige el sesgo porque $m$ permite recuperar $\\omega$, pero cuando $\\nu$ casi no varía el trabajo es función (casi exacta) de $k$ y $\\omega$, o sea de $(k,m)$, y no queda variación para identificar $\\beta_l$ en la primera etapa: la estimación se vuelve ruidosa. Es la <b>colinealidad funcional</b> de Ackerberg, Caves y Frazer. Datos simulados con semilla fija: es una ilustración, no una réplica de OP, LP o ACF (no hay segunda etapa ni entrada y salida de firmas).' }));
+        D.mate(out);
+      }
+      upd();
+    }
+  });
+
   // vínculo con los capítulos
   const add = (id, nombre, modulo) => { const c = D.caps.find(x => x.id === id); if (c) { c.sims = c.sims || []; if (!c.sims.some(s => s.modulo === modulo)) c.sims.push({ nombre, modulo }); } };
   add('durables', 'Conjetura de Coase', 'sim_coase');
@@ -360,5 +416,6 @@
   add('chicago', 'Crítica de Chicago', 'sim_chicago');
   add('condif', 'Margen y conducta (logit)', 'sim_condif');
   add('aplicaciones', 'Pass-through y conducta', 'sim_pass');
+  add('produccion', 'Sesgo de MCO y proxies', 'sim_prod');
   add('comercio', 'Arancel a la importación', 'sim_arancel');
 })();
