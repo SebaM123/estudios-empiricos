@@ -375,6 +375,27 @@ if True:
     ax.set_title("Más flexibilidad ajusta mejor lo visto y predice peor lo nuevo",fontsize=10.5,loc="left")
     fig.tight_layout(); fig.savefig(f"fig_sobreajuste{SUF}.png"); plt.close(fig); print("ok13",SUF)
 
+# 19. Cap. 4: DiD 2x2 numérico y TWFE escalonado con comparación prohibida
+if True:
+    fig,axs=plt.subplots(1,2,figsize=(9.6,3.9))
+    ax=axs[0]; t=[1,2]
+    ax.plot(t,[10,16],color=B,lw=2.6,marker="o",label="Tratado (observado)")
+    ax.plot(t,[10,13],color=O,lw=2.2,ls="--",marker="o",label="Tratado sin tratamiento (contrafactual)")
+    ax.plot(t,[14,17],color=L,lw=2.6,marker="o",label="Control")
+    ax.annotate("",xy=(2.04,16),xytext=(2.04,13),arrowprops=dict(arrowstyle="<->",color=G,lw=2)); ax.text(2.08,14.5,"efecto = 3",color=G,fontsize=10)
+    ax.set_xticks(t); ax.set_xticklabels(["antes","después"]); ax.set_xlim(0.8,2.5); ax.set_ylabel("resultado"); ax.legend(frameon=False,fontsize=8.5,loc="upper left")
+    ax.set_title("(a) DiD: (16−10) − (17−14) = 3",fontsize=10.5,loc="left")
+    ax=axs[1]; t=[1,2,3]
+    yE=[11,13,18]; yL=[15,16,18]
+    ax.plot(t,[11,13,18],color=B,lw=2.6,marker="o",label="E: tratado desde t = 2")
+    ax.plot(t,[15,16,18+0],color=L,lw=2.6,marker="o",label="L: tratado desde t = 3")
+    ax.set_ylim(9,20)
+    ax.set_xticks(t); ax.set_xticklabels(["t = 1","t = 2","t = 3"]); ax.set_ylabel("resultado")
+    ax.legend(frameon=False,fontsize=8.5,loc="upper left")
+    ax.text(1.25,9.6,"Todos los efectos son positivos (1, 5 y 1)\npero el TWFE da −1: compara a L (recién tratado)\ncon E (ya tratado, cuyo efecto sigue creciendo).",fontsize=8.5)
+    ax.set_title("(b) Adopción escalonada: TWFE = −1",fontsize=10.5,loc="left")
+    fig.tight_layout(); fig.savefig(f"fig_did_numerico{SUF}.png"); plt.close(fig); print("ok14",SUF)
+
 if not DARK and os.environ.get("FIGDARK") is None:
     env=dict(os.environ,FIGDARK="1")
     subprocess.run([sys.executable,__file__],env=env,check=True)

@@ -1,5 +1,20 @@
 \chapter{Diferencias en diferencias, event study y control sintético}\label{cap:did}
 
+\section{Primero la intuición, con números}
+\paragraph{La idea.} Un grupo recibe un tratamiento y otro no. Comparar sus niveles después mezcla el efecto con diferencias que ya existían; comparar el antes y el después del grupo tratado mezcla el efecto con lo que habría cambiado igual. \textbf{Diferencias en diferencias (DiD)} usa a los controles para estimar cuánto habría cambiado el grupo tratado sin tratamiento, y resta eso.
+
+\paragraph{Un ejemplo con números.} El grupo tratado pasa de $10$ a $16$ y el control de $14$ a $17$. El control subió $3$; si el tratado habría subido lo mismo (\textbf{tendencias paralelas}), sin tratamiento habría llegado a $13$. Entonces $\text{DiD}=(16-10)-(17-14)=3$. Las comparaciones simples fallan: tratado menos control después es $-1$ (el control parte más alto) y antes--después del tratado es $6$ (incluye la tendencia común).
+
+\paragraph{Cuando el tratamiento llega en momentos distintos, la regresión habitual puede fallar.} Dos grupos, tres períodos. El grupo E se trata desde $t=2$ y el grupo L desde $t=3$. Los efectos son todos \emph{positivos}: en E, $1$ en $t=2$ y $5$ en $t=3$ (crece con el tiempo); en L, $1$ en $t=3$. Sin tratamiento ambos crecerían $1$ por período. La regresión con efectos fijos de unidad y de período (TWFE) da $-1$. La razón: en $t=3$ compara el cambio de L (que recién se trata, de $16$ a $18$) con el de E (que ya estaba tratado, de $13$ a $18$); el cambio de E contiene el efecto que sigue creciendo, y la comparación da $(18-16)-(18-13)=-3$. Promediada con el DiD limpio ($(13-11)-(16-15)=1$), sale $(1-3)/2=-1$.
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.98\linewidth]{fig_did_numerico.png}
+\caption{Ejemplos numéricos del texto. (a) DiD $2\times2$. (b) Adopción escalonada: todos los efectos son positivos y aun así el TWFE da $-1$.}
+\end{figure}
+\begin{idea}
+Con un solo momento de tratamiento y efectos constantes, DiD funciona con el supuesto de tendencias paralelas. Con adopción escalonada y efectos que cambian en el tiempo, usa estimadores que comparen solo con unidades \emph{aún no tratadas} o nunca tratadas (Callaway--Sant'Anna, Sun--Abraham, imputación, de Chaisemartin--D'Haultfœuille). El resto del capítulo precisa cada caso.
+\end{idea}
+
 \section{Introducción: confusores no observados que no cambian en el tiempo}
 Muchas veces no creemos en unconfoundedness, ni siquiera condicionando en covariables: hay selección en no observables. Una situación frecuente son los \emph{experimentos naturales} (un terremoto, una reforma que llega a algunos estados y no a otros). El problema es que las unidades afectadas pueden ser distintas de las no afectadas desde antes (zonas propensas a terremotos; estados más dispuestos a reformar).
 
@@ -43,7 +58,7 @@ La clave para elegir método es clasificar el \textbf{diseño} según tres pregu
 \renewcommand{\arraystretch}{1.3}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{3.3cm}@{}}
 \toprule
-\textbf{Diseño} & \textbf{Cómo es} & \textbf{Qué estimador usar} & \textbf{Ejemplo del libro} \\
+\textbf{Diseño} & \textbf{Cómo es} & \textbf{Qué estimador usar} & \textbf{Ejemplo aplicado} \\
 \midrule
 \endhead
 \textbf{Clásico} (cap.~3) & Binario, absorbente, \emph{una sola fecha} de tratamiento; hay tratados y controles never-treated & TWFE y event study por TWFE (en este diseño \emph{son} robustos); inferencia cuidadosa & Licencias obligatorias de patentes alemanas en EE.UU.\ (Moser y Voena, 2012) \\
@@ -55,7 +70,7 @@ La clave para elegir método es clasificar el \textbf{diseño} según tres pregu
 \end{center}
 \paragraph{Dos malentendidos comunes (cap.~8).} (1) Los tratamientos no absorbentes \emph{no} aparecen solo cuando la gente se auto-selecciona en y fuera del tratamiento: casi siempre vienen de leyes que se cambian o derogan, y las tendencias paralelas no son menos plausibles por eso. (2) Que un tratamiento esté distribuido continuamente \emph{entre grupos} no implica que varíe continuamente \emph{en el tiempo} dentro de cada grupo (muchos municipios mantienen la misma tasa de impuesto varios años).
 
-\begin{cuando}[Regla práctica para elegir (adaptada del libro)]
+\begin{cuando}[Regla práctica para elegir (adaptada)]
 \begin{enumerate}[leftmargin=*]
 \item \textbf{¿Una sola fecha, tratamiento binario y absorbente?} Diseño clásico: TWFE basta.
 \item \textbf{¿Binario y absorbente, pero con fechas distintas?} Un estimador robusto a heterogeneidad (CS, SA, BJS o dCDH). No hace falta reportar todos: suelen ser parecidos; si no lo son, es una señal de que se violan sin-anticipación o tendencias paralelas (pero los tests de pretendencias miden eso más directamente).
@@ -195,7 +210,7 @@ HonestDiD & como análisis de sensibilidad (recomendable en general) & --- \\
 \end{longtable}
 \end{center}
 
-\begin{ojo}[Consejo operativo (recomendación mía, no del libro)]
+\begin{ojo}[Consejo operativo (recomendación propia)]
 No hace falta reportar todos los estimadores. Elige \textbf{uno principal} según los escenarios, y muestra como \emph{robustez} (i) el TWFE para ver si difiere, (ii) un segundo robusto (si los dos robustos difieren mucho, es una señal de que algún supuesto falla), (iii) HonestDiD.
 \end{ojo}
 
@@ -476,7 +491,7 @@ En el diseño clásico (\emph{CLA}: $D_{g,t}=\ind{t>T_0}D_g$, con al menos un pe
 \hat\beta^{fe}=\Big(\bar Y_{D=1}^{post}-\bar Y_{D=1}^{pre}\Big)-\Big(\bar Y_{D=0}^{post}-\bar Y_{D=0}^{pre}\Big),
 \]
 (por Frisch--Waugh--Lovell y porque la regresión de $Y$ sobre una constante, $D_g$, $\ind{t>T_0}$ y su interacción está saturada). \textbf{Teorema 1:} en CLA, bajo NA y PT, $\E[\hat\beta^{fe}]=ATT$. La demostración sigue la receta de tres pasos: se escribe $\E[Y_{g,t}]=\E[Y_{g,t}(0_t)]+D_{g,t}TE_{g,t}$, se separa el efecto y los términos $\vartheta_g+\lambda_t$ se cancelan entre los cuatro promedios.
-\begin{idea}[Ejemplo del libro: licencias obligatorias y patentes (Moser y Voena, 2012)]
+\begin{idea}[Ejemplo aplicado: licencias obligatorias y patentes (Moser y Voena, 2012)]
 La Trading with the Enemy Act (1917--19) permitió a empresas de EE.UU.\ licenciar patentes alemanas; 336 de 7{,}248 subclases de química orgánica recibieron al menos una. El TWFE da $0.288$ (el paper reporta $0.255$ con un panel más largo): en las subclases tratadas, post, el promedio es $0.724$ patentes por año, que sin tratamiento habría sido $0.724-0.288=0.436$: el tratamiento subió la innovación en más de dos tercios. \emph{Pero} la asignación no es «como aleatoria»: antes de 1919 las subclases tratadas producían $0.136$ patentes por año contra $0.314$ de las controles ($-0.178$, muy significativo). Por eso hace falta DiD y no una comparación simple.
 \end{idea}
 \paragraph{¿Y si se supone tratamiento aleatorio en lugar de tendencias paralelas?} Entonces el TWFE sigue siendo insesgado (incluso para el ATE), pero hay estimadores más eficientes: con dos períodos y asignación aleatoria en $t=2$, la regresión de $Y_{g,2}$ sobre $D_{g,2}$ \emph{controlando por} $Y_{g,1}$ tiene menor varianza (Frison y Pocock, 1992; McKenzie, 2012). Es un supuesto fuerte que hay que testear con chequeos de balance (idealmente pre-especificados): con $D_g\indep(Y_{g,1},\dots,Y_{g,T_0})$, se puede regresar $D_g$ sobre los resultados pre y hacer un test $F$ conjunto (mejor que $T_0$ regresiones separadas, que exigen corregir por tests múltiples, o que una regresión agrupada, que puede no rechazar si las correlaciones positivas y negativas se compensan); el test más completo (consistente contra todas las alternativas) es un test de permutaciones tipo Kolmogorov--Smirnov, más costoso de implementar.
@@ -488,7 +503,7 @@ La regresión (3.6) del libro (efecto fijo de grupo tratado, efectos fijos de a�
 \]
 \textbf{Teorema 2:} para $\omega\in\{1,\dots,T_1\}$, $\E[\hat\beta^{fe}_\omega]=ATT_\omega$. \textbf{Teorema 3:} si $T_0\ge2$ y valen NA y PT, para $\omega\in\{-1,\dots,-(T_0-1)\}$, $\E[\hat\beta^{fe}_\omega]=0$: de ahí el \emph{test de pretendencias}. (Convención del libro: tiempo relativo $t-T_0$, de modo que el gráfico queda normalizado en 0 y los efectos y pretendencias salen simétricos; muchos autores usan $t-(T_0+1)$.)
 \paragraph{Cómo hacer bien el test de pretendencias.} Testear cada pretendencia por separado no controla los tests múltiples. Mejor un test $F$ conjunto, o ajustar p-valores (Bonferroni), o el \textbf{Sup-$t$} de Montiel Olea y Plagborg-Møller (2019): se compara el mayor $|t|$ pre con los cuantiles del máximo de variables normales con la varianza estimada. Ambos tienen tamaño nominal; Sup-$t$ gana poder si hay \emph{una} pretendencia lejos de cero y las demás cercanas a cero, $F$ si todas son algo distintas de cero.
-\paragraph{¿Cuántas pretendencias mostrar?} Regla del libro: \emph{no calcular mucho menos pretendencias que estimadores de event study}. Un estimador de $ATT_\omega$ se apoya en tendencias paralelas de $T_0$ a $T_0+\omega$; para respaldarlo hay que mostrar paralelismo de $T_0$ a $T_0-\omega$. Grandes pretendencias justo antes del tratamiento son más preocupantes que lejos en el pasado; y si hay más event study que pretendencias, el lector debe recordar que parte del supuesto no fue testeado.
+\paragraph{¿Cuántas pretendencias mostrar?} Regla de de Chaisemartin y D'Haultfœuille: \emph{no calcular mucho menos pretendencias que estimadores de event study}. Un estimador de $ATT_\omega$ se apoya en tendencias paralelas de $T_0$ a $T_0+\omega$; para respaldarlo hay que mostrar paralelismo de $T_0$ a $T_0-\omega$. Grandes pretendencias justo antes del tratamiento son más preocupantes que lejos en el pasado; y si hay más event study que pretendencias, el lector debe recordar que parte del supuesto no fue testeado.
 \paragraph{Pretendencias de primera diferencia vs.\ diferencia larga.} $\hat\beta^{fd}_\omega=\frac1{G_1}\sum(Y_{g,T_0+\omega}-Y_{g,T_0+\omega+1})-\frac1{G_0}\sum(\cdot)$ compara períodos consecutivos; $\hat\beta^{fe}_\omega=-\sum_{k=\omega}^{-1}\hat\beta^{fd}_k$. Los tests $F$ de ambas son idénticos. \textbf{Cómo leerlas:} $\hat\beta^{fe}_{-\omega}>0$ significa que antes del tratamiento el resultado crecía menos (o caía más) en tratados que en controles; si esa diferencia hubiera continuado, $\hat\beta^{fe}_\omega$ subestima el efecto (y al revés).
 \begin{center}
 \small
@@ -527,16 +542,16 @@ Es la solución estándar con pocos clusters (Cameron, Gelbach y Miller, 2008), 
 \end{enumerate}
 Con Rademacher solo hay $2^G$ combinaciones posibles; con $G$ chico conviene usar pesos de Webb (6 puntos). Implementación: \texttt{boottest} (Stata), \texttt{fwildclusterboot} o \texttt{sandwich}+\texttt{clubSandwich} (R).
 
-\begin{idea}[Ejemplo del libro (Porter y Serra, 2020)]
+\begin{idea}[Ejemplo aplicado (Porter y Serra, 2020)]
 Con $G=12$ clusters, el coeficiente de interés es $\approx 0.080$ y el error agrupado estándar da $p\approx 0.050$; el wild cluster bootstrap (\texttt{boottest}, pesos de Webb, 999 réplicas) da $p\approx 0.088$ con IC95\% $[-0.016,\,0.158]$. La conclusión cambia de «significativo al 5\%» a «no significativo».
 \end{idea}
 
 \subsection{Varianza, intervalos conservadores y ajuste de muestras pequeñas}
 Por IND, $V(\hat\beta^{fe}_\omega)=\frac1{G_1^2}\sum_{D_g=1}V(Y_{g,T_0+\omega}-Y_{g,T_0})+\frac1{G_0^2}\sum_{D_g=0}V(\cdot)$, que se estima con $\hat\sigma^2_\omega=\hat\sigma^2_{\omega,1}/G_1+\hat\sigma^2_{\omega,0}/G_0$, donde $\hat\sigma^2_{\omega,d}$ es la varianza muestral de la evolución $T_0\to T_0+\omega$ en los grupos con $D_g=d$ (en Stata: \texttt{regress ..., vce(hc2 group)}, desde la versión 18; en R: \texttt{dfadjustSE}). En el control, $\hat\sigma^2_{\omega,0}$ es insesgado; en el tratado, con efectos heterogéneos, $\E[\hat\sigma^2_{\omega,1}]=\frac1{G_1}\sum V(\cdot)+\frac1{G_1-1}\sum(TE_{g,T_0+\omega}-ATT_\omega)^2\ge\frac1{G_1}\sum V(\cdot)$: sobreestima, así que el IC $[\hat\beta^{fe}_\omega\pm z_{1-\alpha/2}\hat\sigma_\omega]$ es \textbf{asintóticamente conservador} (exacto si los efectos son homogéneos). La misma lógica da el IC del ATT, y hay versión conjunta para varios $\omega$. \textbf{Ajuste de Bell y McCaffrey (2002):} usar los cuantiles de una $t$ con $K=\frac{(G_0+G_1)^2(G_0-1)(G_1-1)}{G_0^2(G_0-1)+G_1^2(G_1-1)}$ grados de libertad (\texttt{vce(hc2 group, dfadjust)}), que mejora la cobertura en muestras pequeñas (Imbens y Kolesár, 2016).
-\paragraph{¿Cuándo $G_0$ y $G_1$ son «suficientes»? Simulaciones del libro.} Con tres distribuciones de errores (normal, log-normal recentrada, y la empírica de Moser y Voena), homo y heterocedástica, y $G_1\in\{5,10,20,40\}$ con $G_0=G_1$ o $4G_1$, se compara la cobertura de IC al 95\%: HC2-BM (con $t$ de Bell--McCaffrey), HC2 con normal, HC3 y EHW. Resultado: HC2-BM suele estar más cerca del 95\%, pero con la log-normal tiene distorsiones no triviales aun con muestras grandes (cobertura de $\approx88\%$ con $(G_0,G_1)=(80,20)$); con DGP menos adversarios, cobertura cercana a la nominal con tan solo 5 tratados y 5 controles. Por eso la regla de los 40 y 40 del checklist.
+\paragraph{¿Cuándo $G_0$ y $G_1$ son «suficientes»? Simulaciones.} Con tres distribuciones de errores (normal, log-normal recentrada, y la empírica de Moser y Voena), homo y heterocedástica, y $G_1\in\{5,10,20,40\}$ con $G_0=G_1$ o $4G_1$, se compara la cobertura de IC al 95\%: HC2-BM (con $t$ de Bell--McCaffrey), HC2 con normal, HC3 y EHW. Resultado: HC2-BM suele estar más cerca del 95\%, pero con la log-normal tiene distorsiones no triviales aun con muestras grandes (cobertura de $\approx88\%$ con $(G_0,G_1)=(80,20)$); con DGP menos adversarios, cobertura cercana a la nominal con tan solo 5 tratados y 5 controles. Por eso la regla de los 40 y 40 del checklist.
 
 \subsection{Qué intervalos usar, según el número de grupos (de Chaisemartin y D'Haultfœuille, 2025)}
-Sea $G_1$ el número de grupos tratados y $G_0$ el de controles. \textbf{Recomendaciones del libro:}
+Sea $G_1$ el número de grupos tratados y $G_0$ el de controles. \textbf{Recomendaciones (de Chaisemartin y D'Haultfœuille):}
 \begin{itemize}[leftmargin=*]
 \item \textbf{Errores:} usar HC2 con el ajuste de grados de libertad de Bell y McCaffrey (2002), como recomiendan Imbens y Kolesár (2016). Agrupar al nivel en que se asigna el tratamiento, o al nivel más desagregado en que aún se arme un panel.
 \item \textbf{$G_1\ge40$ y $G_0\ge40$:} sirven los ICs basados en aproximaciones de muestras grandes.
@@ -822,7 +837,7 @@ SDID & óptimos & óptimos & sí (permiten diferencias de nivel) \\
 \end{center}
 Los pesos de unidad $\hat\omega$ buscan controles con tendencias pre parecidas a las del grupo tratado (con un intercepto $\omega_0$ que absorbe la diferencia de nivel); los pesos de tiempo $\hat\lambda$ dan más peso a los períodos pre que se parecen al post. Inferencia por bootstrap, jackknife o placebo. Stata: \texttt{sdid}; R: \texttt{synthdid}. Requiere bloque de adopción (hay extensión a escalonado), al menos dos períodos pre y ningún siempre-tratado.
 
-\begin{idea}[Ejemplo del libro: Proposición 99]
+\begin{idea}[Ejemplo aplicado: Proposición 99]
 Con datos de Abadie et al.\ (39 estados, 1970--2000) el DiD da el efecto más grande en magnitud (del orden de $-27$ paquetes per cápita; California ya divergía antes de 1989), el SC da algo menor ($\approx-20$) y el SDID el menor ($\approx-16$) (cifras de la versión Stata del capítulo; conviene verificarlas en la página). El libro recomienda \emph{no usar DiD} aquí por la divergencia pre-tratamiento.
 \end{idea}
 
@@ -1067,7 +1082,7 @@ sdid y state year treat, vce(placebo) method(sdid)
 (1) Usar TWFE con staggered y efectos dinámicos sin chequear la descomposición de Bacon. (2) Interpretar «leads planos» como prueba de tendencias paralelas. (3) Omitir (en vez de agrupar) los rezagos/adelantos extremos del event study. Además: en \texttt{csdid} el control por defecto es \emph{never-treated}; \texttt{notyet} activa not-yet-treated, y los nunca tratados deben codificarse $g=0$.
 \end{ojo}
 
-\section{Ejercicio guiado (del libro, Deryugina 2017)}
+\section{Ejercicio guiado (Deryugina 2017)}
 Impacto de los huracanes en transferencias del gobierno por condado (1979--2002). (a) TWFE con efectos fijos de condado y año; (b) comparar SE usuales, robustos, agrupados por condado y wild cluster bootstrap; (c) efectos de corto, mediano y largo plazo; (d) event study completo con 10 leads y lags (extremos agrupados); (e) pesos de dCDH del TWFE; (f) estimador dCDH con placebos y comparar con el event study; (g) descomposición de Goodman-Bacon (\texttt{bacondecomp}) y gráfico de estimados y pesos.
 
 \section{DiD no lineal, cuantiles, instrumentos, paneles desbalanceados, ponderación y derrames (de Chaisemartin y D'Haultfœuille, 3.7--3.9)}\label{sec:noline}
@@ -1159,7 +1174,7 @@ TRI\text{-}D=\frac1{G_1}\sum_{D_g=1}\big(\Delta Y_{1,g}-\Delta Y_{0,g}\big)-\fra
 es insesgado. No es ni más fuerte ni más débil que PT; sí es más débil que exigir PT por separado para elegibles e inelegibles. Con un período previo adicional se testea comparando la evolución de la brecha de $t=0$ a $1$.
 
 \subsection{¿Cuándo incluir controles?}
-\begin{cuando}[Recomendaciones prácticas del libro]
+\begin{cuando}[Recomendaciones prácticas]
 \begin{itemize}
 \item \textbf{Ganar precisión no es una razón.} Bajo homocedasticidad y PT válido con y sin covariables, la varianza asintótica del estimador \emph{sin} covariables es siempre menor. Es distinto a un RCT.
 \item La única razón es hacer creíble un supuesto condicional. Si las pretendencias sin controles son precisas y no significativas, no hay motivo para controlar.
@@ -1208,7 +1223,7 @@ Con covariables variantes en el tiempo, \texttt{drdid} usa $X_{g,1}$ si se le da
 Esta sección sigue los caps.~4.2 y 4.3 de de Chaisemartin y D'Haultfœuille (2025). Complementa lo ya visto sobre SC/SDID y HonestDiD con el \emph{modelo que hay detrás}, sus supuestos y cuándo conviene (o no) abandonar DiD.
 
 \subsection{DiD frente a IFE, SC y SDID: ventajas y desventajas}
-\begin{cuando}[Comparación del libro]
+\begin{cuando}[Comparación]
 \begin{itemize}
 \item \textbf{Aplicabilidad.} IFE, SC y SDID exigen \emph{muchos períodos pre-tratamiento} $T_0$; DiD funciona con pocos.
 \item \textbf{Identificación.} Usan un modelo factorial para $Y(0)$, mucho más débil que el TWFE de DiD, pero que debe valer en \emph{muchos} períodos; DiD solo necesita TWFE alrededor de la fecha de adopción.
@@ -1395,9 +1410,9 @@ Los coeficientes cambian de signo según la especificación, y en ninguna se est
 Antes de interpretar un TWFE con tratamiento no binario o con timing distinto, calcula \textbf{los pesos} (\texttt{twowayfeweights}). Si hay muchos pesos negativos, usa estimadores robustos (siguientes secciones): evitan DiD que usan como control un grupo que ya está tratado.
 \end{cuando}
 
-\section{Adopción escalonada binaria: parámetros y por qué falla TWFE (libro, cap.~6.1--6.2)}\label{sec:bst}
+\section{Adopción escalonada binaria: parámetros y por qué falla TWFE (de Chaisemartin y D'Haultfœuille, cap.~6.1--6.2)}\label{sec:bst}
 
-Diseño BST: tratamiento binario, absorbente, con fecha de adopción $F_g$ distinta por grupo. Ejemplo del libro: leyes de divorcio unilateral (UDL, Wolfers 2006), por estado y año, ponderado por población.
+Diseño BST: tratamiento binario, absorbente, con fecha de adopción $F_g$ distinta por grupo. Ejemplo aplicado: leyes de divorcio unilateral (UDL, Wolfers 2006), por estado y año, ponderado por población.
 
 \subsection{Parámetros objetivo}
 \begin{itemize}
@@ -1478,7 +1493,7 @@ twowayfeweights y g t d, type(feTR) test_random_weights(exposurelength) weight(p
 eventstudyweights rel_*, absorb(i.g i.t) cohort(first_treat) rel_time(ry)
 \end{stata}
 
-\section{Estimadores robustos a la heterogeneidad en adopción escalonada (libro, cap.~6.3--6.4)}\label{sec:robustos}
+\section{Estimadores robustos a la heterogeneidad en adopción escalonada (de Chaisemartin y D'Haultfœuille, cap.~6.3--6.4)}\label{sec:robustos}
 
 \subsection{Parámetros por cohorte}
 Una \emph{cohorte} $c\in\mathcal C$ agrupa los grupos con $F_g=c$. El efecto específico de cohorte es $TE^r_{c,\omega}=E[\bar Y_{c,c-1+\omega}(0_{c-1},1_\omega)-\bar Y_{c,c-1+\omega}(0_{c-1+\omega})]$, y
@@ -1583,7 +1598,7 @@ lpdid y, ...
 \end{enumerate}
 \end{cuando}
 
-\section{DiD no lineal y temas adicionales en adopción escalonada (libro, cap.~6.5--6.6)}\label{sec:bstextra}
+\section{DiD no lineal y temas adicionales en adopción escalonada (de Chaisemartin y D'Haultfœuille, cap.~6.5--6.6)}\label{sec:bstextra}
 
 \subsection{Variables dependientes limitadas: probit, logit, Poisson}
 \paragraph{PT en una transformación monótona.} Para una función $L$ estrictamente creciente con valores en $[0,1]$ conocida, se supone que $L^{-1}(E[\bar Y_{c,t}(0_t)])-L^{-1}(E[\bar Y_{c,t-1}(0_{t-1})])$ no depende de $c$. Con nunca tratados,
@@ -1623,9 +1638,9 @@ Athey–Imbens (2006) extienden CiC a tratamientos binarios absorbentes con timi
 \item[Derrames (Butts 2021).] Con $A_{g,t}=1$ si $g$ no tratado está indirectamente afectado por un tratado a menos de $x$ km, se ajusta TWFE solo en celdas con $D=0$ y $A=0$, se imputa el contrafactual de tratadas y afectadas y se obtienen el \emph{efecto total} y el \emph{efecto indirecto}. Se hace análisis de sensibilidad en $x$. Alternativa: los DiD de SA, CS o dCDH en las submuestras apropiadas.
 \end{description}
 
-\section{Diseños con dosis heterogénea (HAD) en detalle (libro, cap.~7)}\label{sec:had}
+\section{Diseños con dosis heterogénea (HAD) en detalle (de Chaisemartin y D'Haultfœuille, cap.~7)}\label{sec:had}
 
-Diseño HAD: dos períodos, nadie tratado en $t=1$ y en $t=2$ cada grupo recibe una dosis $D_{g,2}\ge0$ (la dosis varía entre grupos). Ejemplo del libro: efecto de la normalización comercial permanente con China (PNTR) sobre empleo manufacturero de EE.\,UU. por industria ($G=103$), con la \emph{brecha NTR} como dosis. Como ``stayers'' se llama a grupos con $D_{g,2}=0$; ``quasi-stayers'' son grupos con dosis arbitrariamente cercana a 0.
+Diseño HAD: dos períodos, nadie tratado en $t=1$ y en $t=2$ cada grupo recibe una dosis $D_{g,2}\ge0$ (la dosis varía entre grupos). Ejemplo aplicado: efecto de la normalización comercial permanente con China (PNTR) sobre empleo manufacturero de EE.\,UU. por industria ($G=103$), con la \emph{brecha NTR} como dosis. Como ``stayers'' se llama a grupos con $D_{g,2}=0$; ``quasi-stayers'' son grupos con dosis arbitrariamente cercana a 0.
 
 \subsection{Supuestos y parámetros}
 \begin{itemize}
@@ -1719,7 +1734,7 @@ En 1996 apareció en Rusia NTV, el único canal de TV no controlado por el gobie
 \item \textbf{Alternativa:} con CELD (efecto constante de pasar de 0 a $\underline d=0{,}27$), $\widehat{WATT}_{\underline d,\hat h^*}$: para SPS es parecido a TWFE pero ya no significativo (e.e. casi 3 veces mayor); para Yabloko es 9 veces mayor (implausible, dado que el voto nacional fue 3,2 pp), lo que sugiere que fallan PTNB o CELD. En conclusión: sin stayers el resultado depende de supuestos fuertes y los estimadores son mucho más ruidosos.
 \end{itemize}
 
-\section{TWFE estático en diseños generales: pesos, tratamiento aleatorio, varios tratamientos y Bartik (libro, cap.~8.1)}\label{sec:twfe81}
+\section{TWFE estático en diseños generales: pesos, tratamiento aleatorio, varios tratamientos y Bartik (de Chaisemartin y D'Haultfœuille, cap.~8.1)}\label{sec:twfe81}
 
 \subsection{Con $T=2$ la mitad de los efectos pesa negativo}
 Con $T=2$, $\hat\beta^{fe}=\hat\beta^{fd}=\sum_g(\Delta D_g-\Delta D_\cdot)\Delta Y_g\big/\sum_g(\Delta D_g-\Delta D_\cdot)^2$ y los residuos cumplen $\hat u_{g,1}=-\hat u_{g,2}=\frac12(\Delta D_\cdot-\Delta D_g)$. Si $D_{g,t}>0$ para todo $(g,t)$ y $\Delta D_g\neq\Delta D_\cdot$, \emph{exactamente la mitad} de los efectos recibe peso negativo (de Chaisemartin y Lei 2021): para cada grupo, o $TE_{g,1}$ o $TE_{g,2}$ pesa negativo. Intuición: usa como «tratados» a quienes más aumentan su tratamiento y como «controles» a quienes menos lo aumentan; los controles pueden estar tratados en $t=2$ (se resta su efecto) y los tratados ya lo estaban en $t=1$ (se resta $TE_{g,1}$).
@@ -1743,7 +1758,7 @@ Es un sesgo de variable omitida (OVB): si el efecto cambia en el tiempo ($S_1\ne
 Con (8.13) y trayectorias $(D_1,D_2)$ aleatorias (8.19): $\beta^{fe}=\sum_{t=1}^2\dfrac{V(D_t)-\text{cov}(D_1,D_2)}{\sum_{t'}[V(D_{t'})-\text{cov}(D_1,D_2)]}E[S_t]$.
 \end{resultado}
 Los pesos son positivos si $D$ es binario (Athey–Imbens 2022; Arkhangelsky et al.\ 2024), si $V(D_1)=V(D_2)$ (Cauchy–Schwarz) o si no hay correlación serial o es negativa; puede haber uno negativo con $D$ no binario, positivamente correlacionado y varianzas distintas. Y bajo (8.19) no hace falta TWFE: basta regresar $Y_1$ sobre $D_1$ y $Y_2$ sobre $D_2$; \emph{agregar efectos fijos de grupo puede hacer más daño que bien}.
-\begin{ojo}[Dos aplicaciones del libro]
+\begin{ojo}[Dos aplicaciones]
 \textbf{Importaciones chinas y empleo (1999--2007, de Chaisemartin y Lei 2024):} $\hat\beta^{fe}=-0{,}78$ (e.e. $0{,}22$); al regresar $\Delta D$ sobre $D_1$ el coeficiente es $0{,}74$ (e.e. $0{,}16$): las industrias con más penetración en 1999 crecieron más, así que hay OVB aunque $\Delta D$ fuera aleatorio. Los pesos del Teorema 19: $1{,}3$ sobre el efecto de 2007 y $-0{,}3$ sobre el de 1999. \textbf{Diarios (Gentzkow et al.):} $\Delta D$ (cambio de diarios) correlacionado negativa y significativamente con el nivel previo y con la urbanización previa $\Rightarrow$ «como aleatorio» es poco plausible; chequeo de balance como en un RCT.
 \end{ojo}
 
@@ -1755,7 +1770,7 @@ Si PT se cumple respecto a un instrumento $Z$ (p.\,ej.\ impuestos, para estimar 
 
 \textbf{Bartik (shift-share):} $\Delta Z_g=\sum_sQ_{s,g}\Delta Z_s$ (choque sectorial por participación del sector). Con efecto constante, Goldsmith-Pinkham et al.\ (2020) lo respaldan bajo no correlación de las participaciones con las tendencias; con efectos heterogéneos puede ser un promedio muy no convexo (en Autor et al.\ 2013, y con pesos correlacionados con la «offshorabilidad» del empleo). Borusyak et al.\ (2022) suponen choques $\Delta Z_s$ aleatorios, pero aun así puede fallar si el efecto cambia en el tiempo y $\Delta Z_s$ se correlaciona con $Z_{s,1}$ (en Autor et al.\ está fuertemente correlacionado; además características sectoriales predicen $\Delta Z_s$).
 
-\section{Diseños generales: tratamiento no binario y/o no absorbente (libro, cap.~8)}\label{sec:general}
+\section{Diseños generales: tratamiento no binario y/o no absorbente (de Chaisemartin y D'Haultfœuille, cap.~8)}\label{sec:general}
 
 Es el caso más general: la dosis puede subir y bajar, varios cambios por grupo, y los \emph{rezagos} del tratamiento pueden afectar el resultado. Ejemplo: diarios y participación electoral.
 
@@ -1828,7 +1843,7 @@ Pocos grupos o PT dudoso & SC / SDID / IFE; HonestDiD; tendencias lineales \\
 \end{center}
 \end{cuando}
 
-\section{Diseños generales, segunda parte: ACE, pretendencias, tratamiento continuo, varios tratamientos y sin dinámica (libro, cap.~8.3--8.4)}\label{sec:general2}
+\section{Diseños generales, segunda parte: ACE, pretendencias, tratamiento continuo, varios tratamientos y sin dinámica (de Chaisemartin y D'Haultfœuille, cap.~8.3--8.4)}\label{sec:general2}
 
 \subsection{Evaluación costo-beneficio: el parámetro ACE}
 Si $D_{g,t}\ge D_{g,1}$ siempre (8.28), el \textbf{ACE} (average cumulative effect per unit) es
@@ -1839,7 +1854,7 @@ Es el efecto acumulado promedio \emph{por unidad de tratamiento}. Sirve para un 
 
 \subsection{Inferencia y pretendencias}
 \begin{itemize}
-\item \textbf{IC analíticos} para $AVSQ_\omega$, $AVSQ^n_\omega$ y ACE (grupos independientes, $G\to\infty$). Regla del libro: con menos de 40 grupos que cambian (switchers) o menos de 40 controles, simular. Son conservadores si algún valor de $(D_{g,1},F_g,D_{g,F_g})$ lo tiene un solo grupo: tratar la dosis como continua, agregar el tiempo (día a semana) o usar bootstrap.
+\item \textbf{IC analíticos} para $AVSQ_\omega$, $AVSQ^n_\omega$ y ACE (grupos independientes, $G\to\infty$). Regla de de Chaisemartin y D'Haultfœuille: con menos de 40 grupos que cambian (switchers) o menos de 40 controles, simular. Son conservadores si algún valor de $(D_{g,1},F_g,D_{g,F_g})$ lo tiene un solo grupo: tratar la dosis como continua, agregar el tiempo (día a semana) o usar bootstrap.
 \item \textbf{Pretendencias $\widehat{AVSQ}_{-\omega}$:} $Y_{g,F_g-1-\omega}-Y_{g,F_g-1}$ de $g$ menos el promedio de los grupos de control \emph{del mismo $D_{g,1}$ y aún no cambiados}; espejo del efecto real. Esperanza cero bajo NA y PTNC (\texttt{placebo(\#)}).
 \end{itemize}
 
@@ -1898,7 +1913,7 @@ Hay stayers en la mayoría (9 de 12 regresiones TWFE replicadas de 26 artículos
 
 \paragraph{Instrumentos en DiD.} A veces es más plausible suponer tendencias paralelas respecto de un \emph{instrumento} que respecto del tratamiento (DiD con variable instrumental; de Chaisemartin, 2010; de Chaisemartin y D'Haultfœuille, 2018; Hudson, Hull y Liebersohn, 2015). Hay también extensiones a DiD con aleatorización del momento o de la dosis, que \emph{sí} aseguran combinaciones convexas con TWFE, pero no deben darse por sentadas sin chequeos de balance.
 
-\section{Checklist del libro para quien aplica DiD}\label{sec:checklist}
+\section{Checklist para quien aplica DiD}\label{sec:checklist}
 Resumen del capítulo final de de Chaisemartin y D'Haultfœuille (2025), adaptado:
 \begin{enumerate}[leftmargin=*]
 \item \textbf{Definir el efecto causal} que se quiere estimar.
