@@ -242,6 +242,114 @@
     }
   });
 
+
+  // ---------- Crítica de Chicago ----------
+  D.register({
+    id: 'sim_chicago', seccion: 'Simuladores', titulo: 'Crítica de Chicago a la exclusividad',
+    render(root) {
+      root.append(el('h2', { class: 't' }, '¿Le conviene al incumbente comprar la exclusividad?'),
+        el('p', { class: 'lead', html: 'Demanda lineal $P=a-bQ$. Si entra un rival más eficiente, fija el precio límite $c_I$ y el comprador captura todo el excedente $A^2/2b$, con $A=a-c_I$. Para impedirlo, el incumbente debe compensar al comprador por lo que pierde ($T_{\\min}$), pero solo puede pagar hasta lo que gana con el monopolio ($T_{\\max}$).' }));
+      D.mate(root);
+      const S = {
+        a: D.slider({ label: 'Intercepto de la demanda <i>a</i>', min: 60, max: 200, step: 1, value: 100, onChange: upd }),
+        c: D.slider({ label: 'Costo del incumbente <i>c<sub>I</sub></i>', min: 0, max: 90, step: 1, value: 40, onChange: upd }),
+        b: D.slider({ label: 'Pendiente de la demanda <i>b</i>', min: 0.5, max: 3, step: 0.1, value: 1, dec: 1, onChange: upd }),
+        r: D.slider({ label: 'Fracción de compradores a compensar <i>ρ</i> (1 = todos)', min: 0.1, max: 1, step: 0.01, value: 1, dec: 2, onChange: upd })
+      };
+      const cv = el('canvas'), out = el('div');
+      root.append(el('div', { class: 'grid' }, el('div', { class: 'card' }, el('h3', {}, 'Parámetros'), ...Object.values(S).map(s => s.el)),
+        el('div', { class: 'card' }, el('h3', {}, 'Compensación necesaria vs. máxima que puede pagar'), cv)), out);
+      function upd() {
+        const a = S.a.get(), b = S.b.get(), r = S.r.get(), c = Math.min(S.c.get(), a - 5), A = a - c;
+        const need = x => r * 3 / 8 * x * x / b, aff = x => x * x / (4 * b), Xm = 120;
+        const xs = []; for (let i = 0; i <= 60; i++) xs.push(Xm * i / 60);
+        const ln = xs.map(x => [x, need(x)]), la = xs.map(x => [x, aff(x)]);
+        const profitable = need(1) < aff(1);
+        const poly = [...(profitable ? la : ln), ...(profitable ? ln : la).slice().reverse()];
+        D.bindPlotOnce(cv, () => D.plot(cv, { xmax: Xm, ymax: 0.4 * Xm * Xm / b, xlabel: 'brecha de eficiencia A = a − c_I', ylabel: 'monto de la compensación T',
+          areas: [{ pts: poly, color: profitable ? '--c2' : '--c4', alpha: 0.35, label: profitable ? 'Excluir es rentable' : 'Excluir pierde dinero', tag: profitable ? 'rentable' : 'pierde' }],
+          lines: [{ pts: ln, color: '--c1', label: 'T mínimo que acepta el comprador' }, { pts: la, color: '--c3', label: 'T máximo que puede pagar el incumbente' }],
+          points: [{ x: A, y: need(A), color: '--c1', label: 'T mínimo' }, { x: A, y: aff(A), color: '--c3', label: 'T máximo' }] }));
+        const Tn = need(A), Ta = aff(A);
+        out.replaceChildren(el('div', { class: 'stats' },
+          D.stat('Excedente del comprador con entrada', D.fmt(A * A / (2 * b), 1), 'A²/2b'), D.stat('Excedente con monopolio', D.fmt(A * A / (8 * b), 1), 'A²/8b'),
+          D.stat('T mínimo', D.fmt(Tn, 1), r === 1 ? '3A²/8b' : 'ρ · 3A²/8b'), D.stat('T máximo', D.fmt(Ta, 1), 'A²/4b'),
+          D.stat('¿Se firma la exclusividad?', Tn <= Ta ? 'Sí' : 'No', Tn <= Ta ? 'ganancia neta ' + D.fmt(Ta - Tn, 1) : 'pérdida ' + D.fmt(Tn - Ta, 1))),
+          el('div', { class: 'note', html: '<b>Lectura:</b> con $\\rho=1$ el comprador exige $\\tfrac38A^2/b$ y el incumbente solo gana $\\tfrac14A^2/b$ (la razón es $3/2$ para cualquier $A$): la exclusividad nunca conviene contra un rival más eficiente. Es la crítica de Chicago. Los modelos post-Chicago rompen el supuesto de que hay que compensar a <i>todos</i> los compradores: si el entrante necesita escala y basta bloquear a una fracción $\\rho$ de ellos, el costo cae a $\\rho\\cdot\\tfrac38A^2/b$ y la exclusión pasa a ser rentable cuando $\\rho<2/3$. Es una versión estilizada de la exclusión "naked" de Rasmusen–Ramseyer–Wiley y Segal–Whinston, sin modelar el problema de coordinación entre compradores.' }));
+        D.mate(out);
+      }
+      upd();
+    }
+  });
+
+  // ---------- Margen y conducta con logit ----------
+  D.register({
+    id: 'sim_condif', seccion: 'Simuladores', titulo: 'Margen y costo implícito según la conducta',
+    render(root) {
+      root.append(el('h2', { class: 't' }, 'Un mismo precio, distintos costos implícitos según la conducta'),
+        el('p', { class: 'lead', html: 'Con demanda logit y $N$ productos simétricos, el margen que implica la condición de primer orden es $\\dfrac{1}{\\alpha(1-S_f)}$, donde $S_f$ es la cuota de todos los productos que controla la firma. Mientras más productos internaliza el decisor, mayor el margen y menor el costo marginal implícito $mc=p-\\text{margen}$. Compara con un costo observado para contrastar hipótesis (Nevo).' }));
+      D.mate(root);
+      const S = {
+        al: D.slider({ label: 'Sensibilidad al precio <i>α</i>', min: 0.1, max: 1, step: 0.01, value: 0.3, dec: 2, onChange: upd }),
+        n: D.slider({ label: 'Productos en el mercado <i>N</i>', min: 2, max: 12, step: 1, value: 4, onChange: upd }),
+        s0: D.slider({ label: 'Cuota del bien externo <i>s₀</i>', min: 0.05, max: 0.7, step: 0.01, value: 0.4, dec: 2, onChange: upd }),
+        k: D.slider({ label: 'Productos por firma (multiproducto) <i>k</i>', min: 1, max: 12, step: 1, value: 2, onChange: upd }),
+        p: D.slider({ label: 'Precio observado <i>p</i>', min: 5, max: 20, step: 0.5, value: 10, dec: 1, onChange: upd }),
+        mc: D.slider({ label: 'Costo marginal observado (independiente)', min: 0, max: 15, step: 0.1, value: 5.3, dec: 1, onChange: upd })
+      };
+      const cv = el('canvas'), out = el('div');
+      root.append(el('div', { class: 'grid' }, el('div', { class: 'card' }, el('h3', {}, 'Parámetros'), ...Object.values(S).map(s => s.el)),
+        el('div', { class: 'card' }, el('h3', {}, 'Margen según cuántos productos internaliza el decisor'), cv)), out);
+      function upd() {
+        const al = S.al.get(), N = S.n.get(), s0 = S.s0.get(), p = S.p.get(), mco = S.mc.get(), k = Math.min(S.k.get(), N), s = (1 - s0) / N;
+        const m = j => 1 / (al * (1 - j * s));
+        const pts = []; for (let j = 1; j <= N; j++) pts.push([j, m(j)]);
+        D.bindPlotOnce(cv, () => D.plot(cv, { xmax: N + 0.5, ymax: m(N) * 1.15, xlabel: 'productos que internaliza el decisor', ylabel: 'margen p − mc',
+          lines: [{ pts, color: '--c1', label: 'Margen implícito' }],
+          points: [{ x: 1, y: m(1), color: '--c3', label: 'Bertrand, un producto' }, { x: k, y: m(k), color: '--c2', label: 'Multiproducto (k)' }, { x: N, y: m(N), color: '--c4', label: 'Colusión perfecta' }] }));
+        const H = [['Bertrand, un producto', m(1)], ['Multiproducto (k = ' + k + ')', m(k)], ['Colusión perfecta', m(N)]];
+        const best = H.map(h => Math.abs(p - h[1] - mco)).reduce((i, v, j, a) => v < a[i] ? j : i, 0);
+        out.replaceChildren(el('div', { class: 'stats' }, ...H.map((h, i) => D.stat(h[0], 'mc = ' + D.fmt(p - h[1], 2), 'margen ' + D.fmt(h[1], 2) + (i === best ? ' · mejor ajuste' : ''))),
+          D.stat('Costo observado', D.fmt(mco, 2), 'referencia independiente')),
+          el('div', { class: 'note', html: '<b>Lectura:</b> la hipótesis que mejor calza es la que da un costo implícito más cercano al observado (aquí: <b>' + H[best][0] + '</b>). Sin una referencia independiente de costos no hay forma de elegir: tres conductas distintas rinden los mismos precios con costos distintos, que es el problema de identificación de Bresnahan. Y si $\\alpha$ está mal estimado (por ejemplo, por instrumentos débiles), todos los márgenes se desplazan y la conducta "elegida" se contamina. Los márgenes de este simulador son los implícitos al nivel de precios observado, no el precio de equilibrio tras un cambio de propiedad.' }));
+        D.mate(out);
+      }
+      upd();
+    }
+  });
+
+  // ---------- Pass-through y conducta ----------
+  D.register({
+    id: 'sim_pass', seccion: 'Simuladores', titulo: 'Pass-through y conducta',
+    render(root) {
+      root.append(el('h2', { class: 't' }, 'Pass-through: lo que un traspaso de costos revela sobre la conducta'),
+        el('p', { class: 'lead', html: 'Con parámetro de conducta $\\theta$ ($\\theta=1/N$ en Cournot, $\\theta=1$ en colusión), el traspaso de costos a precios es $\\kappa=\\dfrac1{1+\\theta}$ con demanda lineal y $\\kappa=\\dfrac1{1-\\theta/\\eta}$ con demanda isoelástica. Con demanda lineal $\\kappa$ está entre $1/2$ y $1$; con isoelástica es mayor que $1$. Por eso el mismo $\\hat\\kappa$ se lee como una conducta distinta, o como imposible, según la curvatura.' }));
+      D.mate(root);
+      const S = {
+        e: D.slider({ label: 'Elasticidad de la demanda isoelástica <i>η</i>', min: 1.5, max: 6, step: 0.1, value: 3, dec: 1, onChange: upd }),
+        k: D.slider({ label: 'Pass-through estimado <i>κ̂</i>', min: 0.3, max: 3, step: 0.01, value: 1.25, dec: 2, onChange: upd })
+      };
+      const cv = el('canvas'), out = el('div');
+      root.append(el('div', { class: 'grid' }, el('div', { class: 'card' }, el('h3', {}, 'Parámetros'), ...Object.values(S).map(s => s.el)),
+        el('div', { class: 'card' }, el('h3', {}, 'Pass-through según la conducta'), cv)), out);
+      function upd() {
+        const eta = S.e.get(), kh = S.k.get(), xs = []; for (let i = 0; i <= 50; i++) xs.push(i / 50);
+        const lin = xs.map(t => [t, 1 / (1 + t)]), iso = xs.map(t => [t, 1 / (1 - t / eta)]);
+        const tl = 1 / kh - 1, ti = eta * (1 - 1 / kh), okl = tl >= 0 && tl <= 1, oki = ti >= 0 && ti <= 1;
+        const pts = []; if (okl) pts.push({ x: tl, y: kh, color: '--c1', label: 'θ implícito, lineal' }); if (oki) pts.push({ x: ti, y: kh, color: '--c3', label: 'θ implícito, isoelástica' });
+        D.bindPlotOnce(cv, () => D.plot(cv, { xmax: 1, ymax: Math.max(1.05, 1 / (1 - 1 / eta)) * 1.1, xlabel: 'parámetro de conducta θ', ylabel: 'pass-through κ',
+          lines: [{ pts: lin, color: '--c1', label: 'Demanda lineal' }, { pts: iso, color: '--c3', label: 'Demanda isoelástica' }, { pts: [[0, kh], [1, kh]], color: '--c5', label: 'κ̂ estimado' }], points: pts }));
+        const f = (ok, t) => ok ? 'θ = ' + D.fmt(t, 2) : 'fuera de [0,1]';
+        out.replaceChildren(el('div', { class: 'stats' },
+          D.stat('θ implícito con demanda lineal', f(okl, tl), 'θ = 1/κ̂ − 1'), D.stat('θ implícito con isoelástica', f(oki, ti), 'θ = η(1 − 1/κ̂)'),
+          D.stat('Cournot con N = 3', D.fmt(3 / 4, 2), 'lineal: N/(N+1)'), D.stat('Cartel (θ = 1), lineal', '0,50', '1/2')),
+          el('div', { class: 'note', html: '<b>Lectura:</b> con demanda lineal un traspaso de ' + D.fmt(kh * 100, 0) + ' % sugiere ' + (okl ? '$\\theta=' + D.fmt(tl, 2) + '$' : 'una conducta fuera del rango del modelo') + '; con la isoelástica, ' + (oki ? '$\\theta=' + D.fmt(ti, 2) + '$' : 'una conducta fuera del rango del modelo') + '. Un traspaso por debajo de 1 es compatible con demanda lineal (más bajo, más colusión) pero imposible con isoelástica; uno por sobre 1 exige una demanda más convexa que la lineal, y ahí la conducta que se infiere depende de $\\eta$. Por eso hay que estimar curvatura y conducta juntas (Igami y Sugaya; Bergquist y Dinerstein).' }));
+        D.mate(out);
+      }
+      upd();
+    }
+  });
+
   // vínculo con los capítulos
   const add = (id, nombre, modulo) => { const c = D.caps.find(x => x.id === id); if (c) { c.sims = c.sims || []; if (!c.sims.some(s => s.modulo === modulo)) c.sims.push({ nombre, modulo }); } };
   add('durables', 'Conjetura de Coase', 'sim_coase');
@@ -249,5 +357,8 @@
   add('empirica', 'NEIO: identificar la conducta', 'sim_neio');
   add('mecanismos', 'Mecanismo de Groves (VCG)', 'sim_groves');
   add('transporte', 'Revisiones técnicas y corrupción', 'sim_smog');
+  add('chicago', 'Crítica de Chicago', 'sim_chicago');
+  add('condif', 'Margen y conducta (logit)', 'sim_condif');
+  add('aplicaciones', 'Pass-through y conducta', 'sim_pass');
   add('comercio', 'Arancel a la importación', 'sim_arancel');
 })();
