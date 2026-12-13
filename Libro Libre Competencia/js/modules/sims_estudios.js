@@ -166,6 +166,97 @@
     }
   });
 
+
+  // ---------- EM08 Hospedaje: paridad de precios (nación más favorecida) ----------
+  D.register({
+    id: 'sim_em08', seccion: 'Simuladores', titulo: 'Hospedaje: cláusula de paridad de precios',
+    render(root) {
+      root.append(el('h2', { class: 't' }, 'Paridad de precios: ¿qué pasa con el precio directo cuando sube la comisión?'),
+        el('p', { class: 'lead', html: 'Un alojamiento vende por su canal directo y por una plataforma (OTA) que cobra una comisión $\\tau$ sobre el precio. La demanda de cada canal es $Q=(100-p)/2$ y el costo es $c$. <b>Sin paridad</b> fija un precio por canal: $p_D=50+c/2$ y $p_O=50+\\dfrac{c}{2(1-\\tau)}$. <b>Con paridad</b> debe cobrar el mismo precio en ambos: $p=50+\\dfrac{c}{2-\\tau}$.' }));
+      D.mate(root);
+      const S = {
+        c: D.slider({ label: 'Costo por reserva <i>c</i>', min: 10, max: 60, step: 1, value: 40, onChange: upd }),
+        t: D.slider({ label: 'Comisión de la plataforma <i>τ</i>', min: 0, max: 0.5, step: 0.01, value: 0.15, dec: 2, onChange: upd })
+      };
+      const cv = el('canvas'), out = el('div'); card(root, S, 'Precios según la comisión, con y sin paridad', cv, out);
+      function upd() {
+        const c = S.c.get(), t = S.t.get(), xs = []; for (let i = 0; i <= 50; i++) xs.push(i / 100);
+        const pd = c / 2 + 50, po = x => 50 + c / (2 * (1 - x)), pp = x => 50 + c / (2 - x);
+        D.bindPlotOnce(cv, () => D.plot(cv, { xmax: 0.5, ymax: Math.ceil((po(0.5) + 5) / 10) * 10, xlabel: 'comisión τ', ylabel: 'precio',
+          lines: [{ pts: xs.map(x => [x, pd]), color: '--c2', label: 'Directo, sin paridad' }, { pts: xs.map(x => [x, po(x)]), color: '--c4', label: 'OTA, sin paridad' }, { pts: xs.map(x => [x, pp(x)]), color: '--c1', label: 'Mismo precio, con paridad' }],
+          points: [{ x: t, y: pp(t), color: '--c1', label: 'Con paridad' }] }));
+        out.replaceChildren(el('div', { class: 'stats' }, D.stat('Precio directo sin paridad', D.fmt(pd, 1)), D.stat('Precio OTA sin paridad', D.fmt(po(t), 1)),
+          D.stat('Precio único con paridad', D.fmt(pp(t), 1)), D.stat('Cambio del precio directo', D.fmt(pp(t) - pd, 1), 'con paridad vs. sin paridad')),
+          el('div', { class: 'note', html: '<b>Lectura:</b> la paridad impide que el alojamiento use el canal directo para competir con la plataforma: los clientes directos pagan más y los de la OTA, menos, y la comisión se traspasa a ambos. Es el mecanismo teórico detrás de la preocupación por las cláusulas de nación más favorecida. El modelo omite lo que puede justificarlas (evitar que el canal directo se aproveche de la búsqueda que paga la plataforma), no modela cómo la plataforma elige $\\tau$ ni mide el efecto en Chile. El estudio de la FNE halló que más de la mitad de su muestra declara alguna cláusula de paridad y recomendó evaluar una investigación; no estimó este efecto.' }));
+        D.mate(out);
+      }
+      upd();
+    }
+  });
+
+  // ---------- EM09 Educación superior: decisión con información imperfecta ----------
+  const Phi = x => { const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989423 * Math.exp(-x * x / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; };
+  function shareNeg(mu, se) {
+    let a = 0, b = 0;
+    for (let v = -6; v <= 6 + mu; v += 0.02) { const w = Math.exp(-(v - mu) * (v - mu) / 2) * (se < 1e-6 ? (v > 0 ? 1 : 0) : Phi(v / se)); b += w; if (v < 0) a += w; }
+    return b > 0 ? a / b : 0;
+  }
+  D.register({
+    id: 'sim_em09', seccion: 'Simuladores', titulo: 'Educación superior: elegir con información imperfecta',
+    render(root) {
+      root.append(el('h2', { class: 't' }, 'Ingresar a carreras de valor presente negativo: el papel de la información'),
+        el('p', { class: 'lead', html: 'El valor presente neto (VPN) verdadero de las carreras se distribuye normal con media $\\mu$ y desviación 1. El estudiante percibe el VPN con un error de desviación $\\sigma_e$ y entra si lo percibido es positivo. A mayor ruido informativo, mayor la fracción de quienes entran a carreras cuyo VPN verdadero es negativo.' }));
+      D.mate(root);
+      const S = {
+        m: D.slider({ label: 'VPN medio de las carreras <i>μ</i> (en desviaciones)', min: 0, max: 1.5, step: 0.05, value: 0.4, dec: 2, onChange: upd }),
+        e: D.slider({ label: 'Ruido de la información que tiene el estudiante <i>σ<sub>e</sub></i>', min: 0.05, max: 3, step: 0.05, value: 1.5, dec: 2, onChange: upd }),
+        r: D.slider({ label: 'Reducción del ruido por un hito informativo (%)', min: 0, max: 100, step: 5, value: 50, onChange: upd })
+      };
+      const cv = el('canvas'), out = el('div'); card(root, S, 'Fracción de ingresantes a carreras con VPN negativo', cv, out);
+      function upd() {
+        const mu = S.m.get(), se = S.e.get(), red = S.r.get() / 100, xs = []; for (let i = 1; i <= 30; i++) xs.push(i / 10);
+        const sh = x => shareNeg(mu, x) * 100, after = se * (1 - red);
+        D.bindPlotOnce(cv, () => D.plot(cv, { xmax: 3, ymax: 50, xlabel: 'ruido informativo σ_e', ylabel: '% de ingresantes con VPN < 0',
+          lines: [{ pts: xs.map(x => [x, sh(x)]), color: '--c1', label: 'Fracción de ingresantes con VPN negativo' }],
+          points: [{ x: se, y: sh(se), color: '--c4', label: 'Sin hito informativo' }, { x: Math.max(after, 0.05), y: sh(after), color: '--c2', label: 'Con hito informativo' }] }));
+        out.replaceChildren(el('div', { class: 'stats' }, D.stat('Carreras con VPN negativo (todas)', D.fmt(Phi(-mu) * 100, 0) + ' %', 'P(VPN < 0)'),
+          D.stat('Ingresantes a VPN negativo, hoy', D.fmt(sh(se), 0) + ' %'), D.stat('Con hito informativo', D.fmt(sh(after), 0) + ' %'), D.stat('Reducción', D.fmt(sh(se) - sh(after), 0) + ' pp')),
+          el('div', { class: 'note', html: '<b>Lectura:</b> sin ruido nadie entra a una carrera con VPN negativo; con ruido muy grande el estudiante no distingue y la fracción tiende a la de carreras malas en el total. Reducir el ruido (por ejemplo con un hito informativo obligatorio antes de matricularse) baja la fracción sin cambiar la oferta. En el estudio, el 40 % de quienes ingresaron en 2023 lo hizo a carreras con VPN negativo; este simulador <b>no</b> calibra ese número, solo muestra el mecanismo. También omite que el VPN tiene problemas como medida de calidad y que los estudiantes valoran más cosas que el retorno monetario.' }));
+        D.mate(out);
+      }
+      upd();
+    }
+  });
+
+  // ---------- EM11 Medicamentos II: receta por marca vs. por principio activo ----------
+  D.register({
+    id: 'sim_em11', seccion: 'Simuladores', titulo: 'Medicamentos II: por qué el más caro puede vender más',
+    render(root) {
+      root.append(el('h2', { class: 't' }, 'Receta por marca o por principio activo: quién vende más unidades'),
+        el('p', { class: 'lead', html: 'Dos productos intercambiables: el barato (precio 1) y el caro (precio $r$). Una fracción $\\varphi$ de las recetas nombra una marca y la decide quien no paga; en ellas el barato recibe una fracción $s$ y el caro el resto. En el resto de las recetas (principio activo) se dispensa el más barato.' }));
+      D.mate(root);
+      const S = {
+        r: D.slider({ label: 'Precio del caro / precio del barato <i>r</i>', min: 1, max: 5, step: 0.05, value: 2.75, dec: 2, onChange: upd }),
+        s: D.slider({ label: 'Parte del barato en las recetas por marca <i>s</i>', min: 0.01, max: 0.5, step: 0.01, value: 0.1, dec: 2, onChange: upd }),
+        f: D.slider({ label: 'Fracción de recetas por marca <i>φ</i>', min: 0, max: 1, step: 0.01, value: 0.7, dec: 2, onChange: upd })
+      };
+      const cv = el('canvas'), out = el('div'); card(root, S, 'Unidades vendidas: caro respecto del barato', cv, out);
+      function upd() {
+        const r = S.r.get(), s = S.s.get(), f = S.f.get(), xs = []; for (let i = 0; i <= 100; i++) xs.push(i / 100);
+        const ratio = x => x * (1 - s) / ((1 - x) + x * s), avg = x => (1 - x) + x * (s + (1 - s) * r);
+        D.bindPlotOnce(cv, () => D.plot(cv, { xmax: 1, ymax: 4, xlabel: 'fracción de recetas por marca, φ', ylabel: 'unidades del caro / unidades del barato',
+          lines: [{ pts: xs.map(x => [x, Math.min(ratio(x), 4)]), color: '--c1', label: 'Caro / barato' }, { pts: [[0, 1], [1, 1]], color: '--c3', label: 'Igual venta' }],
+          points: [{ x: f, y: Math.min(ratio(f), 4), color: '--c4', label: 'Situación elegida' }] }));
+        const cut = 1 / (2 - 2 * s);
+        out.replaceChildren(el('div', { class: 'stats' }, D.stat('Unidades caro / barato', D.fmt(ratio(f), 2)), D.stat('¿El caro vende más?', ratio(f) > 1 ? 'Sí' : 'No', 'desde φ = ' + D.fmt(Math.min(cut, 1), 2)),
+          D.stat('Precio medio pagado por unidad', D.fmt(avg(f), 2), 'barato = 1'), D.stat('Con receta solo por principio activo (φ = 0)', '1,00')),
+          el('div', { class: 'note', html: '<b>Lectura:</b> aunque los productos sean intercambiables, si una parte suficiente de las recetas nombra la marca el producto caro vende más unidades que el barato, y el precio medio pagado sube con $\\varphi$ y con la brecha $r$. Es el patrón que el estudio de seguimiento reporta (en 8 de 11 principios activos el más caro vende más unidades) y es consistente con la recomendación de reforzar la receta por principio activo. El modelo es estilizado: no estima $\\varphi$ ni $s$ con datos y no incluye el poder de negociación de las cadenas ni los incentivos de la dispensación.' }));
+        D.mate(out);
+      }
+      upd();
+    }
+  });
+
   // ---------- vínculo con los capítulos ----------
   const add = (id, nombre, modulo) => { const c = D.caps.find(x => x.id === id); if (c) { c.sims = c.sims || []; if (!c.sims.some(s => s.modulo === modulo)) c.sims.push({ nombre, modulo }); } };
   add('em01', 'Elegir la mejor oferta', 'sim_em01');
@@ -174,5 +265,8 @@
   add('em04', 'Licitaciones y entrada', 'sim_em04');
   add('em05', 'Licitación vs. trato directo', 'sim_em05');
   add('em06', 'Cohete y pluma (gas licuado)', 'sim_pluma');
+  add('em08', 'Paridad de precios (OTA)', 'sim_em08');
+  add('em09', 'Información y VPN de las carreras', 'sim_em09');
+  add('em11', 'Receta por marca y unidades vendidas', 'sim_em11');
   add('em07', 'Cotizaciones y dispersión', 'sim_em07');
 })();
