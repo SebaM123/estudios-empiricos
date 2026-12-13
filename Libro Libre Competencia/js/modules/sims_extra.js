@@ -164,10 +164,90 @@
     }
   });
 
+
+  // ---------- Groves / VCG ----------
+  D.register({
+    id: 'sim_groves', seccion: 'Simuladores', titulo: 'Mecanismo de Groves (VCG)',
+    render(root) {
+      root.append(el('h2', { class: 't' }, 'Mecanismo de Groves: decir la verdad es estrategia dominante'),
+        el('p', { class: 'lead', html: 'Un bien público cuesta $c$ y se construye si la suma de valoraciones reportadas alcanza $c$. Cada agente $j$ recibe la transferencia $t_j=\\sum_{i\\neq j}\\hat x_i-c$ si se construye. Mueve lo que reporta el agente 1 y mira su utilidad: nunca le conviene mentir.' }));
+      D.mate(root);
+      const S = {
+        x1: D.slider({ label: 'Valoración verdadera del agente 1, <i>x₁</i>', min: 0, max: 100, step: 1, value: 30, onChange: upd }),
+        x2: D.slider({ label: 'Reporte del agente 2, <i>x̂₂</i>', min: 0, max: 100, step: 1, value: 40, onChange: upd }),
+        x3: D.slider({ label: 'Reporte del agente 3, <i>x̂₃</i>', min: 0, max: 100, step: 1, value: 45, onChange: upd }),
+        c: D.slider({ label: 'Costo del bien público <i>c</i>', min: 0, max: 200, step: 1, value: 100, onChange: upd }),
+        r: D.slider({ label: 'Reporte del agente 1, <i>x̂₁</i> (marcador)', min: 0, max: 100, step: 1, value: 30, onChange: upd })
+      };
+      const cv = el('canvas'), out = el('div');
+      root.append(el('div', { class: 'grid' }, el('div', { class: 'card' }, el('h3', {}, 'Parámetros'), ...Object.values(S).map(s => s.el)),
+        el('div', { class: 'card' }, el('h3', {}, 'Utilidad del agente 1 según lo que reporta'), cv)), out);
+      function upd() {
+        const x1 = S.x1.get(), x2 = S.x2.get(), x3 = S.x3.get(), c = S.c.get(), r = S.r.get(), O = x2 + x3;
+        const U = rep => (rep + O >= c ? x1 + O - c : 0);
+        const thr = Math.max(c - O, 0), top = Math.max(Math.abs(x1 + O - c), 5) * 1.3, v = x1 + O - c;
+        const ymin = Math.min(0, v), span = top;
+        const pts = []; for (let i = 0; i <= 100; i++) pts.push([i, U(i)]);
+        const noBuild = [[0, 0], [Math.min(thr, 100), 0], [Math.min(thr, 100), Math.max(v, 0)], [0, Math.max(v, 0)]];
+        D.bindPlotOnce(cv, () => D.plot(cv, { xmax: 100, ymax: Math.max(v, 0) + span * 0.2 || 10, xlabel: 'reporte x̂₁ del agente 1', ylabel: 'utilidad del agente 1',
+          areas: thr > 0 && v > 0 ? [{ pts: noBuild, color: '--c4', alpha: 0.35, label: 'No se construye (pierde el excedente)', tag: 'no se construye' }] : [],
+          lines: [{ pts, color: '--c1', label: 'Utilidad según el reporte' }],
+          points: [{ x: x1, y: U(x1), color: '--c3', label: 'Decir la verdad' }, { x: r, y: U(r), color: '--c4', label: 'Reporte elegido' }] }));
+        const built = x1 + O >= c, pivotal = built && O < c, deficit = built ? 2 * (x1 + O - c) : 0;
+        out.replaceChildren(el('div', { class: 'stats' },
+          D.stat('¿Se construye diciendo la verdad?', built ? 'Sí' : 'No', 'suma = ' + D.fmt(x1 + O, 0) + ' vs c = ' + D.fmt(c, 0)),
+          D.stat('Utilidad diciendo la verdad', D.fmt(U(x1), 1)), D.stat('Utilidad con el reporte elegido', D.fmt(U(r), 1), U(r) > U(x1) + 1e-9 ? 'mejora' : 'no mejora'),
+          D.stat('¿Es pivotal el agente 1?', pivotal ? 'Sí' : 'No', pivotal ? 'sin él no se construye' : ''),
+          D.stat('Déficit del planificador', D.fmt(deficit, 1), '(n−1)(Σx − c)')),
+          el('div', { class: 'note', html: '<b>Lectura:</b> la utilidad es <i>plana</i> en todo reporte que logre construir: lo que recibe el agente no depende de lo que dice, solo de si el bien se construye. Decir la verdad hace que se construya exactamente cuando conviene a la sociedad ($\\sum x_i\\ge c$). Mentir al alza obliga a pagar por algo que no vale; mentir a la baja puede impedir que se construya algo que sí valía. A cambio, el mecanismo <b>no equilibra el presupuesto</b>: el planificador cubre un déficit (aquí con 3 agentes, $2(\\sum x-c)$).' }));
+        D.mate(out);
+      }
+      upd();
+    }
+  });
+
+  // ---------- Revisiones técnicas: corrupción ----------
+  D.register({
+    id: 'sim_smog', seccion: 'Simuladores', titulo: 'Revisiones técnicas y corrupción',
+    render(root) {
+      root.append(el('h2', { class: 't' }, 'Dos estaciones de revisión: ¿se corrompen?'),
+        el('p', { class: 'lead', html: 'Dos estaciones cobran el mismo precio $p$ (normalizado a 1). Una estación corrupta "asegura" la aprobación; corromperse cuesta $c$ (probabilidad de detección × sanción) y atender más conductores genera espera $\\gamma$ por cliente. La figura muestra qué equilibrios existen según el costo $c/p$ y la molestia de la espera $\\gamma$.' }));
+      D.mate(root);
+      const S = {
+        g: D.slider({ label: 'Costo de espera <i>γ</i>', min: 0, max: 3, step: 0.1, value: 1, dec: 1, onChange: upd }),
+        c: D.slider({ label: 'Costo de corromperse <i>c/p</i>', min: 0, max: 1, step: 0.01, value: 0.4, dec: 2, onChange: upd })
+      };
+      const cv = el('canvas'), out = el('div');
+      root.append(el('div', { class: 'grid' }, el('div', { class: 'card' }, el('h3', {}, 'Parámetros'), ...Object.values(S).map(s => s.el)),
+        el('div', { class: 'card' }, el('h3', {}, 'Equilibrios según c/p y γ'), cv)), out);
+      function upd() {
+        const g = S.g.get(), c = S.c.get(), f1 = x => 1 / (1 + 2 * x), f2 = x => 1 / (2 * (1 + x));
+        const xs = []; for (let i = 0; i <= 60; i++) xs.push(3 * i / 60);
+        const lo = xs.map(x => [x, f2(x)]), hi = xs.map(x => [x, f1(x)]);
+        const A = [[0, 0], [3, 0], ...lo.slice().reverse()], B = [...lo, ...hi.slice().reverse()], C2 = [...hi, [3, 1], [0, 1]];
+        D.bindPlotOnce(cv, () => D.plot(cv, { xmax: 3, ymax: 1, xlabel: 'costo de espera γ', ylabel: 'costo de corromperse c/p',
+          areas: [{ pts: A, color: '--c4', alpha: 0.4, label: 'Solo (corrupta, corrupta)', tag: 'solo corrupción' }, { pts: B, color: '--c5', alpha: 0.5, label: 'Múltiples equilibrios', tag: 'múltiples' }, { pts: C2, color: '--c2', alpha: 0.4, label: 'Solo (honesta, honesta)', tag: 'solo honestidad' }],
+          lines: [{ pts: hi, color: '--c1', label: 'c = p/(1+2γ)' }, { pts: lo, color: '--c3', label: 'c = p/(2(1+γ))' }],
+          points: [{ x: g, y: c, color: '--c6', label: 'Parámetros elegidos' }] }));
+        const cc = c <= f1(g), nn = c >= f2(g);
+        const txt = cc && nn ? 'Dos equilibrios: ambas corruptas o ambas honestas' : cc ? 'Solo corrupción' : 'Solo honestidad';
+        out.replaceChildren(el('div', { class: 'stats' },
+          D.stat('Resultado', txt), D.stat('Umbral para que (C,C) sea equilibrio', D.fmt(f1(g), 3), 'c ≤ p/(1+2γ)'),
+          D.stat('Umbral para que (NC,NC) sea equilibrio', D.fmt(f2(g), 3), 'c ≥ p/(2(1+γ))'),
+          D.stat('Beneficio por estación (C,C)', D.fmt((1 - c) / 2, 3)), D.stat('Beneficio por estación (NC,NC)', '0,500')),
+          el('div', { class: 'note', html: '<b>Lectura:</b> no hay equilibrio con una estación corrupta y otra honesta. Si corromperse es barato ($c$ bajo) o la espera molesta mucho ($\\gamma$ alto), la competencia por clientes empuja a ambas a corromperse, aunque ganen menos que si ambas fueran honestas (dilema del prisionero). Entre las dos curvas hay <b>multiplicidad</b>: el resultado depende de la historia o de lo que se espere. Subir el costo esperado de la corrupción por sobre $p/(1+2\\gamma)$ la elimina.' }));
+        D.mate(out);
+      }
+      upd();
+    }
+  });
+
   // vínculo con los capítulos
   const add = (id, nombre, modulo) => { const c = D.caps.find(x => x.id === id); if (c) { c.sims = c.sims || []; if (!c.sims.some(s => s.modulo === modulo)) c.sims.push({ nombre, modulo }); } };
   add('durables', 'Conjetura de Coase', 'sim_coase');
   add('innovacion', 'Incentivo a innovar (Arrow)', 'sim_arrow');
   add('empirica', 'NEIO: identificar la conducta', 'sim_neio');
+  add('mecanismos', 'Mecanismo de Groves (VCG)', 'sim_groves');
+  add('transporte', 'Revisiones técnicas y corrupción', 'sim_smog');
   add('comercio', 'Arancel a la importación', 'sim_arancel');
 })();
