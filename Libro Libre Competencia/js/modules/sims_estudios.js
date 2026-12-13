@@ -257,6 +257,37 @@
     }
   });
 
+
+  // ---------- EM10 Comercio electrónico: single-homing y comisión ----------
+  D.register({
+    id: 'sim_em10', seccion: 'Simuladores', titulo: 'Comercio electrónico: single-homing de los vendedores',
+    render(root) {
+      root.append(el('h2', { class: 't' }, 'Si los vendedores usan una sola plataforma, la comisión que puede cobrar sube'),
+        el('p', { class: 'lead', html: 'Una plataforma cobra una comisión $\\tau$ sobre las ventas. Una fracción $\\sigma$ de los vendedores usa solo esta plataforma (single-homing) y su alternativa es vender por su cuenta con una fracción $o$ del alcance, así que se queda mientras $1-\\tau\\ge o$. El resto usa también otra plataforma que cobra $\\tau_r$ y se va a ella si $\\tau>\\tau_r$. La plataforma elige $\\tau$ para maximizar su ingreso.' }));
+      D.mate(root);
+      const S = {
+        s: D.slider({ label: 'Vendedores que usan solo esta plataforma <i>σ</i>', min: 0, max: 1, step: 0.01, value: 0.7, dec: 2, onChange: upd }),
+        r: D.slider({ label: 'Comisión de la plataforma rival <i>τ<sub>r</sub></i>', min: 0.05, max: 0.3, step: 0.01, value: 0.15, dec: 2, onChange: upd }),
+        o: D.slider({ label: 'Alcance de vender por cuenta propia <i>o</i>', min: 0.4, max: 0.95, step: 0.01, value: 0.7, dec: 2, onChange: upd })
+      };
+      const cv = el('canvas'), out = el('div'); card(root, S, 'Comisión que maximiza el ingreso de la plataforma', cv, out);
+      function upd() {
+        const sg = S.s.get(), tr = S.r.get(), o = S.o.get(), cap = 1 - o, xs = []; for (let i = 0; i <= 100; i++) xs.push(i / 100);
+        const tau = x => (cap > tr && x * cap > tr) ? cap : Math.min(tr, cap), thr = cap > tr ? tr / cap : 1;
+        const rev = (t, x) => t * (x * (t <= cap ? 1 : 0) + (1 - x) * (t <= tr ? 1 : 0));
+        D.bindPlotOnce(cv, () => D.plot(cv, { xmax: 1, ymax: Math.max(cap, tr, 0.1) * 1.25, xlabel: 'fracción de vendedores single-homing, σ', ylabel: 'comisión',
+          lines: [{ pts: xs.map(x => [x, tau(x)]), color: '--c1', label: 'Comisión óptima de la plataforma' }, { pts: [[0, tr], [1, tr]], color: '--c3', label: 'Comisión rival τ_r' }, { pts: [[0, cap], [1, cap]], color: '--c4', label: 'Máximo que aceptan los single-homers (1 − o)' }],
+          points: [{ x: sg, y: tau(sg), color: '--c1', label: 'Situación elegida' }] }));
+        out.replaceChildren(el('div', { class: 'stats' }, D.stat('Comisión óptima', D.fmt(tau(sg) * 100, 1) + ' %'), D.stat('Comisión rival', D.fmt(tr * 100, 1) + ' %'),
+          D.stat('Umbral de single-homing', cap > tr ? D.fmt(thr, 2) : 'no hay', cap > tr ? 'por sobre este σ conviene cobrar 1 − o' : 'el tope 1 − o no supera τ_r'),
+          D.stat('Ingreso de la plataforma', D.fmt(rev(tau(sg), sg) * 100, 1), 'unidades de venta')),
+          el('div', { class: 'note', html: '<b>Lectura:</b> mientras pocos vendedores sean single-homing, la plataforma cobra lo mismo que la rival, porque subir la comisión la haría perder a los que pueden irse. Cuando $\\sigma$ pasa el umbral $\\tau_r/(1-o)$, le conviene dejar ir a los multihoming y cobrar a los atrapados el máximo que aceptan. Es el mecanismo por el que el single-homing y la importancia del tráfico pueden dar poder de mercado a una plataforma. El modelo es estilizado y no representa a ninguna plataforma de Chile: el estudio de la FNE no estimó comisiones ni encontró que los riesgos se estén materializando hoy; su foco es preventivo (por eso recomienda estándares mínimos de términos y condiciones, no cambios legales).' }));
+        D.mate(out);
+      }
+      upd();
+    }
+  });
+
   // ---------- vínculo con los capítulos ----------
   const add = (id, nombre, modulo) => { const c = D.caps.find(x => x.id === id); if (c) { c.sims = c.sims || []; if (!c.sims.some(s => s.modulo === modulo)) c.sims.push({ nombre, modulo }); } };
   add('em01', 'Elegir la mejor oferta', 'sim_em01');
@@ -267,6 +298,7 @@
   add('em06', 'Cohete y pluma (gas licuado)', 'sim_pluma');
   add('em08', 'Paridad de precios (OTA)', 'sim_em08');
   add('em09', 'Información y VPN de las carreras', 'sim_em09');
+  add('em10', 'Single-homing y comisión', 'sim_em10');
   add('em11', 'Receta por marca y unidades vendidas', 'sim_em11');
   add('em07', 'Cotizaciones y dispersión', 'sim_em07');
 })();
