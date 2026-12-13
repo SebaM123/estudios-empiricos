@@ -119,9 +119,55 @@
     }
   });
 
+
+  // ---------- NEIO: identificación del parámetro de conducta ----------
+  D.register({
+    id: 'sim_neio', seccion: 'Simuladores', titulo: 'NEIO: ¿competencia o poder de mercado?',
+    render(root) {
+      root.append(el('h2', { class: 't' }, 'Identificar la conducta: por qué hace falta rotar la demanda'),
+        el('p', { class: 'lead', html: 'Mercado homogéneo con demanda $P=a-mQ$ y costo marginal $c+\\kappa Q$. La conducta es $P=c+\\kappa Q+\\theta\\,m\\,Q$ ($\\theta=0$ competencia, $\\theta=1$ monopolio). Con solo <b>desplazamientos paralelos</b> de la demanda, los datos trazan una recta de pendiente $\\kappa+\\theta m$ y no separan $\\kappa$ de $\\theta$. Con un cambio en la <b>pendiente</b> $m$ (rotación), sí.' }));
+      D.mate(root);
+      const S = {
+        th: D.slider({ label: 'Conducta verdadera <i>θ</i>', min: 0, max: 1, step: 0.05, value: 0.4, dec: 2, onChange: upd }),
+        k: D.slider({ label: 'Pendiente del costo marginal <i>κ</i>', min: 0, max: 1.5, step: 0.05, value: 0.5, dec: 2, onChange: upd }),
+        r: D.slider({ label: 'Rotación de la demanda (cambio relativo de <i>m</i>)', min: 0, max: 1.5, step: 0.05, value: 0.8, dec: 2, onChange: upd })
+      };
+      const cv1 = el('canvas'), cv2 = el('canvas'), out = el('div');
+      root.append(el('div', { class: 'grid' }, el('div', { class: 'card' }, el('h3', {}, 'Parámetros'), ...Object.values(S).map(s => s.el)),
+        el('div', {}, el('div', { class: 'card' }, el('h3', {}, 'Lo que se observa: precios y cantidades'), cv1),
+          el('div', { class: 'card', style: 'margin-top:16px' }, el('h3', {}, '¿Qué pares (θ, κ) son compatibles con los datos?'), cv2))), out);
+      function upd() {
+        const th = S.th.get(), k = S.k.get(), r = S.r.get(), c = 10, mA = 1, mB = 1 + r, a0 = 100;
+        const reg = (m, as) => as.map(a => { const Q = (a - c) / (m * (1 + th) + k); return [Q, a - m * Q]; });
+        const A = reg(mA, [a0 - 20, a0, a0 + 20]), B = reg(mB, [a0 - 20, a0, a0 + 20]);
+        const sA = k + th * mA, sB = k + th * mB;
+        const qmax = Math.max(...A.map(p => p[0]), ...B.map(p => p[0]), 1) * 1.15;
+        const dl = (m, a) => ({ pts: [[0, a], [Math.min(a / m, qmax), Math.max(a - m * qmax, 0)]] });
+        D.bindPlotOnce(cv1, () => D.plot(cv1, { xmax: qmax, ymax: a0 + 25, xlabel: 'cantidad', ylabel: 'precio',
+          lines: [{ ...dl(mA, a0), color: '--c1', label: 'Demanda, régimen A (pendiente ' + D.fmt(mA, 1) + ')' }, { ...dl(mB, a0), color: '--c2', label: 'Demanda, régimen B (pendiente ' + D.fmt(mB, 1) + ')' },
+            { pts: A.map(p => p), color: '--c1', dash: true }, { pts: B.map(p => p), color: '--c2', dash: true }],
+          points: [...A.map(p => ({ x: p[0], y: p[1], color: '--c1' })), ...B.map(p => ({ x: p[0], y: p[1], color: '--c2' }))] }));
+        const kmax = Math.max(1.6, sA + 0.2, sB + 0.2), line = (s, m) => [[0, s], [1, s - m]];
+        const lines = [{ pts: line(sA, mA), color: '--c1', label: 'Compatible con datos A: κ = ' + D.fmt(sA, 2) + ' − θ·' + D.fmt(mA, 1) }];
+        if (r > 0.01) lines.push({ pts: line(sB, mB), color: '--c2', label: 'Compatible con datos B: κ = ' + D.fmt(sB, 2) + ' − θ·' + D.fmt(mB, 2) });
+        D.bindPlotOnce(cv2, () => D.plot(cv2, { xmax: 1, ymax: kmax, xlabel: 'conducta θ', ylabel: 'pendiente del costo κ', lines,
+          points: [{ x: th, y: k, color: '--c3', label: 'Verdad (θ, κ)' }] }));
+        const ident = r > 0.01;
+        out.replaceChildren(el('div', { class: 'stats' },
+          D.stat('θ verdadero', D.fmt(th, 2)), D.stat('κ verdadero', D.fmt(k, 2)),
+          D.stat('θ estimado', ident ? D.fmt((sA - sB) / (mA - mB), 2) : 'no identificado', ident ? 'a partir de las dos pendientes' : 'sin rotación, una recta de pares'),
+          D.stat('Pendiente de los datos A', D.fmt(sA, 2), '= κ + θ·m')),
+          el('div', { class: 'note', html: '<b>Lectura:</b> sin rotación (<i>r</i> = 0) los datos solo informan la suma $\\kappa+\\theta m$: competencia con costos crecientes y monopolio con costos planos pueden verse igual. Al rotar la demanda cambia $m$ pero no el costo, y las dos rectas se cruzan en el par verdadero. Esa es la idea de Bresnahan (1982) y Lau (1982); en la práctica la rotación debe ser exógena (por ejemplo, un shock a la sensibilidad al precio que no mueva los costos) y la forma funcional importa.' }));
+        D.mate(out);
+      }
+      upd();
+    }
+  });
+
   // vínculo con los capítulos
   const add = (id, nombre, modulo) => { const c = D.caps.find(x => x.id === id); if (c) { c.sims = c.sims || []; if (!c.sims.some(s => s.modulo === modulo)) c.sims.push({ nombre, modulo }); } };
   add('durables', 'Conjetura de Coase', 'sim_coase');
   add('innovacion', 'Incentivo a innovar (Arrow)', 'sim_arrow');
+  add('empirica', 'NEIO: identificar la conducta', 'sim_neio');
   add('comercio', 'Arancel a la importación', 'sim_arancel');
 })();
