@@ -1,0 +1,156 @@
+\input{preambulo}
+\title{Regresión discontinua moderna}
+\subtitle{De la idea a la inferencia robusta de Cattaneo}
+\begin{document}
+\maketitle
+\begin{frame}{Contenido}\tableofcontents\end{frame}
+
+\section{La idea}
+\begin{frame}{Comparar a quienes quedan justo a ambos lados}
+Si el tratamiento se asigna según si una variable $X$ (puntaje, edad, margen de votos) cruza un umbral $c$, quienes están \emph{justo} a ambos lados son casi idénticos salvo por el tratamiento.
+\begin{itemize}
+  \item \textbf{Sharp}: $D=\mathbf 1\{X\ge c\}$. Efecto $=\lim_{x\downarrow c}E[Y\mid x]-\lim_{x\uparrow c}E[Y\mid x]$.
+  \item \textbf{Fuzzy}: el umbral cambia la \emph{probabilidad} de tratarse; es un IV con el umbral como instrumento.
+  \item Identifica un efecto \textbf{local} (en $X=c$); en fuzzy, para los compliers del umbral.
+\end{itemize}
+\defin{Supuesto clave}: los resultados potenciales son continuos en $c$ y nadie controla con precisión de qué lado queda.
+\end{frame}
+
+\begin{frame}{Qué se estima en la práctica}
+Dos regresiones \textbf{locales} (una a cada lado), con kernel triangular y ancho de banda $h$:
+$$\hat\tau=\hat\alpha^+(c)-\hat\alpha^-(c)$$
+\begin{itemize}
+  \item Se usa un polinomio de grado 1 (lineal local); los globales de grado alto se desaconsejan (Gelman e Imbens, 2019).
+  \item El problema práctico es \textbf{elegir $h$}: ¿cuánto mirar a cada lado?
+\end{itemize}
+\nota{Cattaneo, Idrobo y Titiunik (2020), \emph{A Practical Introduction to Regression Discontinuity Designs}.}
+\end{frame}
+
+\section{Ancho de banda e inferencia}
+\begin{frame}{El compromiso sesgo--varianza}
+\begin{itemize}
+  \item $h$ \textbf{chico}: pocas observaciones, error estándar alto, poco sesgo.
+  \item $h$ \textbf{grande}: más precisión, pero el ajuste lineal no capta la curvatura y se sesga.
+  \item \textbf{MSE-óptimo} (Imbens--Kalyanaraman; CCT): $h$ que minimiza sesgo$^2$ + varianza. Cae con $N$ como $N^{-1/5}$.
+\end{itemize}
+\begin{block}{El problema de la inferencia}
+Con el $h$ MSE-óptimo, el sesgo \textbf{no es despreciable} frente al error estándar: el IC convencional queda descentrado y cubre menos que 95\,\%.
+\end{block}
+\end{frame}
+
+\begin{frame}{Inferencia robusta con corrección de sesgo (CCT)}
+Calonico, Cattaneo y Titiunik (2014) proponen:
+\begin{enumerate}
+  \item Elegir $h$ MSE-óptimo.
+  \item \textbf{Estimar el sesgo} del ajuste lineal con un polinomio de grado 2 y \textbf{restarlo}.
+  \item Construir el IC con un error estándar que \textbf{incluye la incertidumbre} de haber estimado el sesgo (``robusto'').
+\end{enumerate}
+\begin{itemize}
+  \item Se reportan tres cosas: estimación convencional, corregida y el \textbf{intervalo robusto}.
+  \item El IC robusto es más ancho, pero tiene cobertura correcta aun con $h$ MSE-óptimo.
+\end{itemize}
+\nota{Software: \texttt{rdrobust}, \texttt{rdbwselect} (R, Stata, Python).}
+\end{frame}
+
+\begin{frame}{Monte Carlo: cobertura del IC al 95\,\%}
+1000 muestras de $n=1000$ con curvatura distinta a cada lado; efecto verdadero 2,0.
+\begin{center}\small
+\begin{tabular}{cccccc}
+\toprule
+$h$ & Sesgo conv. & Cobertura conv. & Cobertura robusta & Ancho conv. & Ancho rob.\\
+\midrule
+0,15 & $-0{,}04$ & 0,930 & 0,912 & 1,38 & 1,98\\
+0,30 & $-0{,}09$ & 0,921 & 0,932 & 0,98 & 1,43\\
+0,50 & $-0{,}21$ & 0,809 & 0,931 & 0,76 & 1,11\\
+0,75 & $-0{,}45$ & 0,206 & 0,935 & 0,63 & 0,91\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item Con $h=0{,}75$ el IC convencional \textbf{cubre solo 21\,\%} de las veces; el robusto, 94\,\%.
+  \item El robusto cuesta ancho: a $h=0{,}15$ es 43\,\% más ancho y su cobertura es algo menor (91\,\%).
+\end{itemize}
+\nota{Corrección de sesgo con ancho auxiliar $b=h$ (cuadrático local); \texttt{rdrobust} usa $b\neq h$, por lo que sus cifras difieren algo. Simulación propia.}
+\end{frame}
+
+\section{Fuzzy y diagnósticos}
+\begin{frame}{RD fuzzy: cociente de dos saltos}
+$$\hat\tau_{\text{fuzzy}}=\frac{\text{salto en }Y\ (\text{forma reducida})}{\text{salto en }P(D=1)\ (\text{primera etapa})}$$
+Ejemplo simulado: el umbral sube la probabilidad de tratarse de 0,2 a 0,8; el efecto verdadero es 3,0.
+\begin{center}\small
+\begin{tabular}{lc}
+\toprule
+Forma reducida & 1,98 (ee 0,14)\\
+Primera etapa & 0,63 (ee 0,04)\\
+LATE fuzzy $=1{,}98/0{,}63$ & \textbf{3,12}\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item Es el estimador de Wald de IV con el umbral como instrumento: siempre reportar la \textbf{primera etapa}; si es débil, el cociente es inestable.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{¿Manipulan la variable de asignación?}
+Si pueden elegir de qué lado quedar, la comparación deja de ser ``como aleatoria''.
+\begin{itemize}
+  \item \textbf{Densidad} (\texttt{rddensity}; Cattaneo, Jansson y Ma, 2020; antes McCrary): ¿es continua la densidad de $X$ en $c$?
+  \item \textbf{Balance}: las covariables previas no deben saltar en $c$.
+  \item \textbf{Placebos}: umbrales falsos donde no cambia el tratamiento, y resultados que no debieran moverse.
+  \item \textbf{Sensibilidad}: $h$, grado, kernel; \emph{donut hole} (excluir lo muy cercano al umbral).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Ejemplo simulado de manipulación (efecto verdadero 0)}
+Los más ``motivados'' que quedan justo bajo el umbral se pasan sobre él.
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+ & Obs. en $[0;0{,}1]$ vs. $[-0{,}1;0)$ & ``Efecto'' & Donut 0,1\\
+\midrule
+Sin manipulación & 222 vs.\ 235 & $-0{,}05$ (0,18) & 0,31 (0,33)\\
+Con manipulación & 315 vs.\ 142 & \textbf{1,47} (0,15) & 0,31 (0,33)\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item La manipulación fabrica un salto de 1,47 donde no hay efecto; el \textbf{conteo desparejo} lo delata.
+  \item El donut lo corrige aquí solo porque la manipulación cae dentro del donut; no es una solución general.
+\end{itemize}
+\end{frame}
+
+\section{En la práctica}
+\begin{frame}{Procedimiento en orden}
+\begin{enumerate}
+  \item \textbf{Graficar} $Y$ contra $X$ (promedios por bins) y el salto; en fuzzy, también $P(D=1)$.
+  \item \textbf{Validar}: densidad, balance de covariables, placebos.
+  \item \textbf{Elegir $h$} MSE-óptimo, kernel triangular, grado 1.
+  \item \textbf{Estimar} con \texttt{rdrobust}; reportar convencional, corregido e \textbf{IC robusto}.
+  \item \textbf{Sensibilidad}: mitad y doble de $h$, grado 2, donut, otro kernel.
+  \item \textbf{Fuzzy}: forma reducida entre primera etapa; reportar la primera etapa.
+  \item \textbf{Interpretar} el efecto como local; recordar los compliers del umbral.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Extensiones}
+\begin{itemize}
+  \item \textbf{Variable de asignación discreta}: no hay límites; se suponen formas funcionales (Lee y Card, 2008; Kolesár y Rothe, 2018).
+  \item \textbf{Aleatorización local} (\texttt{rdlocrand}): en una ventana angosta, tratar como experimento (útil con pocos datos cerca del corte).
+  \item \textbf{Varios umbrales o dimensiones} (\texttt{rdmulti}): fronteras geográficas, múltiples puntajes.
+  \item \textbf{Covariables}: pueden mejorar precisión si no saltan en $c$.
+  \item \textbf{Extrapolación} fuera del umbral (Cattaneo, Keele, Titiunik y Vazquez-Bare, 2021): requiere supuestos adicionales.
+\end{itemize}
+\end{frame}
+
+\section{Cierre}
+\begin{frame}{Ideas clave}
+\begin{enumerate}
+  \item RD compara a ambos lados de un umbral; identifica un efecto \textbf{local}.
+  \item El ancho de banda $h$ es la decisión crítica: sesgo contra varianza.
+  \item Con $h$ MSE-óptimo, el IC convencional se descentra; usar el \textbf{IC robusto con corrección de sesgo} (CCT).
+  \item Validar el diseño (densidad, balance, placebos) antes de confiar en la estimación.
+  \item Fuzzy $=$ IV en el umbral: reportar la primera etapa.
+\end{enumerate}
+\textbf{Para ampliar:} Calonico, Cattaneo y Titiunik (2014); Cattaneo, Idrobo y Titiunik (2020); Cattaneo, Jansson y Ma (2020); Gelman e Imbens (2019). Ver el capítulo 6 de \emph{Inferencia Causal} y el script \texttt{17\_rd\_moderno\_cattaneo.py}.
+\end{frame}
+\end{document}

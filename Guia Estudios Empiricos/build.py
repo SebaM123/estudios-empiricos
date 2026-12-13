@@ -21,6 +21,7 @@ TEMAS = [
     ("14", "Juegos: subjuegos y señalización", "Inducción hacia atrás, compromiso por capacidad y precio límite con criterio intuitivo (solo Python; acompaña la PPT juegos_subjuegos_senalizacion)"),
     ("15", "Costos de rivales y entrada", "Elevar costos de rivales (Cournot, dominante con franja) y sobreentrada con costo hundido (solo Python; acompaña la PPT costos_rivales_entrada)"),
     ("16", "Efectos coordinados", "Factor de descuento crítico en Cournot y Bertrand, simetría y frecuencia de interacción (solo Python; acompaña la PPT efectos_coordinados)"),
+    ("17", "RD moderno (Cattaneo)", "Cobertura del IC convencional vs. robusto con corrección de sesgo, RD fuzzy y manipulación (solo Python; acompaña la PPT regresion_discontinua)"),
 ]
 LANG = [("Python", "code", ".py"), ("R", "code_R", ".R"), ("Stata", "code_stata", ".do")]
 def buscar(carpeta, num, ext):

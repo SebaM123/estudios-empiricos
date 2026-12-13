@@ -10,13 +10,13 @@ Todo es HTML estático: se abre en el computador o en el celular, sin servidor n
 | `index.html` | Presentación de 26 diapositivas: el orden universal de 10 pasos, árbol de decisión, **fichas de implementación** (tratado, control, qué se compara, datos mínimos, supuesto), cada método con su resultado, robustez, errores clásicos y fuentes |
 | `codigo.html` | Visor de código prototipo en **Python, R y Stata**, con botón de copiar; legible desde el celular |
 | `code/`, `code_R/`, `code_stata/` | Los mismos scripts como archivos ejecutables |
-| `code/09_…` a `code/16_…` | Ocho scripts adicionales, **solo en Python**, que acompañan las clases de abajo (ver «Clases complementarias») |
+| `code/09_…` a `code/17_…` | Nueve scripts adicionales, **solo en Python**, que acompañan las clases de abajo (ver «Clases complementarias») |
 | `build.py` | Regenera `codigo.html` desde los scripts (`python3 build.py`) |
 
 Los datos son **simulados** (con verdad conocida), para ver qué recupera cada método. No hay datos reales ni confidenciales.
 
 ## Clases complementarias (diapositivas beamer)
-En `../Libro Libre Competencia/ppts/` hay ocho clases con su PDF y su fuente `.tex`; cada una tiene un script de simulación en `code/`.
+En `../Libro Libre Competencia/ppts/` hay nueve clases con su PDF y su fuente `.tex`; cada una tiene un script de simulación en `code/`.
 Todas usan datos o juegos simulados y sus conclusiones valen solo para el diseño simulado.
 
 | Clase (`ppts/`) | Script | Tema |
@@ -29,6 +29,7 @@ Todas usan datos o juegos simulados y sus conclusiones valen solo para el diseñ
 | `juegos_subjuegos_senalizacion` | `14_juegos_subjuegos_y_senalizacion.py` | Subjuegos, compromiso (Dixit) y señalización |
 | `costos_rivales_entrada` | `15_costos_rivales_y_entrada.py` | Elevar costos de rivales y sobreentrada |
 | `efectos_coordinados` | `16_efectos_coordinados_fusiones.py` | Factor de descuento crítico en fusiones |
+| `regresion_discontinua` | `17_rd_moderno_cattaneo.py` | RD moderno: ancho de banda, IC robusto con corrección de sesgo (CCT), fuzzy y manipulación |
 
 Para compilar una clase: `cd "Libro Libre Competencia/ppts" && latexmk -xelatex <clase>.tex` (usa `preambulo.tex`, tema metropolis).
 
