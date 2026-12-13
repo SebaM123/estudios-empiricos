@@ -184,6 +184,95 @@
     });
   };
 
+
+  // 7. Observables: soporte común y ponderación
+  SIMS['cap:obs'] = function () {
+    return build('ponderación y soporte común', function (P) {
+      var tau = slider(P, 'Efecto verdadero τ', 0, 5, 0.1, 2, 1), gap = slider(P, 'Diferencia de habilidad alta vs. baja en el resultado', 0, 10, 0.5, 6, 1), ph = slider(P, 'Prob. de tratarse con habilidad alta', 0.3, 0.99, 0.01, 0.8, 2), pl = slider(P, 'Prob. de tratarse con habilidad baja', 0.01, 0.7, 0.01, 0.2, 2);
+      P.render = function () {
+        var t = tau(), g = gap(), a = ph(), b = pl(), pi = 0.5;
+        var m1 = pi * a + (1 - pi) * b, sh1 = pi * a / m1, sh0 = pi * (1 - a) / (1 - m1), naive = t + g * (sh1 - sh0);
+        var ess = 1 / (pi / a + (1 - pi) / b) / m1, wmax = 1 / Math.min(a, b);
+        plot(P.cv, { cats: 1, xmax: 1, ymin: Math.min(0, naive), ymax: Math.max(naive, t, 1) * 1.2 + 0.3, ylabel: 'efecto estimado', bars: [{ l: 'Efecto verdadero', v: t, color: C.c }, { l: 'Comparación ingenua', v: naive, color: C.d }, { l: 'Ajustado por habilidad', v: t, color: C.a }] });
+        P.out.innerHTML = '<div class="stats">' + stat('Sesgo de selección', fmt(naive - t, 2)) + stat('Peso máximo en IPW', fmt(wmax, 1), '1 / min(prob. de tratarse)') + stat('Muestra efectiva de tratados con IPW', fmt(ess * 100, 0) + ' %', 'respecto del total de tratados') + '</div>' +
+          '<div class="note">Con las probabilidades por defecto (0,8 y 0,2) y diferencia de habilidad 6, el sesgo de selección es 3,6, como en el ejemplo del capítulo. Comparar dentro de cada nivel de habilidad (o ponderar por 1/prob.) recupera τ. Pero si un tipo casi nunca se trata (prob. cercana a 0), faltan comparables: los pesos explotan y la muestra efectiva se achica, es decir, falla el soporte común. El ajuste sigue siendo insesgado en teoría, pero impreciso. Solo funciona si la habilidad es todo lo que confunde.</div>';
+      };
+    });
+  };
+
+  // 8. Escalonado: TWFE con efectos heterogéneos
+  SIMS['cap:did2'] = function () {
+    return build('TWFE en adopción escalonada', function (P) {
+      var e2 = slider(P, 'Efecto en el grupo E en t = 2', 0, 8, 0.5, 1, 1), e3 = slider(P, 'Efecto en el grupo E en t = 3 (crece con el tiempo)', 0, 8, 0.5, 5, 1), l3 = slider(P, 'Efecto en el grupo L en t = 3', 0, 8, 0.5, 1, 1);
+      P.render = function () {
+        var a = e2(), b = e3(), c = l3();
+        var D = [[0, 1, 1], [0, 0, 1]], EF = [[0, a, b], [0, 0, c]], mi = [2 / 3, 1 / 3], mt = [0, 0.5, 1], num = 0, den = 0;
+        for (var i = 0; i < 2; i++) for (var t = 0; t < 3; t++) { var dt = D[i][t] - mi[i] - mt[t] + 0.5; num += dt * EF[i][t]; den += dt * dt; }
+        var twfe = num / den, att = (a + b + c) / 3, clean = a;
+        var YE = [11, 12 + a, 13 + b], YL = [15, 16, 17 + c], cfE = [11, 12, 13];
+        plot(P.cv, { xmin: 1, xmax: 3, ymin: 9, ymax: Math.max(YE[2], YL[2]) + 2, xlabel: 'período', ylabel: 'resultado', lines: [{ pts: [[1, YE[0]], [2, YE[1]], [3, YE[2]]], color: C.b, label: 'Grupo E (se trata en t = 2)' }, { pts: [[1, YL[0]], [2, YL[1]], [3, YL[2]]], color: C.a, label: 'Grupo L (se trata en t = 3)' }, { pts: [[1, cfE[0]], [2, cfE[1]], [3, cfE[2]]], color: C.c, dash: [6, 4], label: 'E sin tratamiento' }] });
+        P.out.innerHTML = '<div class="stats">' + stat('Efecto promedio verdadero (3 celdas tratadas)', fmt(att, 2)) + stat('Estimación TWFE', fmt(twfe, 2), twfe < 0 && att > 0 ? 'signo equivocado' : '') + stat('DiD limpio (E vs. L en t = 2)', fmt(clean, 2)) + '</div>' +
+          '<div class="note">Con los valores por defecto (1, 5 y 1) todos los efectos son positivos y el TWFE da −1: en t = 3 usa al grupo E, ya tratado, como control de L, y como el efecto de E sigue creciendo, esa comparación sale negativa (la «comparación prohibida»). Si los efectos son constantes en el tiempo (efecto de E en t = 3 igual al de t = 2), el problema desaparece. Los estimadores robustos (Callaway–Sant’Anna, Sun–Abraham, Borusyak–Jaravel–Spiess, de Chaisemartin–D’Haultfœuille) usan solo comparaciones limpias. Panel de 2 grupos y 3 períodos, tendencia común de 1 por período.</div>';
+      };
+    });
+  };
+
+  // 9. TWFE: pesos negativos
+  SIMS['cap:did3'] = function () {
+    return build('pesos negativos del TWFE', function (P) {
+      var ca = slider(P, 'Efecto en California (%)', -15, 5, 0.5, -5, 1), mi = slider(P, 'Efecto en Michigan (%)', -15, 5, 0.5, -10, 1), w = slider(P, 'Peso negativo que el TWFE da a Michigan', 0, 3, 0.1, 2, 1);
+      P.render = function () {
+        var a = ca(), b = mi(), ww = w(), est = function (x) { return (1 + x) * a - x * b; }, xs = []; for (var i = 0; i <= 30; i++) xs.push(i / 10);
+        var vals = xs.map(est).concat([a, b]), lo = Math.min.apply(null, vals) - 1, hi = Math.max.apply(null, vals) + 1;
+        plot(P.cv, { xmin: 0, xmax: 3, ymin: lo, ymax: hi, xlabel: 'peso negativo asignado a Michigan', ylabel: 'estimación (%)', lines: [{ pts: xs.map(function (x) { return [x, est(x)]; }), color: C.a, label: 'TWFE' }, { pts: [[0, a], [3, a]], color: C.c, dash: [6, 4], label: 'Efecto en California' }, { pts: [[0, b], [3, b]], color: C.d, dash: [6, 4], label: 'Efecto en Michigan' }], points: [{ x: ww, y: est(ww), color: C.b }] });
+        var prom = (a + b) / 2;
+        P.out.innerHTML = '<div class="stats">' + stat('Estimación TWFE', fmt(est(ww), 1) + ' %', 'pesos: ' + fmt(1 + ww, 1) + ' y ' + fmt(-ww, 1)) + stat('Promedio simple de efectos', fmt(prom, 1) + ' %') + stat('¿Signo distinto de todos los efectos?', (est(ww) > 0 && a < 0 && b < 0) || (est(ww) < 0 && a > 0 && b > 0) ? 'Sí' : 'No') + '</div>' +
+          '<div class="note">Fuera del diseño clásico, el TWFE estima un promedio ponderado de efectos por celda cuyos pesos pueden ser negativos. Con los valores por defecto, el TWFE es insesgado para «3 veces el efecto de California menos 2 veces el de Michigan»: 3·(−5) − 2·(−10) = +5 %, aunque el empleo cae en ambos estados. Con peso 0 el TWFE es solo California. Los pesos reales dependen del diseño (cuándo se trata cada grupo y su tamaño); este es el ejemplo del texto, no un cálculo para datos reales.</div>';
+      };
+    });
+  };
+
+  // 10. Más allá del promedio: efectos cuantílicos
+  SIMS['cap:mas'] = function () {
+    return build('efectos cuantílicos', function (P) {
+      var ate = slider(P, 'Efecto promedio', 0, 5, 0.1, 2.4, 1), k = slider(P, 'Cuánto crece el efecto con el cuantil', 0, 3, 0.1, 2.5, 1);
+      P.render = function () {
+        var m = ate(), kk = k(), q = function (p) { return m + kk * PhiInv(p); }, xs = []; for (var i = 5; i <= 95; i += 1) xs.push(i / 100);
+        var lo = Math.min(-0.5, q(0.05) - 0.5), hi = Math.max(q(0.95), m) + 0.8;
+        plot(P.cv, { xmin: 0, xmax: 1, ymin: lo, ymax: hi, xlabel: 'cuantil de la distribución del resultado', ylabel: 'efecto', lines: [{ pts: xs.map(function (p) { return [p, q(p)]; }), color: C.a, label: 'Efecto cuantílico (QTE)' }, { pts: [[0, m], [1, m]], color: C.b, dash: [6, 4], label: 'Efecto promedio' }], points: [{ x: 0.2, y: q(0.2), color: C.d }, { x: 0.8, y: q(0.8), color: C.c }] });
+        P.out.innerHTML = '<div class="stats">' + stat('Efecto promedio', fmt(m, 2)) + stat('Efecto en el cuantil 0,2', fmt(q(0.2), 2), 'los peor ubicados') + stat('Efecto en el cuantil 0,5', fmt(q(0.5), 2)) + stat('Efecto en el cuantil 0,8', fmt(q(0.8), 2)) + '</div>' +
+          '<div class="note">Con los valores por defecto el efecto promedio es 2,4 pero en el cuantil 0,2 es de solo 0,3 y en el 0,8 de 4,5, el patrón del ejemplo del capítulo (aquí el efecto es lineal en el cuantil normal). Con heterogeneidad 0 el promedio cuenta toda la historia. Un efecto cuantílico compara los mismos cuantiles de las dos distribuciones; interpretarlo como el efecto sobre una misma persona exige suponer que conserva su posición en la distribución (invarianza del rango).</div>';
+      };
+    });
+  };
+
+  // 11. ML: sobreajuste
+  SIMS['cap:ml'] = function () {
+    return build('sobreajuste', function (P) {
+      var deg = slider(P, 'Grado del polinomio (flexibilidad)', 1, 14, 1, 5, 0), n = slider(P, 'Observaciones de entrenamiento', 20, 200, 10, 30, 0), sg = slider(P, 'Ruido σ', 0.1, 1, 0.05, 0.4, 2);
+      var f = function (x) { return Math.sin(2.2 * x) + 0.4 * x; }, T = function (x, k) { return Math.cos(k * Math.acos(Math.max(-1, Math.min(1, x)))); };
+      function fit(xs, ys, d) {
+        var p = d + 1, A = []; for (var a = 0; a < p; a++) A.push(new Array(p + 1).fill(0));
+        xs.forEach(function (x, i) { var r = []; for (var k = 0; k < p; k++) r.push(T(x, k)); for (var a = 0; a < p; a++) { for (var b = 0; b < p; b++) A[a][b] += r[a] * r[b]; A[a][p] += r[a] * ys[i]; } });
+        for (var a = 0; a < p; a++) A[a][a] += 1e-9;
+        for (var c = 0; c < p; c++) { var mx = c; for (var r = c + 1; r < p; r++) if (Math.abs(A[r][c]) > Math.abs(A[mx][c])) mx = r; var tmp = A[c]; A[c] = A[mx]; A[mx] = tmp; for (var r = 0; r < p; r++) if (r !== c) { var q = A[r][c] / A[c][c]; for (var j = c; j <= p; j++) A[r][j] -= q * A[c][j]; } }
+        return A.map(function (row, i) { return row[p] / row[i]; });
+      }
+      var pred = function (co, x) { var s = 0; co.forEach(function (c, k) { s += c * T(x, k); }); return s; };
+      P.render = function () {
+        var d = deg(), N = n(), s = sg(), rd = seeded(11), nrm = function () { return Math.sqrt(-2 * Math.log(rd() + 1e-12)) * Math.cos(2 * Math.PI * rd()); };
+        var xs = [], ys = []; for (var i = 0; i < N; i++) { var x = rd() * 2 - 1; xs.push(x); ys.push(f(x) + s * nrm()); }
+        var grid = []; for (var j = 0; j <= 400; j++) grid.push(-1 + j / 200);
+        var tin = [], tout = [];
+        for (var dd = 1; dd <= 14; dd++) { var co = fit(xs, ys, dd), a = 0, b = 0; xs.forEach(function (x, i) { var e = pred(co, x) - ys[i]; a += e * e; }); grid.forEach(function (x) { var e = pred(co, x) - f(x); b += e * e; }); tin.push([dd, a / N]); tout.push([dd, b / grid.length + s * s]); }
+        var best = tout.reduce(function (m, v) { return v[1] < m[1] ? v : m; }, tout[0]), top = Math.min(Math.max.apply(null, tout.map(function (v) { return v[1]; })), best[1] * 8);
+        plot(P.cv, { xmin: 1, xmax: 14, ymax: top, xlabel: 'grado del polinomio', ylabel: 'error cuadrático medio', lines: [{ pts: tin, color: C.a, label: 'Error en la muestra' }, { pts: tout.map(function (v) { return [v[0], Math.min(v[1], top)]; }), color: C.d, label: 'Error en datos nuevos' }], points: [{ x: d, y: tin[d - 1][1], color: C.a }, { x: d, y: Math.min(tout[d - 1][1], top), color: C.d }] });
+        P.out.innerHTML = '<div class="stats">' + stat('Error en la muestra', fmt(tin[d - 1][1], 3)) + stat('Error en datos nuevos', fmt(tout[d - 1][1], 3), 'incluye el ruido σ² = ' + fmt(s * s, 2)) + stat('Grado con menor error en datos nuevos', fmt(best[0], 0)) + '</div>' +
+          '<div class="note">El error dentro de la muestra baja siempre al agregar flexibilidad, porque el modelo memoriza el ruido; el error en datos nuevos tiene un mínimo y luego explota. Más datos desplazan el mínimo hacia modelos más flexibles. Por eso en inferencia causal el ML se usa para las funciones auxiliares, con ortogonalización y cross-fitting, y no para decidir el efecto causal. Simulación propia (semilla fija, función suave más ruido), no la del gráfico del capítulo.</div>';
+      };
+    });
+  };
+
   var chaps = document.querySelectorAll('section.chap');
   [].forEach.call(chaps, function (c) {
     var h = c.querySelector('h1'); if (!h || !SIMS[h.id]) return;
