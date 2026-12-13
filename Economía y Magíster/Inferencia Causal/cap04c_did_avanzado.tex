@@ -1,0 +1,839 @@
+\chapter{DiD avanzado: covariables, TWFE y diseños generales}\label{cap:did3}
+
+\section{DiD no lineal, cuantiles, instrumentos, paneles desbalanceados, ponderación y derrames (de Chaisemartin y D'Haultfœuille, 3.7--3.9)}\label{sec:noline}
+\subsection{Resultados limitados: binarios y no negativos}
+Con un resultado binario, el contrafactual por DiD, $\bar Y^1_1+\bar Y^0_2-\bar Y^0_1$, puede salir fuera de $[0,1]$ (si el promedio del tratado es $0.8$ y el control sube de $0.4$ a $0.7$, queda $1.1$). Blundell et al.\ (2004) y Wooldridge (2023) proponen tendencias paralelas en una escala transformada: $L^{-1}(\E[\bar Y^1_2(0)])-L^{-1}(\E[\bar Y^1_1(0)])=L^{-1}(\E[\bar Y^0_2(0)])-L^{-1}(\E[\bar Y^0_1(0)])$ para una función $L$ estrictamente creciente con valores en $[0,1]$ (con $L$ identidad se recupera PT). Entonces $\E[\bar Y_2^1(0)]=L\big(L^{-1}(\bar Y^1_1)+L^{-1}(\bar Y^0_2)-L^{-1}(\bar Y^0_1)\big)$ y el efecto es $\hat\beta^{fe,bin}=\bar Y^1_2-L\big(L^{-1}(\bar Y^1_1)+L^{-1}(\bar Y^0_2)-L^{-1}(\bar Y^0_1)\big)=L(\hat\theta_0+\hat\theta_1+\hat\theta_2+\hat\theta_3)-L(\hat\theta_0+\hat\theta_1+\hat\theta_2)$, con $\hat\theta$ los coeficientes de un \textbf{logit o probit} de $Y$ sobre una constante, $D_g$, $\ind{t=2}$ y $D_g\ind{t=2}$ (Puhani, 2012). Recomendado con resultados binarios: casi tan simple como el DiD lineal y apoyado en un supuesto parcialmente testeable que puede ser más plausible. Con resultados \emph{no negativos}, regresión de \textbf{Poisson} sobre las mismas variables: supone PT sobre el \emph{logaritmo} del promedio del resultado sin tratamiento ($L^{-1}=\ln$; Wooldridge, 2023).
+
+\subsection{Sensibilidad a la forma funcional}
+Tendencias paralelas son invariantes a transformaciones \emph{afines} de $Y$ pero \textbf{no} a las no lineales: pueden valer en niveles y no en logs, y los DiD pueden dar resultados opuestos (Meyer, Viscusi y Durbin, 1995: no hallan efecto de los beneficios por accidente sobre la duración de la lesión en niveles, pero sí sobre su logaritmo). \textbf{Intuición numérica:} control con $Y_{1,t}=t$ y tratado con $Y_{2,t}=2t$: DiD en niveles $=(4-2)-(2-1)=1$, DiD en logs $=\ln4-\ln2-(\ln2-\ln1)=0$. La sensibilidad viene de que los \emph{niveles iniciales} son muy distintos; si coinciden en $t=1$ ($Y_{2,1}=Y_{1,1}$), el signo no depende de $h$. Roth y Sant'Anna (2023): PT vale para toda $h$ estrictamente creciente si y solo si la \emph{función de distribución} del resultado sin tratamiento sigue tendencias paralelas, $P(Y_2(0)\le y\mid D=1)-P(Y_1(0)\le y\mid D=1)=P(Y_2(0)\le y\mid D=0)-P(Y_1(0)\le y\mid D=0)$ (supuesto fuerte, pero con implicancia testeable: $y\mapsto P(Y_1\le y\mid D=1)+P(Y_2\le y\mid D=0)-P(Y_1\le y\mid D=0)$ debe ser creciente; test de Kim y Wooldridge, 2024, paquete \texttt{ddid}).
+\paragraph{¿Cuándo preocuparse?} La media también es sensible a la forma funcional: $\E[h(Y_2(d))]\ne h(\E[Y_2(d)])$, de modo que un DiD positivo en niveles y negativo en logs implica o que PT falla en alguna escala, o que $ATT>0$ pero $ATT_{ln}<0$. \textbf{No es un problema} si (i) la pregunta dicta la forma funcional (p.\,ej. la semi-elasticidad promedio $ASE=\E(Y_2(1)/Y_2(0)-1\mid D=1)$, que no se puede estimar con DiD estándar pero se aproxima con $ATT_{ln}$ si el cambio relativo es pequeño: usar DiD sobre $\ln Y$), o (ii) se es indiferente entre formas y los tests de pretendencias detectan en cuáles falla PT (se usa la que pasa; si solo una pasa, esa). También se puede normalizar el ATT en niveles por $\E(Y_2(0)\mid D=1)$ para obtener la semi-elasticidad del promedio $SEA=ATT/\E(Y_2(0)\mid D=1)$. \textbf{Sí es un problema} si se quiere $ATT_h$ para \emph{toda} $h$ (objetivo ambicioso, que permite estimar todos los efectos cuantílicos), o si no se es indiferente y las pretendencias no detectan la falla (poco poder, o no se está dispuesto a extrapolar el pasado). Además, elegir la forma funcional por pre-tests puede sesgar y distorsionar la inferencia (tema abierto).
+
+\subsection{Efectos cuantílicos en DiD}
+$QTE(\tau)=F^{-1}_{Y_2(1)|D=1}(\tau)-F^{-1}_{Y_2(0)|D=1}(\tau)$ y $ATT=\int_0^1QTE(\tau)d\tau$. Tres enfoques (cap.~\ref{cap:mas}):
+\begin{itemize}[leftmargin=*]
+\item \textbf{Tendencias paralelas en la fda} (la condición de Roth y Sant'Anna): se identifica $F_{Y_2(0)|D=1}$ como $F_{Y_1|D=1}+F_{Y_2|D=0}-F_{Y_1|D=0}$ (si resulta creciente) y $QTE(\tau)=F^{-1}_{Y_2|D=1}(\tau)-\big(F_{Y_1|D=1}+F_{Y_2|D=0}-F_{Y_1|D=0}\big)^{-1}(\tau)$ (Kim y Wooldridge, 2024; \texttt{ddid}). Invariante a la forma funcional.
+\item \textbf{DiD cuantílico} (Poterba, Venti y Wise, 1995; Meyer et al., 1995): DiD sobre cada cuantil, $\hat F^{-1}_{Y_2|D=1}(\tau)-\hat F^{-1}_{Y_1|D=1}(\tau)-\big(\hat F^{-1}_{Y_2|D=0}(\tau)-\hat F^{-1}_{Y_1|D=0}(\tau)\big)$, el coeficiente de la interacción en una regresión cuantílica (\texttt{qreg}, \texttt{sqreg}, \texttt{qreg2}; R: \texttt{quantreg}). \emph{No} es invariante a la forma funcional, pero se puede imponer solo en cuantiles concretos (p.\,ej. la mediana), y entonces los tests de pretendencias son sencillos.
+\item \textbf{Changes-in-Changes} (Athey e Imbens, 2006): $\hat F^{-1}_{Y_2|D=1}(\tau)-\hat F^{-1}_{Y_2|D=0}\big(\hat F_{Y_1|D=0}(\hat F^{-1}_{Y_1|D=1}(\tau))\big)$. Supone $Y_t(0)=h_t(U_t)$ con $h_t$ estrictamente creciente y $U_2\mid D=d\sim U_1\mid D=d$: tendencias paralelas \emph{entre cuantiles que coinciden en el nivel inicial} ($\tau$ del tratado y $\tau'$ del control). Invariante a la forma funcional, pero no son tendencias paralelas (no implica PT en la media). Paquetes: \texttt{fuzzydid}, \texttt{cic} (Stata), \texttt{qte} (R).
+\end{itemize}
+
+\subsection{DiD con variable instrumental (IV-DiD)}
+Cuando es más plausible suponer tendencias paralelas respecto de un \emph{instrumento} binario $Z_t=\ind{t=2}Z$ que respecto del tratamiento (p.\,ej. la elasticidad-precio cuando los precios responden a shocks de demanda, pero los impuestos sirven de instrumento). Supuestos (de Chaisemartin, 2010): (3.42) tendencias paralelas \emph{en forma reducida} del resultado, (3.43) tendencias paralelas de la primera etapa, (3.44) monotonía. Entonces el efecto sobre compliers del grupo instrumentado es el \textbf{Wald-DID}
+\[
+\E\big(Y_2(1)-Y_2(0)\mid D_2(1)>D_2(0),Z=1\big)=\frac{\E(Y_2-Y_1\mid Z=1)-\E(Y_2-Y_1\mid Z=0)}{\E(D_2-D_1\mid Z=1)-\E(D_2-D_1\mid Z=0)},
+\]
+equivalente a un 2SLS-TWFE con $\ind{t=2}Z_g$ como instrumento excluido (Hudson, Hull y Liebersohn, 2015). \begin{ojo}[¿Es IV-DiD «tan creíble» como DiD?]
+El libro concluye que \textbf{menos}: depende de \emph{dos} supuestos de tendencias paralelas (parcialmente testeables y a veces con poco poder), y el de forma reducida \emph{restringe la heterogeneidad de efectos} (por ejemplo, exige que el efecto de quienes ya estaban tratados en $t=1$ sea constante en el tiempo y que los efectos de quienes entran y salen sean iguales). Es difícil de racionalizar sin imponer esas restricciones. En el cap.~8 del libro hay una versión de forma reducida que restringe menos.
+\end{ojo}
+
+\subsection{Paneles desbalanceados}
+Hay celdas $(g,t)$ con $Y_{g,t}$ faltante (no se recogió o el grupo no existe en $t$). Un TWFE de event study «ingenuo» sobre las celdas observadas estima $\frac1{G_{1,T_0+\omega}}\sum Y_{g,T_0+\omega}-\frac1{G_{1,T_0}}\sum Y_{g,T_0}-(\cdots)_{control}$, que mezcla las tendencias con \emph{efectos de composición} (los grupos faltantes difieren entre períodos): su supuesto de tendencias paralelas (3.51) no se deduce de PT y es difícil de racionalizar. \textbf{Recomendación:} calcular el DiD solo con los grupos observados en $T_0$ \emph{y} en $T_0+\omega$ (una regresión de $Y_{g,t}$ en esos dos períodos, con constante, $D_g$ y $\ind{t=T_0+\omega}D_g$): $\hat\beta^{fe,imb}_\omega$, insesgado bajo (3.52), que \emph{sí} está implicado por PT. Para los grupos observados en $T_0+\omega$ pero no en $T_0$, se pueden usar DiD con $T_0-1$, $T_0-2$, etc.\ como base y promediar con pesos por número de tratados.
+
+\subsection{Ponderación}
+Con pesos $W_{g,t}$, el coeficiente ponderado es $\hat\beta^{fe,W}_\omega=\sum_{D_g=1}W^n_{g,T_0+\omega}Y_{g,T_0+\omega}-\sum_{D_g=1}W^n_{g,T_0}Y_{g,T_0}-(\cdots)_{control}$ con pesos normalizados. Estima $ATT^W_\omega=\sum_{D_g=1}W^n_{g,T_0+\omega}TE_{g,\omega}$: ¿es un parámetro más interesante? Sí, si importan las \emph{personas} y no las comunas (ponderar por población) o si se usan pesos muestrales de encuestas (si no, hay sesgo de selección: Wooldridge, 2007; Solon, Haider y Wooldridge, 2015). \textbf{Advertencias:} (i) con pesos \emph{variables en el tiempo} el supuesto cambia a «tendencias paralelas de un promedio ponderado» (3.53); con pesos \emph{invariantes} sí alcanza PT; (ii) los ICs asintóticos necesitan más grupos con pesos (pocos grupos con peso enorme reducen el tamaño efectivo de la muestra: usar $G^*$ de Carter, Schnepel y Steigerwald, 2017, \texttt{clusteff}; confiar en aproximaciones asintóticas solo si $G^*>50$; no hay medida del número efectivo de tratados y controles todavía); (iii) si el tratamiento afecta los pesos (p.\,ej. la población), usar \textbf{pesos invariantes determinados antes del tratamiento} ($W_{g,1}$ o $W_{g,T_0}$), porque (3.55) no es testeable por placebo. Para ver si el tratamiento afecta los pesos, estimar un event study sin ponderar con $W_{g,t}$ como resultado.
+
+\subsection{Derrames (cap.~3.9.3)}
+Derrames geográficos a controles cercanos (una comuna sube el salario mínimo y los vecinos van a trabajar allá; la contaminación del aire cruza comunas) violan SUTVA: un TWFE que los ignora no estima el efecto total promedio sino «el efecto total menos la proporción de controles afectados por el efecto indirecto promedio» (Clarke, 2017; Butts, 2021): sesgo de atenuación si el indirecto tiene el mismo signo pero es menor. Si hay controles \emph{no afectados} (lejos de todo tratado), un TWFE restringido a tratados y no afectados estima el efecto total (lo que justifica excluir las zonas aledañas), y otro restringido a afectados y no afectados estima el efecto indirecto. Con derrames \emph{entre mercados} (un subsidio al producto A reduce la demanda del sustituto B), se puede pasar al nivel de mercado (cambia la pregunta: efecto agregado) o, si hay mercados sin tratar sin derrames, estimar el efecto directo (DiD en A) y el de derrame (DiD en B).
+
+\section{Covariables, tendencias lineales, triples diferencias y outcome rezagado}\label{sec:covariables}
+
+Esta sección sigue el cap.~4.1 de de Chaisemartin y D'Haultfœuille (2025). Se trabaja en el diseño clásico (CLA) y, salvo aviso, sin efectos dinámicos (ND). Es la respuesta a la pregunta: \emph{«¿qué hago si no creo en tendencias paralelas incondicionales?»}
+
+\subsection{Tendencias paralelas condicionales}
+Sea $X_g$ un vector de controles (tratados como no aleatorios). El supuesto \textbf{CPT} dice que $E[Y_{g,2}(0)-Y_{g,1}(0)]=m(X_g)$: dos grupos con el mismo $X_g$ tienen la misma evolución esperada sin tratamiento, pero grupos con distinto $X_g$ pueden tener evoluciones distintas. Es más débil (más creíble) que PT. La versión lineal \textbf{LPT} impone $m(x)=\gamma_2+x'\lambda$.
+
+\begin{ojo}[Niveles o primeras diferencias de las covariables]
+Controlar por $X_{g,1}$ (nivel de base) solo exige que no haya anticipación sobre las covariables: el tratamiento aún no existe en $t=1$. Controlar por $X_{g,2}-X_{g,1}$ exige que el tratamiento \emph{no afecte} las covariables; si las afecta, es un problema de «bad controls». Prefiere niveles de base salvo que puedas descartar efectos sobre las covariables.
+\end{ojo}
+
+\subsection{Por qué la regresión TWFE con controles puede fallar}
+La regresión natural es $Y_{g,t}=\alpha_g+\gamma_2 1\{t=2\}+X_{g,1}'\lambda 1\{t=2\}+\beta D_{g,t}+\varepsilon_{g,t}$. Aunque sin controles TWFE es insesgado en el diseño clásico, \textbf{con controles no lo es} si los efectos son heterogéneos y correlacionados con $X_{g,1}$. Con $X_{g,1}$ unidimensional:
+\[
+E[\hat\beta^{fe}_X]=ATT+w_1(\mu_{X,1}-\mu_{X,0})\,\delta_X=\sum_{g:D_g=1}W_g\,TE_{g,2},
+\]
+donde $\delta_X$ es el coeficiente de una regresión infactible de $TE_{g,2}$ sobre $X_{g,1}$ entre tratados, y $w_1=G_1\sigma^2_{X,1}/(G_0\sigma^2_{X,0}+G_1\sigma^2_{X,1})$. Los pesos $W_g$ suman 1 pero pueden ser \emph{negativos}. Intuición: la regresión intenta hacer dos cosas a la vez (estimar el efecto de $X$ sobre la evolución sin tratamiento y el efecto del tratamiento), y $\hat\lambda$ absorbe también la correlación entre $X$ y el efecto. Si $\delta_X\neq 0$ y $\mu_{X,1}\neq\mu_{X,0}$, hay sesgo. Además, en general no se cumple la propiedad de \emph{no sign reversal}.
+
+\subsection{Estimadores DiD con controles}
+\begin{description}
+\item[Regresión de resultado ($DID_{X,or}$).] Paso 1: regresar $Y_{g,2}-Y_{g,1}$ sobre $X_g$ \emph{solo entre controles}, obteniendo $\hat\gamma_2^{or},\hat\lambda^{or}$. Paso 2:
+\[
+DID_{X,or}=\frac1{G_1}\sum_{g:D_g=1}\Big(Y_{g,2}-Y_{g,1}-(\hat\gamma_2^{or}+X_g'\hat\lambda^{or})\Big).
+\]
+Es insesgado para el ATT bajo LPT (Teorema 6): a cada tratado se le resta su evolución predicha sin tratamiento.
+\item[Reponderación por propensity score ($DID_{X,ps}$, Abadie 2005).] Se estima $\hat p(X_g)=P(D_g=1\mid X_g)$ (logit/probit) y
+\[
+DID_{X,ps}=\frac1{G_1}\sum_{D_g=1}\Delta Y_g-\frac1{G_0}\sum_{D_g=0}\frac{\hat p(X_g)}{1-\hat p(X_g)}\frac{G_0}{G_1}\Delta Y_g .
+\]
+Da más peso a los controles que «se parecen» a los tratados. Requiere \emph{overlap} ($p(X_g)\le 1-\epsilon$); regla de Crump et al.\ (2009): descartar grupos con $\hat p>0{,}9$.
+\item[Doblemente robusto ($DID_{X,dr}$, Sant'Anna y Zhao 2020).] Aplica la reponderación a $\Delta Y_g-(\hat\gamma_2^{or}+X_g'\hat\lambda^{or})$. Es consistente si \emph{cualquiera} de los dos modelos (lineal para $m$, o el del propensity score) está bien especificado.
+\item[No paramétrico con pocos valores de $X$.] Si $X_g$ toma pocos valores (estado, sector), se regresa $\Delta Y$ sobre efectos fijos de cada valor entre controles: \emph{tendencias específicas por estado/sector} sin forma funcional. Supone que unidades del mismo estado/sector evolucionarían igual sin tratamiento.
+\item[DML con muchos valores de $X$.] Con controles continuos: ML (lasso, bosques) para $m(X)$ y $p(X)$, estimador doblemente robusto y \emph{cross-fitting} (dividir en dos submuestras, entrenar en una y evaluar en la otra, luego promediar).
+\end{description}
+
+\subsection{Tendencias lineales específicas por grupo}
+El supuesto \textbf{CDLT} (desviaciones comunes de tendencias lineales) permite $E[Y_{g,t}(0)-Y_{g,t-1}(0)]=\gamma_t+\kappa_g$: cada grupo tiene su pendiente, pero todos se desvían igual en cada período. Equivale a PT en la \emph{primera diferencia} del resultado. El estimador de Mora y Reggio compara \emph{segundas diferencias}; con $T=5$ y $T_0=3$:
+\[
+DID_{tr\text{-}lin}=\frac1{G_1}\sum_{D_g=1}\big(Y_{g,4}-Y_{g,3}-(Y_{g,3}-Y_{g,2})\big)-\frac1{G_0}\sum_{D_g=0}\big(\cdots\big),
+\]
+y para el efecto a dos períodos se usa $Y_{g,5}-Y_{g,3}-2(Y_{g,3}-Y_{g,2})$ (se multiplica por dos porque la diferencia larga incorpora $2\kappa_g$). El test de pretendencia es $\Delta Y_{g,2}-\Delta Y_{g,3}$ entre tratados y controles.
+
+\begin{ojo}[No uses TWFE con tendencias lineales por grupo]
+La regresión con $t\cdot 1\{g=g'\}$ estima $\kappa_g$ con toda la muestra, así que la tendencia de un grupo tratado se contamina con su evolución \emph{posterior} al tratamiento (p.\,ej.\ si el efecto crece con la exposición). Sesga $\hat\beta$. En event study, además, las tendencias pueden ser colineales con los indicadores de tiempo relativo. Usa el estimador por segundas diferencias (\texttt{trends\_lin} en \texttt{did\_multiplegt\_dyn}).
+\end{ojo}
+
+\subsection{Triples diferencias}
+Con datos $(i,g,t)$ donde algunos individuos son elegibles ($X=1$, p.\,ej.\ mujeres) y otros no ($X=0$), sea $Y_{x,g,t}$ el promedio por elegibilidad. El supuesto es
+$E[Y_{1,g,2}(0)-Y_{0,g,2}(0)-(Y_{1,g,1}(0)-Y_{0,g,1}(0))]$ no depende de $g$: la \emph{brecha} elegibles–inelegibles evoluciona igual en todos los grupos. Entonces
+\[
+TRI\text{-}D=\frac1{G_1}\sum_{D_g=1}\big(\Delta Y_{1,g}-\Delta Y_{0,g}\big)-\frac1{G_0}\sum_{D_g=0}\big(\Delta Y_{1,g}-\Delta Y_{0,g}\big)
+\]
+es insesgado. No es ni más fuerte ni más débil que PT; sí es más débil que exigir PT por separado para elegibles e inelegibles. Con un período previo adicional se testea comparando la evolución de la brecha de $t=0$ a $1$.
+
+\subsection{¿Cuándo incluir controles?}
+\begin{cuando}[Recomendaciones prácticas]
+\begin{itemize}
+\item \textbf{Ganar precisión no es una razón.} Bajo homocedasticidad y PT válido con y sin covariables, la varianza asintótica del estimador \emph{sin} covariables es siempre menor. Es distinto a un RCT.
+\item La única razón es hacer creíble un supuesto condicional. Si las pretendencias sin controles son precisas y no significativas, no hay motivo para controlar.
+\item Si las pretendencias sin controles son grandes, significativas o imprecisas, controlar se justifica \emph{si} con covariables se achican. Pero eso es pretest: puede sesgar la inferencia (Roth 2022).
+\item Elegir controles abre la puerta al \emph{specification searching}; predeclarar es difícil en datos observacionales.
+\end{itemize}
+\end{cuando}
+
+\subsection{Heterogeneidad de efectos bajo tendencias condicionales}
+El mejor predictor lineal $\delta_{1,X}=(\sum_{D_g=1}X_gX_g')^{-1}\sum_{D_g=1}X_g\,TE_{g,2}$ se estima por
+\[
+\hat\delta^{cpt}_{1,X}=\Big(\sum_{D_g=1}X_gX_g'\Big)^{-1}\sum_{D_g=1}X_g\big(\Delta Y_g-(\hat\gamma_2^{or}+X_g'\hat\lambda^{or})\big),
+\]
+insesgado bajo LPT. Frente al estimador de regresión simple, descansa en supuestos distintos (no anidados, ambos testeables con placebos), pero es en dos pasos y no hay comandos que den su varianza. La función CATT no lineal tiene pocos estimadores implementados (Lu, Nie y Wager 2019).
+
+\subsection{Controlar por el outcome rezagado}
+\paragraph{Modelo AR(1).} Si $Y_{g,t}(0)=\alpha_g+\gamma_t+\rho Y_{g,t-1}(0)+\epsilon_{g,t}$, con $|\rho|<1$ y un proceso que \emph{ya alcanzó el estado estacionario} (empezó hace mucho), se puede invertir y obtener $Y_{g,t}(0)=\tilde\alpha_g+\tilde\gamma_t+\tilde\epsilon_{g,t}$: es exactamente el modelo TWFE, es decir PT incondicional. \textbf{No hace falta controlar por el rezago}, y esto no exige efectos homogéneos. En el otro extremo, con $T=2$ y un proceso que parte en $t=1$, $Y_2(0)-Y_1(0)$ depende de $(\rho-1)Y_1(0)$ y PT falla: ahí sí hay que condicionar.
+
+\begin{ojo}[Sesgo de Nickell]
+Con efectos fijos y $Y_{g,t-1}$ como regresor, el estimador TWFE es sesgado e inconsistente cuando $G\to\infty$ y $T$ es fijo, porque $Y_{g,t-1}-\bar Y_{g,1:T-1}$ está mecánicamente correlacionado con el residuo demeaned. Soluciones: primeras diferencias instrumentadas con rezagos (Arellano–Bond; riesgo de instrumentos débiles) o corrección analítica (Kiviet). Ambas suponen efectos homogéneos; Klosin (2024) permite heterogeneidad restringida.
+\end{ojo}
+
+\paragraph{Autoselección y dip de Ashenfelter.} Si los grupos se tratan tras un shock negativo (Ashenfelter 1978: los trabajadores que se capacitan sufren una caída previa de ingresos), y los shocks son persistentes, PT falla. Se podría suponer PT \emph{condicional al resultado base}: $E[Y_{g,2}(0)-Y_{g,1}(0)]=m(Y_{g,1}(0))$. Pero comparar $\Delta Y$ a igual $Y_{g,1}$ equivale a comparar $Y_{g,2}$: es un \emph{estimador de matching}, no un DiD.
+
+\begin{ojo}[Regresión a la media: ejemplo de juguete]
+Sin efecto del tratamiento: tratados con $Y(0)\in\{1,2\}$ equiprobables, controles con $Y(0)\in\{0,1\}$, independientes en el tiempo. El DiD tiene esperanza $0$ (insesgado). El matching condicional en $Y_1=1$ compara tratados (media 1,5 en $t=2$) con controles (media 0,5): esperanza $1$, un sesgo espurio de $1$, porque ambos «revierten» a sus medias distintas.
+\end{ojo}
+
+\textbf{Recomendaciones.} Con más de dos períodos, calcula un matching placebo ($Y_{T_0}$ de tratados y controles con igual $Y_{T_0-1}$); puedes igualar en rezagos más antiguos o en varios rezagos a la vez (menos probable igualar en shocks transitorios), lo que conecta con el control sintético. Lo mismo vale si el tratamiento es función del resultado base ($D_g=f(Y_{g,T_0})$, como umbral de empleados): un estimador de pretendencia ayuda a detectar sesgo por regresión a la media.
+
+\subsection{Comandos y aplicación}
+\begin{stata}
+* DiD con controles: or, ps y dr (controles = Delta X_g, o se usa X_{g,1})
+drdid y x1 x2, ivar(id) time(t) treatment(d)
+* Event study con controles / tendencias no paramétricas / lineales
+did_multiplegt_dyn y g t d, effects(21) placebo(18) trends_nonparam(patents1900)
+did_multiplegt_dyn y g t d, controls(x1 x2)
+did_multiplegt_dyn y g t d, trends_lin
+\end{stata}
+Con covariables variantes en el tiempo, \texttt{drdid} usa $X_{g,1}$ si se le da $X_{g,t}$; con covariables fijas en \texttt{did\_multiplegt\_dyn} hay que definirlas como $X_g\times t$. Para DML, usa cualquier comando de DML transversal con resultado $Y_{g,2}-Y_{g,1}$.
+
+\paragraph{Aplicación (licencias obligatorias, Moser–Voena).} Se re-estima el event study controlando por la interacción entre patentes en 1900 y efectos fijos de año. Las pretendencias y los efectos son similares a los de la versión sin controles, y el test F de pretendencias nulas sigue rechazándose (p $<0{,}001$): los datos no dan más apoyo a PT condicional que a incondicional. \texttt{did\_multiplegt\_dyn} con \texttt{trends\_nonparam} da resultados casi idénticos a la regresión TWFE con controles; aquí el sesgo de TWFE no es preocupante, probablemente porque el control casi no varía (88\,\% de las subclases no tenía patentes en 1900).
+
+\section{Alternativas a tendencias paralelas: efectos fijos interactivos, control sintético, SDID y tendencias acotadas}\label{sec:alternativas}
+
+Esta sección sigue los caps.~4.2 y 4.3 de de Chaisemartin y D'Haultfœuille (2025). Complementa lo ya visto sobre SC/SDID y HonestDiD con el \emph{modelo que hay detrás}, sus supuestos y cuándo conviene (o no) abandonar DiD.
+
+\subsection{DiD frente a IFE, SC y SDID: ventajas y desventajas}
+\begin{cuando}[Comparación]
+\begin{itemize}
+\item \textbf{Aplicabilidad.} IFE, SC y SDID exigen \emph{muchos períodos pre-tratamiento} $T_0$; DiD funciona con pocos.
+\item \textbf{Identificación.} Usan un modelo factorial para $Y(0)$, mucho más débil que el TWFE de DiD, pero que debe valer en \emph{muchos} períodos; DiD solo necesita TWFE alrededor de la fecha de adopción.
+\item \textbf{Estimación.} SDID a veces es más preciso que DiD, pero IFE/SC/SDID requieren parámetros de ajuste sin regla teórica de elección.
+\item \textbf{Placebos.} Testear PT es fácil (pretendencias); testear los supuestos de IFE/SC/SDID es mucho menos directo y poco estudiado.
+\end{itemize}
+\end{cuando}
+
+\subsection{Efectos fijos interactivos (IFE)}
+PT equivale a $Y_{g,t}(0)=\alpha_g+\gamma_t+\epsilon_{g,t}$. Hsiao–Ching–Wan, Gobillon–Magnac y Xu (2017) la amplían a
+\[
+Y_{g,t}(0)=\alpha_g+\gamma_t+\sum_{r=1}^R\lambda_{g,r}f_{t,r}+\epsilon_{g,t},
+\]
+donde $f_{t,r}$ son \emph{factores} (shocks comunes por período) y $\lambda_{g,r}$ las \emph{cargas} específicas de cada grupo. Ejemplo: si $f_{t,1}$ es el estado de la economía, un $\lambda_{g,1}$ grande es un grupo muy sensible al ciclo; uno negativo, contracíclico. Así se permiten tendencias diferenciales: $E[Y_{g,t}(0)-Y_{g,t-1}(0)]=\gamma_t-\gamma_{t-1}+\sum_r\lambda_{g,r}(f_{t,r}-f_{t-1,r})$.
+
+\paragraph{Algoritmo de Xu (2017), sobre Bai (2009).}
+\begin{enumerate}
+\item Con solo los controles: regresar $Y$ sobre efectos fijos de grupo y período; sobre los residuos $\hat\epsilon_{g,t}$ hallar factores y cargas que minimizan $\sum_{g:D_g=0}\sum_t(\hat\epsilon_{g,t}-\sum_r\lambda_{g,r}f_{t,r})^2$.
+\item Para cada grupo tratado, regresar $Y_{g,t}-\hat\gamma_t$ sobre una constante y $(\hat f_{t,r})$ usando $t\le T_0$: da $\hat\alpha_g,\hat\lambda_{g,r}$.
+\item Estimar $\hat\beta^{ife}_\omega=\frac1{G_1}\sum_{D_g=1}\big[Y_{g,T_0+\omega}-(\hat\alpha_g+\hat\gamma_{T_0+\omega}+\sum_r\hat\lambda_{g,r}\hat f_{T_0+\omega,r})\big]$.
+\end{enumerate}
+Es un \emph{estimador de imputación} como el visto antes, pero el contrafactual se imputa con el modelo IFE en vez del TWFE.
+
+\begin{ojo}[Qué hay que tener presente con IFE]
+\begin{itemize}
+\item \textbf{Asintótica:} requiere $G_0,T_0,G_1\to\infty$ (TWFE solo necesita $G_0,G_1$). Las simulaciones de Xu sugieren cobertura cercana a la nominal con $\approx15$ períodos pre, pero no están calibradas a datos reales. El bootstrap paramétrico de Xu no tiene validez demostrada.
+\item \textbf{Factores débiles:} si cargas o factores varían poco, el estimador puede sesgarse y los IC distorsionarse; el investigador no sabe ex ante si los factores son fuertes (Armstrong–Weidner–Zeleneev proponen IC robustos, sin extensión aún a imputación con efectos heterogéneos).
+\item \textbf{Número de factores $R$:} se elige por validación cruzada (estimar con $R$ factores, dejar fuera un período, predecir controles, promediar el ECM; repetir y escoger el $R$ de menor ECM).
+\item \textbf{Testear el modelo:} el placebo ingenuo (imputar pre-períodos) da $\approx 0$ \emph{mecánicamente}. Hay que re-estimar fingiendo que el tratamiento ocurre en $T_0+1-P$ y mirar los $P$ placebos (a costa de reducir a $T_0-P$ los períodos para estimar cargas).
+\end{itemize}
+\end{ojo}
+
+\subsection{Control sintético (SC)}
+Con un solo tratado ($G_1=1$) y tratamiento en $T=T_0+1$, el SC canónico (Abadie–Diamond–Hainmueller 2010) imputa $\hat Y_{G,T}(0)=\sum_{g<G}\hat w_gY_{g,T}$, con $\hat w$ minimizadores de
+\[
+\sum_{t=1}^{T-1}\Big(Y_{G,t}-\sum_{g<G}w_gY_{g,t}\Big)^2,\quad w_g\ge0,\ \sum_g w_g=1,
+\]
+y $\hat\beta^{sc}=Y_{G,T}-\hat Y_{G,T}(0)$: el promedio ponderado de controles cuya trayectoria pre se parece más a la del tratado. Elegir otras características para igualar abre espacio a \emph{specification searching} (Ferman–Pinto–Possebom 2020); la versión canónica evita eso.
+
+\paragraph{Intuición bajo el modelo IFE.} Si $\sum\hat w_gY_{g,t}\approx Y_{G,t}$ para todo $t\le T_0$, entonces los efectos fijos y las cargas del sintético reproducen los del tratado: $\sum_g\hat w_g\alpha_g\approx\alpha_G$ y $\sum_g\hat w_g\lambda_{g,r}\approx\lambda_{G,r}$. Ferman (2021) muestra insesgamiento asintótico cuando $T_0,G\to\infty$ y existen pesos positivos $w^*$ que lo logran y no son demasiado esparcidos.
+
+\begin{cuando}[SC vs. DiD: ¿cuál supuesto es más débil?]
+\begin{itemize}
+\item SC solo exige que \emph{algún promedio ponderado} de controles tenga la misma tendencia contrafactual; DiD exige que el promedio \emph{simple} la tenga. Eso es más débil para SC.
+\item Pero DiD con tendencias lineales sigue siendo consistente si $Y(0)=\alpha_g+\gamma_t+\kappa_gt+\epsilon$, mientras SC falla si $\kappa_G$ no está en la envoltura convexa de los $\kappa_g$ (Arboleda Cárcamo 2024).
+\item SC puede preferirse a IFE (aunque sus supuestos sean más fuertes) porque no obliga a elegir $R$ ni a estimar factores y cargas.
+\end{itemize}
+\end{cuando}
+
+\paragraph{Inferencia con un solo tratado.} El método de placebos de Abadie et al.\ (permutar el tratado entre controles) supone que el tratado fue elegido al azar, algo implausible en la mayoría de las aplicaciones SC. Chernozhukov–Wüthrich–Zhu (2021) proponen un test válido si vale el modelo IFE, los errores son estacionarios y poco autocorrelacionados y $T\to\infty$. Para $H_0:Y_{G,T}(1)-Y_{G,T}(0)=0$:
+\begin{enumerate}
+\item Calcular pesos $\tilde w$ minimizando $\sum_{t=1}^{T}(Y_{G,t}-\sum_g w_gY_{g,t})^2$, \emph{incluyendo} el período $T$ (bajo $H_0$, $Y_{G,T}=Y_{G,T}(0)$).
+\item Residuos $\hat u_t=Y_{G,t}-\sum_g\tilde w_gY_{g,t}$ y $\hat F(x)=\frac1T\sum_t1\{|\hat u_t|\le x\}$.
+\item $p=1-\hat F(|\hat u_T|)$.
+\end{enumerate}
+Incluir $T$ es clave: si no, $|\hat u_T|$ sería mecánicamente más grande. Invirtiendo el test para $H_0:\text{efecto}=\theta$ (minimizando sobre $Y_{G,t}-\theta1\{t=T\}$) se obtiene un IC.
+
+\paragraph{Placebos.} Para descartar que la divergencia post sea solo porque esos períodos no se usaron para los pesos, se re-estima fingiendo tratamiento en $T_0+1-P$; si los placebos $T_0+1-P,\dots,T_0$ son pequeños frente a los efectos reales, ganan credibilidad (a costa de $P$ períodos de ajuste).
+
+\subsection{Synthetic DiD (SDID)}
+Con varios tratados, Arkhangelsky et al.\ (2021) estiman $\beta$ como el coeficiente de $D_{g,t}$ en una regresión TWFE ponderada por $\hat w_g\hat\lambda_t$:
+\begin{itemize}
+\item \textbf{Pesos de grupo:} $1/G_1$ para tratados; para controles, $(\hat w_0,\hat w_g)$ minimizan $\sum_{t\le T_0}\big(\frac1{G_1}\sum_{g\in\text{trat}}Y_{g,t}-w_0-\sum_{g\le G_0}w_gY_{g,t}\big)^2+\zeta^2T_0\sum_gw_g^2$, con $w_g\ge0$, $\sum w_g=1$ y $\zeta=(G_1T_1)^{1/4}\hat\sigma$.
+\item \textbf{Pesos de período:} $1/T_1$ para períodos post; para los pre, $(\hat\lambda_0,\hat\lambda_t)$ minimizan $\sum_{g\le G_0}\big(\frac1{T_1}\sum_{t>T_0}Y_{g,t}-\lambda_0-\sum_{t\le T_0}\lambda_tY_{g,t}\big)^2$, con $\lambda_t\ge0$, $\sum\lambda_t=1$.
+\end{itemize}
+Es un DiD ponderado. \emph{Respecto a DiD:} misma regresión, pero con pesos. \emph{Respecto a SC:} los pesos de grupo son análogos, pero (i) hay un intercepto $w_0$ (la diferencia de nivel puede ser constante en el pre, imponiendo PT pre) y (ii) hay penalización de regularización que evita pesos demasiado esparcidos. Además pondera períodos: da más peso a los pre-períodos que se parecen a los post.
+
+\paragraph{Doble robustez.} Bajo el modelo IFE, SDID es consistente si las \emph{cargas} de tratados y controles son suficientemente parecidas, \emph{o} si los \emph{factores} pre y post son suficientemente parecidos. Igual que SC, falla si hay tendencias lineales distintas entre tratados y controles. Es consistente y asintóticamente normal si $G_0,T_0,G_1T_1\to\infty$, con errores normales iid entre grupos y $\zeta\sim(G_1T_1)^{1/4}$.
+
+\paragraph{Inferencia y placebos.} Bootstrap por bloques (grupos con reemplazo) o jackknife (más rápido, posiblemente conservador). Para placebos no basta fingir tratamiento en $T_0+1-P$ (esos períodos aún entran a los pesos temporales): hay que \emph{descartar} los últimos períodos y recalcular con la muestra restringida. Las simulaciones (calibradas, $G\in\{50,111\}$, $T_0\in\{30,38,39\}$) muestran buena cobertura, pero falta evidencia con menos de 30 pre-períodos y con errores no normales.
+
+\subsection{Tendencias diferenciales acotadas (Rambachan–Roth)}
+Con $T=3$, $T_0=2$, el supuesto \textbf{BDT} dice que la tendencia diferencial $2\to3$ de $Y(0)$ entre tratados y controles es, en valor absoluto, a lo más $M$ veces la tendencia diferencial $1\to2$:
+\[
+|\text{dif.\ tend.}_{2\to3}|\le M\,|\text{dif.\ tend.}_{1\to2}|.
+\]
+$M=0$ es PT en $2\to3$. Entonces el efecto está \emph{parcialmente identificado}:
+\[
+E[\hat\beta^{fe}_{1}]-M\,|E[\hat\beta^{fe}_{-1}]|\ \le\ ATT\ \le\ E[\hat\beta^{fe}_{1}]+M\,|E[\hat\beta^{fe}_{-1}]|,
+\]
+donde $\hat\beta_1$ es el DiD $2\to3$ y $\hat\beta_{-1}$ la pretendencia $2\to1$. El cero queda fuera del intervalo solo si $|\hat\beta_1|>M|\hat\beta_{-1}|$ (condición necesaria; además hay que contar el error muestral, para lo cual R–R usan resultados de desigualdades de momentos).
+
+\begin{idea}[Análisis de sensibilidad]
+No se elige $M$: se calcula $M^*$, el menor $M$ para el que el IC del ATT incluye 0. $M^*=5$: la conclusión resiste tendencias post cinco veces mayores que las pre (muy robusta). $M^*=0{,}2$: basta una tendencia post cinco veces menor que la pre para romperla. Con más períodos, el acotamiento se compara con el \emph{máximo} de las tendencias diferenciales pre. Manski–Pepper (2018) usan una cota $\tilde M$ fija; R–R la calibran con la pretendencia estimada y consideran el error de estimación. Hay además restricciones de suavidad.
+\end{idea}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.78\linewidth]{fig_honestdid.png}
+\caption{Sensibilidad de Rambachan–Roth (ilustrativa). A medida que se permite una tendencia diferencial mayor ($M$), el IC se ensancha; $M^*$ es el valor en que incluye al cero.}
+\end{figure}
+
+
+\begin{stata}
+* IFE (Xu 2017): r(#) factores, cv = validación cruzada
+fect y, treat(d) unit(g) time(t) method("ife") r(4) cv se
+* Control sintético clásico
+synth y x1 x2, trunit(#) trperiod(#)
+* SDID, event study y SC con muchos tratados
+sdid y g t d
+sdid_event y g t d, brep(200)
+sdid_event y g t d, method("sc") brep(200)
+* Sensibilidad de Rambachan-Roth
+honestdid, pre(1/T0-1) post(T0/T-1) mvec(2(2)10)
+\end{stata}
+
+\subsection{Aplicación: licencias obligatorias (Moser–Voena)}
+\begin{itemize}
+\item \textbf{IFE:} la validación cruzada elige 2 factores con todos los controles, pero \emph{0} factores si solo se usan los tratados en los pre-períodos (TWFE óptimo); la discrepancia sugiere mala especificación o factores débiles. Estimación: casi dos horas; efectos algo menores y mucho más ruidosos que TWFE.
+\item \textbf{SC (AAHIW):} efectos algo mayores y mucho más ruidosos; el efecto a dos años es implausiblemente negativo. Los pesos son extremadamente esparcidos (solo 1,4\,\% de los controles con peso positivo y uno con 49,5\,\%), en parte porque el nivel del outcome difiere mucho entre tratados y controles. Incluso el SC con outcome demeaned es muy ruidoso.
+\item \textbf{SDID:} prácticamente indistinguible de TWFE; el error estándar del ATT es 0,043, 12\,\% mayor que el de TWFE.
+\item \textbf{HonestDiD:} para el efecto de 1932 (DiD 1918$\to$1932, 14 años), contra la pretendencia 1918$\to$1904: para volverlo no significativo hay que permitir tendencias post casi \emph{seis veces} mayores que las pre. El estimador post es $\approx15$ veces la pretendencia, de ahí la robustez.
+\end{itemize}
+\begin{cuando}[Conclusión práctica]
+Si las pretendencias del TWFE son pequeñas y precisas, no hay motivo para abandonar DiD: IFE y SC lo hicieron peor, y SDID quedó igual pero algo más ruidoso. Estas alternativas son atractivas cuando las pretendencias \emph{rechazan} PT y se dispone de muchos pre-períodos; HonestDiD sirve siempre para cuantificar cuánto se tolera.
+\end{cuando}
+
+\section{TWFE fuera del diseño clásico: qué estima realmente}\label{sec:twfefuera}
+
+Esta sección sigue el cap.~5 de de Chaisemartin y D'Haultfœuille (2025). En el diseño clásico, $\hat\beta^{fe}$ es un DiD simple. Pero la mayoría de los trabajos corren TWFE en diseños más complejos (tratamiento no binario, no absorbente, con varios cambios en momentos distintos). ¿Qué estima entonces?
+
+\paragraph{Ejemplo corriente.} Gentzkow–Shapiro–Sinkinson (2011): 1\,195 condados de EE.\,UU., elecciones presidenciales 1872--1928; $Y_{g,t}$ es la participación electoral y $D_{g,t}$ el \emph{número de diarios} en el condado. El tratamiento es no binario, sube y baja, y cada condado cambia en fechas distintas. Se supone sin efectos dinámicos (ND), de modo que se ignoran los rezagos del tratamiento.
+
+\subsection{Parámetro objetivo}
+Con tratamiento no binario, el efecto del tratamiento en la celda $(g,t)$ se redefine como una \emph{pendiente}:
+\[
+TE_{g,t}=\frac{E[Y_{g,t}(D_{g,t})-Y_{g,t}(0)]}{D_{g,t}},\qquad ATT=\frac1{N_1}\sum_{(g,t):D_{g,t}\neq0}TE_{g,t}.
+\]
+En el ejemplo: el efecto \emph{por diario}, comparando con el mismo condado sin ningún diario.
+
+\subsection{Descomposición de $\hat\beta^{fe}$ (Teorema 8)}
+Sea $\hat u_{g,t}$ el residuo de regresar $D_{g,t}$ sobre efectos fijos de grupo y período, y
+\[
+W_{g,t}=\frac{\hat u_{g,t}D_{g,t}}{\sum_{(g',t'):D_{g',t'}\neq0}\hat u_{g',t'}D_{g',t'}}.
+\]
+\begin{resultado}[Teorema 8]
+Bajo NA, ND y PT, $E[\hat\beta^{fe}]=\sum_{(g,t):D_{g,t}\neq0}W_{g,t}\,TE_{g,t}$, con $\sum W_{g,t}=1$ (su promedio es $1/N_1$).
+\end{resultado}
+La prueba usa Frisch–Waugh–Lovell, $\hat\beta^{fe}=\sum\hat u_{g,t}Y_{g,t}/\sum\hat u_{g,t}D_{g,t}$, y que $\hat u$ es ortogonal a los efectos fijos, lo que elimina $\alpha_g$ y $\gamma_t$. Además, $\hat u_{g,t}=D_{g,t}-D_{g,\cdot}-D_{\cdot,t}+D_{\cdot,\cdot}$ (media del grupo, media del período y media global).
+
+\subsection{¿Cuándo $\hat\beta^{fe}$ es insesgado para el ATT?}
+Es insesgado para el ATT para todos los efectos posibles \emph{si y solo si} $W_{g,t}=1/N_1$, es decir si $D_{g,t}\hat u_{g,t}$ es constante entre celdas tratadas. Eso ocurre en el diseño clásico y con tratamiento binario \emph{no absorbente} sin variación de timing; con variación de timing o de dosis, en general no.
+\begin{itemize}
+\item \textbf{Efecto constante:} $TE_{g,t}=\beta$ $\Rightarrow$ $E[\hat\beta^{fe}]=\beta$. Es un supuesto poco plausible (¿los diarios pesan igual en condados rurales que urbanos?).
+\item \textbf{Pesos no correlacionados con los efectos:} $\sum(W_{g,t}-1/N_1)(TE_{g,t}-ATT)=0$. Es más débil que efecto constante, y basta para insesgamiento. Falla típicamente bajo un \emph{modelo de Roy} (se trata quien más gana): $\hat\beta^{fe}$ sub-pondera los grupos con mayor tratamiento promedio $D_{g,\cdot}$, que pueden ser justo los de mayor efecto. Se puede testear sugestivamente con una variable proxy $P_{g,t}$ correlacionada con $TE_{g,t}$ (ver \texttt{test\_random\_weights}).
+\end{itemize}
+
+\subsection{Pesos negativos y reversión de signo}
+$W_{g,t}<0$ cuando $D_{g,t}+D_{\cdot,\cdot}<D_{g,\cdot}+D_{\cdot,t}$. Entonces $\hat\beta^{fe}$ no es una combinación convexa. Ejemplo: $E[\hat\beta^{fe}]=3\times0{,}01-2\times0{,}02=-0{,}01$, aunque el efecto es positivo en ambos condados: se viola la propiedad de \emph{no sign reversal} (Imbens–Angrist). Está conectada con la dominancia de Pareto: sin esa propiedad, el estimador podría ser positivo aun si todos salen perjudicados con el tratamiento.
+
+\begin{ojo}[Qué celdas tienen más riesgo de pesos negativos]
+(i) Celdas con \emph{dosis baja}; (ii) grupos con \emph{tratamiento promedio} más alto; (iii) períodos con \emph{tratamiento promedio} más alto. Aun así, $\hat\beta^{fe}$ sirve para testear la \emph{nula aguda} de efecto cero ($E[\hat\beta^{fe}]=0$ bajo ella).
+\end{ojo}
+
+\subsection{Estimadores relacionados}
+\begin{itemize}
+\item \textbf{Primeras diferencias ($\hat\beta^{fd}$):} coeficiente de $\Delta Y$ sobre $\Delta D$ con efectos fijos de período. Con $T=2$ es idéntico a TWFE; con $T\ge3$ difiere y también admite descomposición con pesos $W^{fd}_{g,t}$ posiblemente negativos. Con efecto constante ambos tienen igual esperanza, así que si difieren significativamente se rechaza efecto constante.
+\item \textbf{TWFE con controles:} también es suma ponderada con pesos posiblemente negativos (Teorema S4 de de Chaisemartin–D'Haultfœuille 2020).
+\item \textbf{Historia:} Blundell–Costa Dias (2009) y de Chaisemartin (2011) ya mostraron pesos negativos con dos grupos y dos períodos; luego de Chaisemartin–D'Haultfœuille (2015, 2020) para TWFE, y Borusyak–Jaravel (2017) para adopción escalonada.
+\end{itemize}
+
+\begin{stata}
+* Pesos de TWFE y de primeras diferencias
+twowayfeweights y g t d, type(feTR)
+twowayfeweights dy g t dd d, type(fdTR)
+* Con controles; test de correlación pesos-proxy
+twowayfeweights y g t d, type(feTR) controls(x1 x2) test_random_weights(year)
+\end{stata}
+
+\subsection{Aplicación: diarios y participación electoral}
+\begin{center}
+\begin{tabular}{p{4.6cm}rp{6cm}}
+\toprule
+Regresión & Coef. & Pesos \\
+\midrule
+TWFE básica (condado y año) & $0{,}0029$ (e.e. $0{,}0016$) & 6\,180 pesos $+$, 4\,198 pesos $-$ (suma $-0{,}47$) \\
+TWFE + efectos fijos estado-año & $-0{,}0012$ (n.s.) & 6\,195 $+$, 4\,147 $-$ (suma $-0{,}53$) \\
+Primeras diferencias + estado-año & $0{,}0026$ (e.e. $0{,}0009$) & 5\,371 $+$, 4\,505 $-$ (suma $-1{,}43$) \\
+\bottomrule
+\end{tabular}
+\end{center}
+Los coeficientes cambian de signo según la especificación, y en ninguna se estima una combinación convexa. En la regresión en primeras diferencias, los pesos están \emph{negativamente correlacionados con el año} (significativo): se sobre-pondera a las elecciones tempranas. Si el efecto de los diarios decae (llega la radio), se sobreestima el efecto promedio; si crece (más alfabetización), se subestima.
+
+\begin{cuando}[Lección del capítulo]
+Antes de interpretar un TWFE con tratamiento no binario o con timing distinto, calcula \textbf{los pesos} (\texttt{twowayfeweights}). Si hay muchos pesos negativos, usa estimadores robustos (siguientes secciones): evitan DiD que usan como control un grupo que ya está tratado.
+\end{cuando}
+
+\section{Adopción escalonada binaria: parámetros y por qué falla TWFE (de Chaisemartin y D'Haultfœuille, cap.~6.1--6.2)}\label{sec:bst}
+
+Diseño BST: tratamiento binario, absorbente, con fecha de adopción $F_g$ distinta por grupo. Ejemplo aplicado: leyes de divorcio unilateral (UDL, Wolfers 2006), por estado y año, ponderado por población.
+
+\subsection{Parámetros objetivo}
+\begin{itemize}
+\item $TE_{g,t}=E[Y_{g,t}-Y_{g,t}(0_t)]$: efecto en el grupo $g$ y período $t$ de haber estado tratado desde $F_g$ hasta $t$ ($t-F_g+1$ períodos).
+\item $ATT=\frac1{N_1}\sum_{D_{g,t}=1}TE_{g,t}$.
+\item $TE^r_{g,\omega}=TE_{g,F_g-1+\omega}$: lo mismo indexado por \emph{duración de exposición}.
+\item $ATT_\omega=\frac1{G_\omega}\sum_{g:F_g\ge2,\,F_g-1+\omega\le\bar T}TE^r_{g,\omega}$, con $\bar T=\max_g F_g-1$ (último período con algún grupo sin tratar) y solo grupos inicialmente no tratados que alcanzan $\omega$ períodos antes de que todos estén tratados. Con never-treated, $ATT=\sum_\omega \frac{G_\omega}{N_1}ATT_\omega$.
+\end{itemize}
+\begin{ojo}[Composición cambiante en $\omega\mapsto ATT_\omega$]
+Aun si el efecto no depende de $\omega$ ni del calendario, $ATT_\omega\neq ATT_{\omega'}$ puede ocurrir porque \emph{no se promedia sobre los mismos grupos}: cada vez menos grupos alcanzan $\omega$ períodos antes de $\bar T$. Varios paquetes permiten fijar el mismo conjunto de grupos en todo el event study. Además, con timing escalonado, exposición y calendario ya no son perfectamente colineales: en principio podrían separarse (línea de investigación abierta).
+\end{ojo}
+
+\subsection{TWFE estático: descomposición}
+En BST los pesos de Theorem 8 son $W_{g,t}=\hat u_{g,t}/\sum_{D=1}\hat u$, con $\hat u_{g,t}=D_{g,t}-\frac{T-(F_g-1)}{T}-D_{\cdot,t}+D_{\cdot,\cdot}$ en celdas tratadas.
+\begin{itemize}
+\item \textbf{Siempre tratados:} $\hat u=D_{\cdot,\cdot}-D_{\cdot,t}$; como $D_{\cdot,t}$ crece con $t$, su efecto en el último período \emph{siempre} pesa negativo. Conviene excluirlos (no se identifica su efecto bajo NA+PT).
+\item \textbf{Efectos de largo plazo de los tratados tempranos} son los más propensos a pesos negativos (Borusyak–Jaravel).
+\item Todos los pesos son positivos si $\frac{T-(F_g-1)}T+D_{\cdot,t}\le1+D_{\cdot,\cdot}$ para toda $(g,t)$: ningún grupo tratado casi todo el tiempo y ningún período con casi todos tratados. Con muchos nunca tratados, probablemente $\hat\beta^{fe}$ sea convexo (sin reversión de signo), pero aún puede sesgar al ATT.
+\end{itemize}
+\emph{UDL:} el TWFE estático da un coeficiente pequeño e insignificante. \texttt{twowayfeweights}: 522 efectos, 490 con peso positivo y 32 negativo (suma $-0{,}026$: «casi convexo»), pero pesos fuertemente \emph{negativamente} correlacionados con la duración de exposición: se sub-ponderan los efectos de largo plazo; sesgaría al alza si los efectos decaen.
+
+\paragraph{¿Redefinir el tratamiento?} Con nunca tratados y sin siempre tratados, $\tilde D_{g,t}=1\{t\ge\min_{g'}F_{g'}\}1\{F_g\le T\}$ es binario y absorbente \emph{sin} variación de timing, y su TWFE sí es insesgado para $\widetilde{ATT}=(N_1/\tilde N_1)ATT$, sesgado hacia cero. Corregir por $\tilde N_1/N_1$ multiplica la varianza por $(\tilde N_1/N_1)^2$, y no sirve para $ATT_\omega$.
+
+\subsection{El origen de los pesos negativos: comparaciones prohibidas}
+Goodman-Bacon (2021): $\hat\beta^{fe}=\sum_{g\neq g',t<t'}v_{g,g',t,t'}DID_{g,g',t,t'}$, con pesos $\ge0$ que suman 1 y $v>0$ solo si $g$ cambia entre $t$ y $t'$ y $g'$ no. Hay dos tipos de comparación: \emph{switcher vs.\ siempre no tratado} (válida) y \emph{switcher vs.\ ya tratado en ambas fechas} (\textbf{prohibida}). Los pesos negativos vienen de la segunda.
+
+\begin{idea}[Dos pacientes con infección]
+El paciente $e$ recibe antibióticos en $t=2$ y $\ell$ en $t=3$. $\hat\beta^{fe}=\frac12(DID_{e,\ell,1,2}+DID_{\ell,e,2,3})$ y $E[\hat\beta^{fe}]=\frac12TE_{\ell,3}+TE_{e,2}-\frac12TE_{e,3}$. El efecto de $e$ en $t=3$ entra \emph{con signo negativo}, porque $DID_{\ell,e,2,3}$ usa como control a $e$, ya tratado, y le resta su efecto acumulado. Si el antibiótico actúa lento ($TE_{e,3}$ muy grande), $\hat\beta^{fe}$ puede indicar que \emph{aumentan la fiebre} aunque la reduzcan en todos.
+\end{idea}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.82\linewidth]{fig_forbidden.png}
+\caption{Ejemplo estilizado de dos pacientes. Los efectos del antibiótico son negativos (reducen la fiebre) y crecen con la exposición, pero el TWFE da $+0{,}25$ porque resta el efecto acumulado del paciente ya tratado.}
+\end{figure}
+
+Si $TE_{g,t}$ no depende de $t$ (en BST con binario), el peso negativo desaparece (Teorema S2; \texttt{twowayfeweights, type(feS)}), pero eso supone que el efecto no varía con la exposición ni el calendario, algo implausible.
+
+\paragraph{¿Por qué entonces TWFE usa la comparación prohibida?} Si los efectos son constantes y los errores iid homocedásticos, usarla produce un estimador insesgado y más preciso (Gauss–Markov): $V(\hat\beta^{fe})=0{,}75\,V(DID_{e,\ell,1,2})$.
+
+\begin{ojo}[No uses Goodman-Bacon como diagnóstico de convexidad]
+La suma de pesos sobre «switcher vs.\ tratado» sobreestima los pesos negativos del Teorema 8: es necesario pero no suficiente, y siempre mayor que $|$suma de negativos$|$, pues la descomposición no es única. Con un grupo nunca tratado adicional, el 1/6 sobre comparaciones prohibidas puede coexistir con \emph{todos} los pesos positivos. Usa los pesos del Teorema 8 (\texttt{twowayfeweights}); \texttt{bacondecomp} da la descomposición.
+\end{ojo}
+
+\subsection{Si el timing es aleatorio}
+Athey–Imbens (2022): si las fechas de adopción son as-good-as-random, $\hat\beta^{fe}$ es insesgado para una combinación convexa aun con efectos variables en el tiempo. Un estimador eficiente (Roth–Sant'Anna 2023) es un promedio de comparaciones transversales controlando por el resultado base, no un DiD. Pero el supuesto es fuerte y debe testearse: $F_g\perp(Y_{g,1},\dots,Y_{g,F-1})$ (regresión del $Y$ pre sobre efectos fijos de cohorte, o de $F_g$ sobre $Y$ pre, test F). \emph{UDL:} el test F tiene $p=0{,}0015$: el timing predice divorcios sin ley, no parece aleatorio.
+
+\subsection{Event study dinámico con TWFE}
+\[
+Y_{g,t}=\alpha_g+\gamma_t+\sum_{\omega=-K,\omega\neq0}^{L}\beta^{fe}_\omega1\{t=F_g-1+\omega\}+\varepsilon_{g,t}.
+\]
+Con \textbf{endpoint binning} (indicadores para $\omega\le-K$ y $\omega\ge L$), el modelo supone efecto constante tras $L$ períodos en vez de efecto cero (Schmidheiny–Siegloch). \emph{UDL} ($L=16$, $K=9$, con binning, ponderado): el efecto es positivo durante unos 8 años y se vuelve significativamente negativo tras 12; las pretendencias son pequeñas y conjuntamente no significativas ($p=0{,}863$). El coeficiente estático nulo ocultaba efectos positivos de corto plazo y negativos de largo plazo. Interpretación posible: las UDL adelantan divorcios que habrían ocurrido igual.
+
+\paragraph{Sin nunca tratados no se identifica el modelo completamente dinámico.} Con $K=\max_g(F_g-1)-1$ y $L=T-\min F_g+1$, los regresores son colineales (Prop.~1, Borusyak et al.): $\sum_\omega 1\{F_g=t-\omega+1\}\omega=(t+1)-F_g$, combinación de efectos fijos de período y grupo. Hay que excluir pretendencias, restringir efectos o hacer binning.
+
+\begin{resultado}[Teorema 9: contaminación (Sun–Abraham)]
+En BST con nunca tratados, bajo NA y PT:
+\[
+E[\hat\beta^{fe}_\omega]=\sum_{g}W^\omega_{g,\omega}TE^r_{g,\omega}+\sum_{\omega'\neq\omega}\sum_gW^\omega_{g,\omega'}TE^r_{g,\omega'},
+\]
+con $\sum_g W^\omega_{g,\omega}=1$ (pero posibles negativos) y $\sum_gW^\omega_{g,\omega'}=0$ para $\omega'\neq\omega$.
+\end{resultado}
+El coeficiente de $\omega$ períodos está \emph{contaminado} por efectos de otras duraciones, con pesos que suman cero; desaparece solo si $TE^r_{g,\omega'}$ no varía entre grupos, lo que descarta heterogeneidad entre grupos y en el tiempo. Esto no es exclusivo de la especificación completa ni de los casos con nunca tratados.
+
+\begin{ojo}[Las pretendencias del TWFE-ES tampoco son confiables]
+Con efectos heterogéneos, $\hat\beta^{fe}_{\omega<0}$ estima el Término A (tendencia diferencial real) más el Término B (efectos post con pesos que suman cero). Aunque NA y PT valgan, $E[\hat\beta_{\omega<0}]$ puede $\neq0$; y a la inversa, puede ser $0$ aunque PT falle. Ejemplo con $G=3$, $T=3$ (early, late, never): $E[\hat\beta^{fe}_{-1}]=\frac25(TE^r_{e,1}-TE^r_{\ell,1})$.
+\end{ojo}
+
+\paragraph{Intuición.} Con $G=2$, $T=4$, $L=2$ y binning: $\hat\beta^{fe}_1=\frac12DID_{e,\ell,1,2}+\frac12DID_{\ell,e,2,4}$. El segundo DiD compara $\ell$ (0$\to$2 períodos expuesto) con $e$ (1$\to$3), y es válido solo si el efecto de 2 y 3 exposiciones es igual y homogéneo entre grupos; si no, hay contaminación. De nuevo, la ganancia es precisión ($V=0{,}75\,V(DID_{e,\ell,1,2})$) bajo efectos homogéneos.
+
+\emph{UDL, descomposición de $\hat\beta^{fe}_1$:} primer término con pesos todos positivos sobre 27 estados (correlación $-0{,}232$ con el año: sobrepondera adoptantes tempranos); segundo término (contaminación) con pesos positivos $+0{,}064$ y negativos $-0{,}064$: sesgo probablemente pequeño, gracias a la gran proporción de nunca tratados.
+
+\subsection{Regresiones de local projections}
+$\hat\beta^{lp}_\omega$ es el coeficiente de $D_{g,t}$ en la regresión de $Y_{g,t-1+\omega}$ sobre efectos fijos y $D_{g,t}$. \textbf{Teorema 10}: estima una combinación lineal de efectos de distintas exposiciones $\omega'$; para $\omega\ge2$ algunos pesos son \emph{siempre negativos} y, además, los pesos suman estrictamente \emph{menos de uno} para $\omega\in\{2,\dots,F\}$. No estima el efecto acumulado de $\omega$ períodos; evítalas con efectos heterogéneos.
+
+\begin{stata}
+bacondecomp y d, detail
+twowayfeweights y g t d, type(feTR) test_random_weights(exposurelength) weight(pop)
+eventstudyweights rel_*, absorb(i.g i.t) cohort(first_treat) rel_time(ry)
+\end{stata}
+
+\section{Estimadores robustos a la heterogeneidad en adopción escalonada (de Chaisemartin y D'Haultfœuille, cap.~6.3--6.4)}\label{sec:robustos}
+
+\subsection{Parámetros por cohorte}
+Una \emph{cohorte} $c\in\mathcal C$ agrupa los grupos con $F_g=c$. El efecto específico de cohorte es $TE^r_{c,\omega}=E[\bar Y_{c,c-1+\omega}(0_{c-1},1_\omega)-\bar Y_{c,c-1+\omega}(0_{c-1+\omega})]$, y
+\[
+ATT_\omega=\sum_{c:\,c-1+\omega\le\bar T}\frac{G_c}{G_\omega}\,TE^r_{c,\omega}.
+\]
+
+\subsection{El estimador DiD limpio (Callaway–Sant'Anna; Sun–Abraham)}
+Con grupos nunca tratados $n$:
+\[
+\widehat{TE}^{did}_{c,\omega}=\big(\bar Y_{c,c-1+\omega}-\bar Y_{c,c-1}\big)-\big(\bar Y_{n,c-1+\omega}-\bar Y_{n,c-1}\big).
+\]
+\begin{resultado}[Teorema 11]
+En BST, bajo NA y PT, $E[\widehat{TE}^{did}_{c,\omega}]=TE^r_{c,\omega}$, aun con efectos heterogéneos entre grupos o en el tiempo.
+\end{resultado}
+Prueba: sumar y restar $\bar Y_{c,c-1+\omega}(0_{c-1+\omega})$; el primer bloque es el efecto, el segundo es nulo por PT. Es robusto porque \emph{nunca compara con un grupo ya tratado}. Agregando: $\widehat{ATT}^{did}_\omega=\sum_c\frac{G_c}{G_\omega}\widehat{TE}^{did}_{c,\omega}$ y $\widehat{ATT}^{did}=\sum_\omega\frac{G_\omega}{N_1}\widehat{ATT}^{did}_\omega$.
+
+\paragraph{Pretendencias robustas.} $\widehat{TE}^{did}_{c,-\omega}$ compara el cambio $c-1\to c-1-\omega$ de la cohorte y de los nunca tratados; promediado da $\widehat{ATT}^{did}_{-\omega}$, con esperanza 0 bajo NA y PT. A diferencia de los coeficientes pre de TWFE-ES, \emph{este test es robusto a la heterogeneidad}. Dos diferencias menores con $\widehat{ATT}_\omega$: incluye grupos que no alcanzaron $\omega$ períodos de exposición, y excluye los que no tienen $\omega$ períodos previos.
+
+\subsection{Extensiones}
+\begin{itemize}
+\item \textbf{No-yet-treated como controles} (Callaway–Sant'Anna). Útil (i) sin nunca tratados (Sun–Abraham usan la última cohorte, imprecisa si es pequeña); (ii) si los nunca tratados son poco comparables; (iii) por mayor tamaño de la muestra de control. Única desventaja: pueden anticipar más. Recomendación del libro: descartar nunca tratados solo si ello reduce \emph{sustancialmente} las pretendencias.
+\item \textbf{Covariables:} Callaway–Sant'Anna extienden $DID_{X,dr}$ a BST; Ahrens et al.\ (2025) la versión DML.
+\item \textbf{de Chaisemartin–D'Haultfœuille:} $DID_M$ usa los not-yet-treated y coincide con $ATT_1$ de Callaway–Sant'Anna; sin covariables ni pesos y panel balanceado, sus event studies son numéricamente equivalentes a los de CS con not-yet-treated (los placebos difieren levemente).
+\item \textbf{Sensibilidad (Rambachan–Roth):} se puede aplicar con los efectos y placebos estimados y su matriz de covarianza. Cuidado: efecto y placebo no usan exactamente los mismos grupos.
+\item \textbf{Test del supuesto (5.8):} $\widehat{TE}_{g,t}=Y_{g,t}-Y_{g,F_g-1}-(\bar Y_{n,t}-\bar Y_{n,F_g-1})$ es insesgado para $TE_{g,t}$, y $\sum_{D_{g,t}=1}(W_{g,t}-1/N_1)(\widehat{TE}_{g,t}-\widehat{ATT})$ testea si los pesos TWFE están correlacionados con los efectos.
+\end{itemize}
+
+\subsection{Inferencia}
+Callaway–Sant'Anna usan bootstrap; de Chaisemartin–D'Haultfœuille, IC analíticos (condicionales al diseño). Ambos suponen grupos independientes y $G\to\infty$. Los IC analíticos pueden ser \emph{conservadores} si hay cohortes de un solo grupo (la varianza no se puede estimar insesgadamente). Remedios: agregar el tiempo (p.\,ej.\ de día a semana), excluir cohortes unitarias si son pocas, o bootstrap (cobertura casi nominal en simulaciones aun con cohortes unitarias).
+
+\subsection{Equivalencias numéricas}
+\begin{itemize}
+\item \textbf{Sun–Abraham:} los $\widehat{TE}^{did}_{c,\omega}$ salen de un TWFE-ES con efectos fijos de \emph{cohorte} e indicadores de tiempo relativo \emph{interactuados con cohorte}: $Y_{g,t}=\sum_c\hat\alpha_c1\{g\in c\}+\sum_{t'}\hat\gamma_{t'}1\{t=t'\}+\sum_c\sum_{\omega\neq0}\widehat{TE}^{did}_{c,\omega}1\{F_g=c,t=c-1+\omega\}+\hat\varepsilon$. Con controles ya no se garantiza convexidad.
+\item \textbf{Local projections de Dube et al.:} regresión de $Y_{g,t-1+\omega}-Y_{g,t-1}$ sobre $\Delta D_{g,t}$ y efectos de período, en la muestra $F_g=t$ o $F_g>t-1+\omega$. Estima un promedio ponderado por varianza de los $TE^r_{c,\omega}$; con pesos que deshacen la ponderación coincide con CS con not-yet-treated. Es distinta de la LP de panel del Teorema 10.
+\end{itemize}
+
+\subsection{Estimadores de imputación (Borusyak–Jaravel–Spiess, Gardner, Liu–Wang–Xu)}
+Regresión TWFE con un efecto fijo para cada celda tratada: $Y_{g,t}=\hat\alpha_g+\hat\gamma_t+\sum\widehat{TE}^{imp}_{g,t}1\{g,t\}D_{g,t}+\hat\varepsilon$. Equivale a ajustar TWFE solo en celdas no tratadas, predecir el contrafactual y restar. Es insesgado bajo NA y PT porque no restringe la heterogeneidad. $\widehat{TE}^r_{c,\omega}$ promedia $\widehat{TE}^{imp}_{g,t}$ de la cohorte $c$ en $t=c-1+\omega$.
+\begin{itemize}
+\item \textbf{Wooldridge (2021):} TWFE con efectos fijos de cohorte, período y cohorte$\times$tiempo-desde-adopción reproduce los mismos estimadores. Sin variación de timing, es el event study que usa el \emph{promedio de todos los pre-períodos} como base, no el último.
+\item \textbf{Covariables:} se incluyen en el primer paso (solo celdas no tratadas), sin el problema de Teorema 5; también triples diferencias y tendencias lineales.
+\item \textbf{Pretendencias:} regresión TWFE en no tratadas con $K$ adelantos del tratamiento; los coeficientes cambian al cambiar $K$, a diferencia de los de SA, CS y dCDH (los primeros $K$ no cambian al agregar uno).
+\item \textbf{Inferencia:} BJS (asintótica en $G$, condicional al diseño); Gardner et al.\ (2024) como GMM, con mejor tamaño con cohortes pequeñas.
+\end{itemize}
+
+\subsection{Comparación: eficiencia, cobertura y sesgo}
+\begin{itemize}
+\item \textbf{Eficiencia.} Con errores iid, BJS es BLUE (más eficiente que CS y SA). Con errores de \emph{random walk}, Harmon (2022): CS/dCDH con not-yet-treated es BLUE para $ATT_1$, y el BLUE de $TE^r_{c,\omega}$ es el DiD \emph{encadenado} $\sum_{k=1}^\omega[(\bar Y_{c,c-1+k}-\bar Y_{c,c-2+k})-(\bar Y_{nyt,c-1+k,c-1+k}-\bar Y_{nyt,c-1+k,c-2+k})]$ (\texttt{did\_stepwise}, útil también en paneles desbalanceados). \emph{UDL:} BJS es mucho más preciso para $\omega=1$, pero para $\omega=3$ su IC es más del 50\,\% más ancho que el de \texttt{csdid}.
+\item \textbf{Costo vs.\ TWFE.} TWFE es BLUE solo con efectos homogéneos y errores iid; hay trade-off sesgo-varianza. Chiu et al.\ (49 artículos): mediana del cociente de errores estándar $1{,}1$ (aprox.\ 10\,\% menos muestra), con rango hasta $\times3$.
+\item \textbf{Cobertura (Egerod–Hollenbach 2024).} Con 2 estados por cohorte (6 tratados), todos los IC subcubren (aprox.\ 80\,\% con \texttt{eventstudyinteract} y \texttt{did\_imputation}, 85\,\% con dCDH, 90\,\% con CS); con 4 por cohorte mejoran; con 6 (24 tratados) son casi nominales. \textbf{Regla:} con menos de 40 tratados o de 40 controles, hacer simulaciones a medida; el bootstrap puede ayudar; con cohortes pequeñas, mejor reportar $ATT_\omega$ que $TE^r_{c,\omega}$.
+\item \textbf{Sesgo.} Como sin variación de timing: BJS es más sesgado si las tendencias diferenciales se ensanchan en el tiempo y menos sesgado si hay anticipación unos períodos antes. Rambachan–Roth se adapta bien a SA/CS/dCDH porque sus placebos reflejan simétricamente el estimador; el de BJS usa todos los pre-períodos y no tiene placebo espejo.
+\end{itemize}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{p{3.2cm}p{2.3cm}p{2.5cm}p{2.5cm}p{2.5cm}}
+\toprule
+ & \texttt{eventstudy-interact} & \texttt{csdid} & \texttt{did\_multiplegt\_dyn} & \texttt{did\_imputation} \\
+\midrule
+Trat. no binario/no absorbente & No & No & \textbf{Sí} & No \\
+Control & nunca tratados & ambos & ambos & not-yet \\
+Período base & $F_g-1$ & $F_g-1$ & $F_g-1$ & todos los pre \\
+Pretendencias largas & Sí & opción \texttt{long} & Sí & No \\
+Test conjunto pre & No & cohorte-específico & Sí & Sí \\
+Covariables (robusto) & No & Sí (no param.) & Sí (lineal, discretas, variantes) & Sí \\
+Tendencias lineales por grupo & No & No & Sí & Sí \\
+Mismo conjunto de grupos en ES & No & No & \texttt{same\_switchers} & \texttt{hbalance} \\
+Heterogeneidad por covariables & No & No & \texttt{predict\_het} & \texttt{project}, \texttt{hetby} \\
+Rapidez (51 grupos) & 1,45 s & 10,1 s & 3,6 s & \textbf{0,9 s} \\
+\bottomrule
+\end{tabular}
+\caption{Comparación de paquetes (Tabla 6.1 del libro, resumida).}
+\end{table}
+
+\begin{stata}
+* Sun-Abraham (cohort missing para los nunca tratados)
+eventstudyinteract y rel_time*, absorb(i.g i.t) cohort(cohort) control_cohort(ctrl) vce(cluster g)
+* Callaway-Sant'Anna, not-yet-treated, event study (cohort = 0 si nunca)
+csdid y, ivar(g) time(t) gvar(cohort) notyet agg(event)
+* de Chaisemartin-D'Haultfoeuille
+did_multiplegt_dyn y g t d, effects(16) placebo(9)
+* Borusyak-Jaravel-Spiess (cohort missing si nunca)
+did_imputation y g t cohort, horizons(0/15) autosample pre(9)
+* Dube et al. (local projections)
+lpdid y, ...
+\end{stata}
+
+\emph{Aplicación UDL (Fig.~6.3):} TWFE-ES, Sun–Abraham, Callaway–Sant'Anna (not-yet) y BJS dan resultados muy parecidos (efecto positivo unos 8 años, luego negativo; placebos pequeños, conjuntamente no significativos, $p=0{,}541$ con imputación). Es plausible porque TWFE-ES tenía poco peso negativo y contaminación pequeña (19 estados nunca tratados). Los placebos de \texttt{csdid} son más chicos por ser de primeras diferencias (con \texttt{long} son de diferencia larga). Los robustos no siempre son menos precisos que TWFE.
+
+\subsection{Estimar heterogeneidad del efecto}
+\paragraph{Correlación con covariables.} Parámetro: $\delta_{\omega,X}$, coeficiente de $X_g$ en una regresión infactible de $TE^r_{g,\omega}$ sobre $X_g$ \emph{e indicadores de cohorte}. Estimador: MCO de $Y_{g,F_g-1+\omega}-Y_{g,F_g-1}$ sobre $(X_g,\{1\{F_g=c\}\})$. Es insesgado si la evolución sin tratamiento no se correlaciona con $X_g$ (testeable con placebo: \texttt{predict\_het} en \texttt{did\_multiplegt\_dyn}). Comparar con la práctica: (i) TWFE completamente interactuado por estratos da en cada estrato una suma ponderada con pesos posiblemente negativos, así que la diferencia entre estratos no es confiable; (ii) TWFE no completamente interactuado se contamina además con los efectos del otro estrato (suma de pesos cero). Estimar la función CATT: Hatamyar et al.\ (2023), sin comando todavía.
+
+\paragraph{Varianza de los efectos.} Se extiende el método de la sección \ref{sec:limites}: $\frac{G_c-1}{G_c}(\hat\sigma^2_{\omega,c}-\hat\sigma^2_{\omega,nyt,c-1+\omega})$ es insesgado para la varianza de los efectos específicos del grupo en la cohorte $c$; luego se agrega entre cohortes.
+
+\begin{cuando}[Qué usar en adopción escalonada]
+\begin{enumerate}
+\item Diagnóstico: \texttt{twowayfeweights} / pesos de Teorema 8 y Teorema 9. Pocos pesos negativos y contaminación pequeña $\Rightarrow$ TWFE-ES probablemente aceptable (pero no pruebes PT con sus pretendencias si hay heterogeneidad).
+\item Estimación por defecto: CS/SA/dCDH (DiD limpios); con errores iid y muchos grupos, imputación (BJS) para ganar precisión; con random walk, DiD encadenado.
+\item Control: nunca tratados salvo que sean poco comparables o no existan, entonces not-yet-treated.
+\item Pocos grupos o cohortes de tamaño 1--2: simulaciones, bootstrap, agregar el tiempo, reportar $ATT_\omega$.
+\item Siempre: pretendencias robustas, \texttt{HonestDiD} y \texttt{same\_switchers}/\texttt{hbalance} para que los $\omega$ sean comparables.
+\end{enumerate}
+\end{cuando}
+
+\section{DiD no lineal y temas adicionales en adopción escalonada (de Chaisemartin y D'Haultfœuille, cap.~6.5--6.6)}\label{sec:bstextra}
+
+\subsection{Variables dependientes limitadas: probit, logit, Poisson}
+\paragraph{PT en una transformación monótona.} Para una función $L$ estrictamente creciente con valores en $[0,1]$ conocida, se supone que $L^{-1}(E[\bar Y_{c,t}(0_t)])-L^{-1}(E[\bar Y_{c,t-1}(0_{t-1})])$ no depende de $c$. Con nunca tratados,
+\[
+\widehat{TE}^{ldv}_{c,\omega}=\bar Y_{c,c-1+\omega}-L\Big(L^{-1}(\bar Y_{c,c-1})+L^{-1}(\bar Y_{n,c-1+\omega})-L^{-1}(\bar Y_{n,c-1})\Big).
+\]
+\paragraph{Probit/logit robusto.} Con $Y$ binario, este estimador coincide (Teorema 12; el modelo es saturado en cohorte$\times$tiempo) con el de un modelo de elección binaria $P(Y_{g,t}=1)=L\big(\alpha+\sum_c\alpha_c1\{g\in c\}+\sum_t\gamma_t1\{t\}+\sum_c\sum_{\omega\neq0}\beta_{c,\omega}1\{F_g=c,t=c-1+\omega\}\big)$, es decir, la versión probit/logit de la regresión de Sun–Abraham. Los $\hat\beta_{c,\omega<-1}$ sirven de placebo.
+\paragraph{Imputación de Wooldridge (2023).} Logit de $Y$ sobre efectos fijos de período y cohorte e interacciones cohorte$\times$tiempo-desde-adopción solo para $\omega\ge1$, en toda la muestra: equivale a imputación con un logit en las celdas no tratadas (solo con probit no es numéricamente equivalente: usa logit). Usa not-yet-treated como control (sirve sin nunca tratados y puede ser más preciso); la versión anterior calcula en una sola regresión efectos y pretendencias. \textbf{Poisson:} se generaliza igual a variables no negativas.
+\begin{ojo}[Parámetros incidentales]
+En modelos no lineales usa efectos fijos de \emph{cohorte}, no de grupo: con $T$ pequeño, los efectos fijos de grupo sesgan severamente (Neyman–Scott). Está bien si hay muchos grupos por cohorte.
+\end{ojo}
+
+\paragraph{Aplicación: acuerdos comerciales regionales (Nagengast–Yotov 2025).} Gravedad: grupos = pares origen–destino, tratamiento = acuerdo comercial regional (RTA), binario y escalonado. Comparación:
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+Estimador & Efecto de RTA (e.e.)\\
+\midrule
+TWFE Poisson & $0{,}166$ ($0{,}050$)\\
+TWFE Poisson robusto (Wooldridge) & $0{,}381$ ($0{,}041$)\\
+TWFE MCO & $0{,}172$ ($0{,}037$)\\
+TWFE MCO robusto & $0{,}347$ ($0{,}051$)\\
+\bottomrule
+\end{tabular}
+\end{center}
+Permitir heterogeneidad \emph{duplica} el efecto (diferencia significativa), mientras que Poisson vs.\ MCO casi no cambia nada. TWFE subestima porque los efectos \emph{crecen con la exposición} y son \emph{mayores en adoptantes tempranos} (RTAs posteriores a 2000 no aumentan el comercio); los pesos de TWFE sobre-ponderan corto plazo y adoptantes tardíos; hay pesos negativos pero chicos (suma $-0{,}028$). Pretendencias pequeñas y conjuntamente no significativas ($p=0{,}298$).
+
+\subsection{Efectos cuantílicos}
+Athey–Imbens (2006) extienden CiC a tratamientos binarios absorbentes con timing variable; el paquete \texttt{fuzzydid} calcula QTE en el momento de adopción, pero no hay comandos para períodos posteriores. Los QTE de Kim–Wooldridge y el DiD cuantílico no se han extendido a este diseño.
+
+\subsection{Temas adicionales}
+\begin{description}
+\item[Nunca uses siempre-tratados como control\ldots{} salvo que lleven tratados mucho tiempo.] A veces el único control posible (Field 2007) o muy numeroso (Ujhelyi 2014) son los siempre tratados. Ese DiD requiere NA, PT \emph{y} que el efecto de los siempre tratados sea constante en el tiempo a la fecha de adopción de los switchers. Es plausible solo si llevan tratados mucho tiempo; los pretests ayudan. En \texttt{did\_multiplegt\_dyn} basta redefinir su tratamiento como cero.
+\item[Paneles desbalanceados.] Para el efecto de $\omega$ períodos, restringir a grupos observados en $F_g-1$ (o al menos un período antes de $F_g$) y en $F_g-1+\omega$ (por defecto en \texttt{did\_imputation}, \texttt{did\_multiplegt\_dyn}, \texttt{eventstudyinteract}). Con $D_{g,t}$ faltante, usar monotonicidad: si $D_{g,t'}=1$ para algún $t'\ge t$, vale $D_{g,t}$ sin información adicional solo hacia atrás ($D_{g,t'}=0$ para $t'\ge t$ $\Rightarrow D_{g,t}=0$; $D_{g,t'}=1$ para $t'\le t\Rightarrow D_{g,t}=1$). Si no se puede imputar, la fecha de adopción es desconocida: descartar al grupo (o sus observaciones tras el último $D=0$, convención de dCDH) en vez de fijar $F_g$ en el primer $D=1$ observado, que puede confundir exposiciones largas con cortas.
+\item[Outcome observado con menos frecuencia que el tratamiento.] Con elecciones cada dos años y adopción en año par o impar, un event study ingenuo mezcla 1 y 2 años de exposición en $ATT_1$. Solución: estimar por separado grupos que adoptan en años pares e impares y combinar en un gráfico exposiciones impares (adoptantes en año par) y pares (adoptantes en año impar).
+\item[Ponderación.] No agrega problemas respecto a lo visto en el clásico.
+\item[Derrames (Butts 2021).] Con $A_{g,t}=1$ si $g$ no tratado está indirectamente afectado por un tratado a menos de $x$ km, se ajusta TWFE solo en celdas con $D=0$ y $A=0$, se imputa el contrafactual de tratadas y afectadas y se obtienen el \emph{efecto total} y el \emph{efecto indirecto}. Se hace análisis de sensibilidad en $x$. Alternativa: los DiD de SA, CS o dCDH en las submuestras apropiadas.
+\end{description}
+
+\section{Diseños con dosis heterogénea (HAD) en detalle (de Chaisemartin y D'Haultfœuille, cap.~7)}\label{sec:had}
+
+Diseño HAD: dos períodos, nadie tratado en $t=1$ y en $t=2$ cada grupo recibe una dosis $D_{g,2}\ge0$ (la dosis varía entre grupos). Ejemplo aplicado: efecto de la normalización comercial permanente con China (PNTR) sobre empleo manufacturero de EE.\,UU. por industria ($G=103$), con la \emph{brecha NTR} como dosis. Como ``stayers'' se llama a grupos con $D_{g,2}=0$; ``quasi-stayers'' son grupos con dosis arbitrariamente cercana a 0.
+
+\subsection{Supuestos y parámetros}
+\begin{itemize}
+\item \textbf{PTNB} (tendencias paralelas con tratamiento no binario): $E[\Delta Y(0)\mid D_2]=\gamma_2$. La evolución sin tratamiento es independiente en media de la dosis; es una forma de \emph{exogeneidad estricta}. Se testea con un pre-período: regresar $Y_1-Y_0$ sobre $D_2$.
+\item \textbf{Bloque básico:} la \emph{pendiente real vs.\ sin tratamiento} $TE_2=(Y_2(D_2)-Y_2(0))/D_2$. No se estiman pendientes contrafactuales ($(Y_2(3)-Y_2(0))/3$ para quien recibió 2) porque requieren supuestos no testeables con pretendencias.
+\item \textbf{CAS} (conditional average slope): $CAS(d)=E[TE_2\mid D_2=d]$. Ojo: \emph{confunde} la relación dosis-pendiente con sesgo de selección; $CAS(3)<CAS(1)$ no implica rendimientos decrecientes, pues son promedios sobre poblaciones distintas. Solo si $E[(Y_2(d)-Y_2(0))/d\mid D_2=d]=E[(Y_2(d)-Y_2(0))/d]$ (pendiente homogénea; implausible bajo un modelo de Roy, vale con dosis aleatoria, y entonces basta regresar $Y_2$ sobre $D_2$) se puede interpretar como una función de pendiente promedio.
+\item \textbf{ATT} $=E[TE_2\mid D_2>0]$ (promedio simple de pendientes) y \textbf{WATT} $=E\big[\frac{D_2}{E[D_2\mid D_2>0]}TE_2\mid D_2>0\big]$ (pondera por dosis). $ATT=WATT$ sii $\text{cov}(TE_2,D_2\mid D_2>0)=0$. El WATT es más fácil de estimar: el ATT sufre un problema de denominador pequeño cuando hay dosis cercanas a cero.
+\end{itemize}
+
+\subsection{El TWFE en HAD}
+Con $T=2$, $\hat\beta^{fe}=\sum_g(D_{g,2}-\bar D_2)\Delta Y_g/\sum_g(D_{g,2}-\bar D_2)^2$: compara la evolución de los grupos más tratados (peso $+$) con los menos tratados (peso $-$). \emph{Aplicación PNTR:} coeficiente $-0{,}061$ en 2001 (IC $[-0{,}143;0{,}020]$), $-0{,}260$ en 2002, $-0{,}540$ en 2004 y $-0{,}532$ en 2005 (errores HC2 con Bell–McCaffrey): efecto nulo al principio, grande después.
+
+\begin{resultado}[Teorema 13]
+En HAD, bajo NA, ND y PTNB:
+\[
+\beta^{fe}=\frac{\text{cov}(E[Y_2(D_2)-Y_2(0)\mid D_2],D_2)}{V(D_2)}=E\Big[\frac{(D_2-E D_2)D_2}{E[(D_2-E D_2)D_2\mid D_2>0]}\,E[TE_2\mid D_2]\ \Big|\ D_2>0\Big].
+\]
+\end{resultado}
+Los pesos son proporcionales a $(d-E D_2)\,d$, y son \emph{negativos} cuando $0<D_2<E D_2$ (siempre ocurre sin stayers). \emph{PNTR:} 62 pesos positivos y 41 negativos (suma $-0{,}32$): lejos de convexo.
+
+\begin{idea}[Dos pacientes con dolor de cabeza]
+$m$ recibe 2 pastillas e $\ell$ una. $\hat\beta^{fe}=\Delta Y_m-\Delta Y_\ell$ y su esperanza es $2\,TE_m-TE_\ell$: $\ell$ también está tratado, así que se resta su efecto. Si el efecto por pastilla es menos de la mitad en $m$ (quizás por eso el médico le dio más), $\hat\beta^{fe}>0$ aunque el fármaco reduzca el dolor en ambos. Es otra \emph{comparación prohibida}: más tratado vs.\ menos tratado.
+\end{idea}
+
+\subsection{Una condición testeable bajo la cual TWFE es válido}
+\paragraph{Efecto constante y lineal.} (7.9): $E[TE_2\mid D_2=d]=ATT$ para toda dosis $d>0$ (se cumple si la pendiente es homogénea y $d\mapsto E[Y_2(d)]$ es lineal). Entonces $\beta^{fe}=ATT$. Es suficiente, no necesaria; $\beta^{fe}=ATT$ sii una covarianza entre pesos y $E[TE_2\mid D_2]$ es cero.
+\begin{resultado}[Teorema 14]
+Bajo PTNB: (1) en HAD, (7.9) implica $E[\Delta Y\mid D_2]=\beta_0+\beta^{fe}D_2$ (lineal). (2) En HAD' (con stayers o quasi-stayers), la linealidad implica (7.9): la equivalencia es exacta.
+\end{resultado}
+\begin{cuando}[Regla de decisión en HAD con stayers o quasi-stayers]
+Si el test de pretendencias de PTNB \emph{y} el test de linealidad de $E[\Delta Y\mid D_2]$ no se rechazan, se puede usar $\hat\beta^{fe}$. Si se rechaza linealidad, (7.9) no vale: $\hat\beta^{fe}$ puede ser inconsistente para el ATT. Sin quasi-stayers, la linealidad no basta (si $\beta_0\neq\gamma_2$, $E[TE_2\mid D_2]=\beta^{fe}+(\beta_0-\gamma_2)/D_2$). Con dosis también en $t=1$, las equivalencias requieren efecto constante en el tiempo.
+\end{cuando}
+\paragraph{Tests.} (i) Con $D_2$ discreto con $K$ valores: test sin parámetros de ajuste (con $K=2$ es trivialmente lineal; vuelve el DiD clásico si un valor es 0). (ii) Con $D_2$ general: \textbf{Stute test} (\texttt{stute\_test}); regresión con polinomios solo detecta no linealidades polinómicas. (iii) Test de \emph{quasi-stayers} (de Chaisemartin et al.\ 2024): $QS=D_{(1),2}/(D_{(2),2}-D_{(1),2})$ y se rechaza si $QS>1/\alpha-1$. \emph{PNTR:} Stute rechaza en 2001 ($p=0{,}04$) y no en 2002, 2004 y 2005 ($p=0{,}13;0{,}48;0{,}72$).
+
+\subsection{Estimadores robustos a la heterogeneidad}
+\paragraph{Descomposición clave.} Bajo PTNB: $E[\Delta Y\mid D_2]=\gamma_2+D_2\,CAS(D_2)$. Si se identifica $\gamma_2$, se identifican CAS, ATT y WATT.
+\begin{resultado}[Teorema 15, HAD']
+\begin{enumerate}
+\item $CAS(d)=\dfrac{E[\Delta Y\mid D_2=d]-E[\Delta Y\mid D_2=0]}{d}$.
+\item Si $P(0<D_2<\delta)=0$: $ATT=E\Big[\dfrac{\Delta Y-E[\Delta Y\mid D_2=0]}{D_2}\Big|D_2>0\Big]$.
+\item $WATT=\dfrac{E[\Delta Y\mid D_2>0]-E[\Delta Y\mid D_2=0]}{E[D_2\mid D_2>0]}$.
+\end{enumerate}
+\end{resultado}
+Solo compara tratados con \emph{no tratados} (no usa los poco tratados como control). Con quasi-stayers el ATT está identificado solo por un estimando límite (irregular), probablemente sin tasa $\sqrt n$; el libro no estima ATT sin stayers.
+
+\paragraph{Con stayers ($P(D_2=0)>0$).}
+\begin{itemize}
+\item $\widehat{CAS}(d)=\big[\bar{\Delta Y}_{D=d}-\bar{\Delta Y}_{D=0}\big]/d$ (equivale al coeficiente de $1\{D_{g,2}=d\}$). Con dosis continua: estimador no paramétrico sin tuning de Callaway–Goodman-Bacon–Sant'Anna.
+\item $\widehat{ATT}_s=\frac1{G_1}\sum_{D>0}\frac{\Delta Y_g-\bar{\Delta Y}_{D=0}}{D_{g,2}}$ y $\widehat{WATT}_s=\dfrac{\bar{\Delta Y}_{D>0}-\bar{\Delta Y}_{D=0}}{\bar D_{D>0}}$, ambos $\sqrt G$-consistentes.
+\item \textbf{$\widehat{WATT}_s$ es un 2SLS:} regresar $\Delta Y$ sobre $D_{g,2}$ usando $1\{D_{g,2}>0\}$ como instrumento (Wald). Con controles deja de garantizarse el WATT.
+\item \textbf{Mucho más preciso que el ATT:} en la aplicación, la varianza del $\widehat{ATT}_s$ es más de 7 veces la de $\widehat{WATT}_s$. Intuición: $\widehat{TE}_{g,2}$ tiene varianza $\sigma^2(1+1/G_0)/D_{g,2}^2$, enorme para los poco tratados, a quienes el WATT da menos peso.
+\end{itemize}
+
+\paragraph{Con quasi-stayers pero sin stayers (solo WATT).} No se observa $E[\Delta Y\mid D_2=0]$; se estima el intercepto $\hat\gamma_h$ de una regresión local lineal de $\Delta Y$ sobre $D_{g,2}$ en $D_{g,2}<h$ (como en RD): $\widehat{WATT}^{qs}_h=\big[\bar{\Delta Y}-\hat\gamma_h\big]/\bar D_2$. Hay trade-off sesgo-varianza en el ancho de banda $h$; se usa un $h^*$ óptimo (ECM mínimo) y un IC robusto con corrección de sesgo (Calonico–Cattaneo–Farrell). Tasa $G^{2/5}$ (no $G^{1/2}$) $\Rightarrow$ pérdida de precisión, así que conviene antes testear (7.9) para ver si hace falta. \texttt{did\_had} (usa \texttt{nprobust}; hay que citarlo).
+
+\paragraph{Sin stayers ni quasi-stayers.} $\gamma_2$ no está identificado bajo PTNB solo; hay que agregar \textbf{CELD} (efecto constante de la dosis más baja $\underline d$): $E[Y_2(\underline d)-Y_2(0)\mid D_2]=E[Y_2(\underline d)-Y_2(0)]$ (no testeable con pretendencias). Se redefinen pendientes \emph{real vs.\ dosis mínima} $TE_{2,\underline d}=(Y_2(D_2)-Y_2(\underline d))/(D_2-\underline d)$ y $WATT_{\underline d}=\dfrac{E[\Delta Y]-E[\Delta Y\mid D_2=\underline d]}{E[D_2-\underline d]}$ (Teorema 17); el TWFE es válido para $ATT_{\underline d}$ sii $E[\Delta Y\mid D_2]$ es lineal (Teorema 16). Se estima con el mismo 2SLS (instrumento $1\{D>\underline d\}$) o con el estimador de quasi-stayers sustituyendo $D_2$ por $D_2-\underline d$.
+
+\begin{cuando}[Cómo elegir en HAD]
+\begin{center}
+\small
+\begin{tabular}{p{4cm}p{9cm}}
+\toprule
+Situación & Qué hacer \\
+\midrule
+Hay stayers & $\widehat{WATT}_s$ (2SLS); ATT solo si no hay dosis casi cero; $\widehat{CAS}(d)$ para ver rendimientos \\
+Solo quasi-stayers & $\widehat{WATT}^{qs}$ con \texttt{did\_had}; antes, test de linealidad (si no se rechaza, TWFE basta y es más preciso) \\
+Ni stayers ni quasi-stayers & agregar CELD y estimar $WATT_{\underline d}$; reportar que depende de ese supuesto \\
+Siempre & test de pretendencias de PTNB, pesos de TWFE (\texttt{twowayfeweights, type(fdTR)}), HC2 + Bell–McCaffrey si $G$ es chico \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{cuando}
+
+\begin{stata}
+* Pesos del TWFE en HAD (T=2: primera diferencia)
+twowayfeweights delta2001 indusid cons ntrgap ntrgap, type(fdTR)
+* Test de linealidad de Stute
+stute_test delta2001 ntrgap
+* WATT y ATT con stayers (tambien con controles)
+did_multiplegt_stat y g t d, estimator(as was) exact_match
+* WATT con quasi-stayers (ancho de banda optimo)
+did_had y g t d
+\end{stata}
+
+\subsection{Aplicación sin stayers: NTV y comportamiento de voto (Enikolopov et al.\ 2011)}
+En 1996 apareció en Rusia NTV, el único canal de TV no controlado por el gobierno. Se usan 1\,938 subregiones, elecciones de 1995 y 1999; la dosis es la \emph{proporción de la población con acceso a NTV}. La cobertura mínima es 27\,\%: no hay stayers ni quasi-stayers.
+\begin{itemize}
+\item \textbf{TWFE:} $\hat\beta^{fe}=6{,}65$ (e.e. $1{,}40$) para el voto a SPS y $1{,}84$ ($0{,}76$) para Yabloko (partidos opositores apoyados por NTV); pequeño e insignificante en los otros tres resultados.
+\item \textbf{Pesos:} 918 positivos y 1\,020 negativos; los negativos suman $-2{,}26$. Si solo se supone PTNB, no se acerca a una combinación convexa.
+\item \textbf{Linealidad:} Stute rechaza al 1\,\% en 3 de 5 resultados y al 5\,\% en 4 de 5; no hay un segundo período pre, así que no se puede testear PTNB. TWFE no es confiable.
+\item \textbf{Alternativa:} con CELD (efecto constante de pasar de 0 a $\underline d=0{,}27$), $\widehat{WATT}_{\underline d,\hat h^*}$: para SPS es parecido a TWFE pero ya no significativo (e.e. casi 3 veces mayor); para Yabloko es 9 veces mayor (implausible, dado que el voto nacional fue 3,2 pp), lo que sugiere que fallan PTNB o CELD. En conclusión: sin stayers el resultado depende de supuestos fuertes y los estimadores son mucho más ruidosos.
+\end{itemize}
+
+\section{TWFE estático en diseños generales: pesos, tratamiento aleatorio, varios tratamientos y Bartik (de Chaisemartin y D'Haultfœuille, cap.~8.1)}\label{sec:twfe81}
+
+\subsection{Con $T=2$ la mitad de los efectos pesa negativo}
+Con $T=2$, $\hat\beta^{fe}=\hat\beta^{fd}=\sum_g(\Delta D_g-\Delta D_\cdot)\Delta Y_g\big/\sum_g(\Delta D_g-\Delta D_\cdot)^2$ y los residuos cumplen $\hat u_{g,1}=-\hat u_{g,2}=\frac12(\Delta D_\cdot-\Delta D_g)$. Si $D_{g,t}>0$ para todo $(g,t)$ y $\Delta D_g\neq\Delta D_\cdot$, \emph{exactamente la mitad} de los efectos recibe peso negativo (de Chaisemartin y Lei 2021): para cada grupo, o $TE_{g,1}$ o $TE_{g,2}$ pesa negativo. Intuición: usa como «tratados» a quienes más aumentan su tratamiento y como «controles» a quienes menos lo aumentan; los controles pueden estar tratados en $t=2$ (se resta su efecto) y los tratados ya lo estaban en $t=1$ (se resta $TE_{g,1}$).
+
+\paragraph{Con dos grupos es un Wald-DID.} $\hat\beta^{fe}=\dfrac{\Delta Y_m-\Delta Y_\ell}{\Delta D_m-\Delta D_\ell}$. Ejemplo: $D_{m}=(2,4)$ y $D_{\ell}=(1,2)$: $E[\hat\beta^{fe}]=4TE_{m,2}-2TE_{m,1}-2TE_{\ell,2}+TE_{\ell,1}$; pesos que suman 1 con dos negativos. Aun con efectos constantes entre grupos pero variables en el tiempo da $2TE_2-TE_1$, y con efectos constantes en el tiempo pero distintos entre grupos da $2TE_m-TE_\ell$: no convexo.
+
+\subsection{Otra tendencia paralela: si el tratamiento no cambiara}
+Cuando casi nadie está sin tratar en $t=1$, es más natural suponer PT \emph{con el tratamiento inicial}: $E[Y_{g,2}(D_{g,1})-Y_{g,1}(D_{g,1})]$ no depende de $g$ (8.9). Se testea con un período previo donde el tratamiento no cambie.
+\begin{resultado}[Teorema 18]
+Con $T=2$, NA, ND y (8.9): $E[\hat\beta^{fe}]=\sum_{g:\Delta D_g\neq0}W'_gTE'_{g,2}$ con $W'_g=\dfrac{(\Delta D_g-\Delta D_\cdot)\Delta D_g}{\sum_{g'}(\Delta D_{g'}-\Delta D_\cdot)^2}$ y $TE'_{g,2}=\dfrac{E[Y_{g,2}(D_{g,2})-Y_{g,2}(D_{g,1})]}{\Delta D_g}$.
+\end{resultado}
+Si el tratamiento promedio sube, los grupos que aumentan menos que el promedio pesan negativo. Si hay un grupo sin tratar en $t=1$, PT y (8.9) \emph{juntas} implican que el efecto de pasar de 0 a $D_{g,1}$ es igual en $t=1$ y $t=2$: «esencialmente» efectos constantes en el tiempo. Con tratamiento \emph{binario} los pesos son siempre positivos; Fabre (2023) muestra que también lo son con PT para $Y(0)$ \emph{y} $Y(1)$ (8.12), sin implicar efecto constante. Con dosis no binaria, PT en ambos potenciales no basta.
+
+\subsection{Tratamiento asignado «como al azar»: aun así puede fallar}
+En BST y HAD, TWFE es convexo si el momento o la dosis es aleatoria. En diseños generales ya no es cierto (de Chaisemartin y Lei 2024). Con grupos iid y efecto lineal $Y_t(d)=Y_t(0)+S_td$:
+\[
+\beta^{fe}=E[S_2]+\frac{\text{cov}(\Delta D,\Delta S\cdot D_1)}{V(\Delta D)}\qquad\text{si }\Delta D\perp(Y_2(0)-Y_1(0),S_1,S_2).
+\]
+Es un sesgo de variable omitida (OVB): si el efecto cambia en el tiempo ($S_1\neq S_2$), hace falta además $\Delta D\perp D_1$ (8.18), una condición fuerte: no puede cumplirse si $D_1$ y $D_2$ toman los mismos valores acotados y $\Delta D\mid D_1$ no es degenerada; con $D_t$ AR(1) solo si $\rho=1$ (no estacionario). Es testeable: regresar $\Delta D$ sobre $D_1$ (o Kolmogorov–Smirnov).
+\begin{resultado}[Teorema 19]
+Con (8.13) y trayectorias $(D_1,D_2)$ aleatorias (8.19): $\beta^{fe}=\sum_{t=1}^2\dfrac{V(D_t)-\text{cov}(D_1,D_2)}{\sum_{t'}[V(D_{t'})-\text{cov}(D_1,D_2)]}E[S_t]$.
+\end{resultado}
+Los pesos son positivos si $D$ es binario (Athey–Imbens 2022; Arkhangelsky et al.\ 2024), si $V(D_1)=V(D_2)$ (Cauchy–Schwarz) o si no hay correlación serial o es negativa; puede haber uno negativo con $D$ no binario, positivamente correlacionado y varianzas distintas. Y bajo (8.19) no hace falta TWFE: basta regresar $Y_1$ sobre $D_1$ y $Y_2$ sobre $D_2$; \emph{agregar efectos fijos de grupo puede hacer más daño que bien}.
+\begin{ojo}[Dos aplicaciones]
+\textbf{Importaciones chinas y empleo (1999--2007, de Chaisemartin y Lei 2024):} $\hat\beta^{fe}=-0{,}78$ (e.e. $0{,}22$); al regresar $\Delta D$ sobre $D_1$ el coeficiente es $0{,}74$ (e.e. $0{,}16$): las industrias con más penetración en 1999 crecieron más, así que hay OVB aunque $\Delta D$ fuera aleatorio. Los pesos del Teorema 19: $1{,}3$ sobre el efecto de 2007 y $-0{,}3$ sobre el de 1999. \textbf{Diarios (Gentzkow et al.):} $\Delta D$ (cambio de diarios) correlacionado negativa y significativamente con el nivel previo y con la urbanización previa $\Rightarrow$ «como aleatorio» es poco plausible; chequeo de balance como en un RCT.
+\end{ojo}
+
+\subsection{Varios tratamientos en la misma regresión}
+Con $K$ tratamientos binarios, el coeficiente del primero estima una suma ponderada (posiblemente no convexa) de sus efectos \emph{más} una contaminación por los efectos de los otros tratamientos, con pesos que \emph{no siempre suman cero} (a diferencia del event study): aun con efectos constantes puede haber sesgo. Suman cero si $K=2$, si los otros tratamientos son mutuamente excluyentes o si no hay interacciones entre ellos (8.20). Ejemplo: marihuana medicinal y recreativa; con cuatro grupos (nada, solo 1, solo 2, ambos), $\hat\beta^{fe}=\frac12\text{DiD}_{2,1}+\frac12\text{DiD}_{4,3}$ y el segundo DiD se contamina con el efecto del tratamiento 2 si es heterogéneo. Se calculan los pesos con \texttt{twowayfeweights, other\_treatments(\ldots)}.
+
+\subsection{TWFE con variable instrumental y regresiones Bartik}
+Si PT se cumple respecto a un instrumento $Z$ (p.\,ej.\ impuestos, para estimar elasticidad-precio) pero no respecto al tratamiento: $\hat\beta^{fe}_{2SLS}=\text{cov}(\Delta Y,\Delta Z)/\text{cov}(\Delta D,\Delta Z)$. Bajo PT de forma reducida y de primera etapa, estima una suma ponderada de pendientes $\frac{Y_2(D_2(Z_2))-Y_2(D_2(Z_1))}{D_2(Z_2)-D_2(Z_1)}$ con pesos $W^{2SLS}\propto(\Delta Z-E\Delta Z)(D_2(Z_2)-D_2(Z_1))$, \emph{posiblemente negativos incluso con monotonía}. Fuera del diseño IV-DiD clásico, entonces, no se garantiza un LATE.
+
+\textbf{Bartik (shift-share):} $\Delta Z_g=\sum_sQ_{s,g}\Delta Z_s$ (choque sectorial por participación del sector). Con efecto constante, Goldsmith-Pinkham et al.\ (2020) lo respaldan bajo no correlación de las participaciones con las tendencias; con efectos heterogéneos puede ser un promedio muy no convexo (en Autor et al.\ 2013, y con pesos correlacionados con la «offshorabilidad» del empleo). Borusyak et al.\ (2022) suponen choques $\Delta Z_s$ aleatorios, pero aun así puede fallar si el efecto cambia en el tiempo y $\Delta Z_s$ se correlaciona con $Z_{s,1}$ (en Autor et al.\ está fuertemente correlacionado; además características sectoriales predicen $\Delta Z_s$).
+
+\section{Diseños generales: tratamiento no binario y/o no absorbente (de Chaisemartin y D'Haultfœuille, cap.~8)}\label{sec:general}
+
+Es el caso más general: la dosis puede subir y bajar, varios cambios por grupo, y los \emph{rezagos} del tratamiento pueden afectar el resultado. Ejemplo: diarios y participación electoral.
+
+\subsection{TWFE estático y rezagos distribuidos}
+Sin efectos dinámicos y con $T>2$, $\hat\beta^{fe}$ es un promedio ponderado de TWFE de dos períodos (Ishimaru 2021), así que basta analizar $T=2$; ahí $\hat u_{g,1}=-\hat u_{g,2}=\frac12(\Delta D_g-\Delta D_\cdot)$, de modo que los pesos dependen de cuánto cambió la dosis de $g$ respecto al cambio medio. TWFE es \emph{aun menos robusto} que en BST o HAD: puede no ser convexo bajo PT, bajo otras PT, y \emph{incluso con tratamiento asignado al azar} puede no estimar una combinación convexa.
+
+\paragraph{Regresión de rezagos distribuidos (DL-TWFE).} $Y_{g,t}=\hat\alpha_g+\hat\gamma_t+\sum_{\omega=0}^K\hat\beta^{dl}_\omega D_{g,t-\omega}+\hat\varepsilon$ (se estima con $t\ge K+1$).
+\begin{resultado}[Teorema 20]
+Bajo NA y PT, y si $Y_{g,t}(d)=Y_{g,t}(0_t)+\sum_\omega\theta^\omega_{g,t}d_{t-\omega}$ (forma funcional bien especificada), $E[\hat\beta^{dl}_\omega]$ es la suma de (i) un promedio ponderado del efecto del \emph{$\omega$-ésimo rezago} con pesos que suman 1 (posiblemente negativos) y (ii) efectos de \emph{otros} rezagos con pesos que suman 0.
+\end{resultado}
+Es decir, incluso con el modelo bien especificado hay \emph{contaminación} por otros rezagos. \emph{Diarios:} $\hat\beta^{dl}_0=-0{,}0008$ (n.s.) y $\hat\beta^{dl}_1=0{,}0050$ (signif.). La descomposición de $\hat\beta^{dl}_0$ tiene pesos negativos casi el doble que sin rezago ($+1{,}85$/$-0{,}85$ sobre efectos actuales) y una \emph{contaminación enorme} por el rezago (pesos $+1{,}21$/$-1{,}21$).
+
+\subsection{Estimadores robustos de de Chaisemartin–D'Haultfœuille (\texttt{did\_multiplegt\_dyn})}
+Sea $F_g=\min\{t\ge2:D_{g,t}\neq D_{g,t-1}\}$ la fecha del primer cambio de tratamiento ($F_g=T+1$ si nunca cambia). Se requiere el \textbf{Diseño STAY}: existen grupos con el mismo tratamiento inicial $D_{g,1}$ y distinta $F_g$ (hay ``stayers''). Falla si, p.\,ej., todos cambian en $t=2$ (lluvia o temperatura: caso HAD sin stayers, ver sección~\ref{sec:had}, o la sección de abajo).
+
+\paragraph{Supuesto \textbf{PTNC}.} Dos grupos con el mismo tratamiento inicial tienen la misma evolución esperada del resultado \emph{si su tratamiento nunca cambiara} (``status quo''). Con todos sin tratar en $t=1$ equivale al PT usual. Es más débil que el PT incondicional sobre el status quo (8.23), que combinado con PT implicaría que el efecto de $t$ períodos es igual al de $t-1$, una restricción inaceptable (descarta rezagos y efectos variables en el tiempo). PTNC, en cambio, solo exige que el \emph{efecto incremental} de un período más de tratamiento sea igual en los grupos con la misma condición inicial.
+
+\paragraph{Efecto AVSQ (actual vs.\ status quo).} Con $T_g=\max_{g':D_{g',1}=D_{g,1}}F_{g'}-1$, para $\omega\in\{1,\dots,T_g-(F_g-1)\}$:
+\[
+AVSQ_{g,\omega}=E\big[Y_{g,F_g-1+\omega}-Y_{g,F_g-1+\omega}(D_{g,1},\dots,D_{g,1})\big],
+\]
+la diferencia entre el resultado real y el que habría tenido si hubiera mantenido su tratamiento inicial. Se estima con el DiD limpio
+\[
+\widehat{AVSQ}_{g,\omega}=Y_{g,F_g-1+\omega}-Y_{g,F_g-1}-\frac1{\#C_{g,\omega}}\sum_{g'\in C_{g,\omega}}(Y_{g',F_g-1+\omega}-Y_{g',F_g-1}),
+\]
+con $C_{g,\omega}$ los grupos con el mismo $D_{\cdot,1}$ que \emph{aún no han cambiado} (not-yet-switchers). \textbf{Teorema 21:} es insesgado bajo NA y PTNC.
+\begin{ojo}[Condición de no cruce]
+Si un grupo ya tuvo tratamientos por debajo \emph{y} por encima del inicial, $AVSQ_{g,\omega}$ mezcla efectos con signos opuestos (efecto de subir de 1 a 2 menos el de subir de 0 a 1). Se impone $D_{g,t}\ge D_{g,1}\ \forall t$ o $D_{g,t}\le D_{g,1}\ \forall t$ (8.25); se cumple siempre con tratamiento binario o si los grupos cambian una sola vez; \texttt{did\_multiplegt\_dyn} descarta automáticamente las celdas que la violan.
+\end{ojo}
+
+\paragraph{Agregación.} $S_g=+1$ si el tratamiento sube en $F_g$ y $-1$ si baja; $AVSQ_\omega=\frac1{\#S_\omega}\sum_gS_gAVSQ_{g,\omega}$ es el efecto de estar expuesto a una dosis \emph{débilmente mayor} durante $\omega$ períodos (se multiplica por $-1$ a los que bajan). En BST, $AVSQ_\omega=ATT_\omega$. En diseños generales su interpretación es más compleja: mezcla número y recencia de períodos tratados.
+
+\paragraph{Efectos normalizados.} $AVSQ^D_{g,\omega}=\sum_{k=0}^{\omega-1}(D_{g,F_g+k}-D_{g,1})$ son las dosis incrementales acumuladas, y $AVSQ^n_{g,\omega}=AVSQ_{g,\omega}/AVSQ^D_{g,\omega}$.
+\begin{resultado}[Teorema 22]
+$AVSQ^n_{g,\omega}=\sum_{k=0}^{\omega-1}w_{g,\omega,k}\,s_{g,\omega,k}$ con $w_{g,\omega,k}=\dfrac{D_{g,F_g-1+\omega-k}-D_{g,1}}{AVSQ^D_{g,\omega}}\ge0$ y $\sum_kw=1$: es un promedio ponderado de las \emph{pendientes} de $Y$ respecto a los primeros $\omega$ rezagos del tratamiento.
+\end{resultado}
+En BST, es el promedio simple del efecto de pasar el $k$-ésimo rezago de 0 a 1. El agregado $AVSQ^n_\omega=AVSQ_\omega/AVSQ^D_\omega$ pondera por $|AVSQ^D_{g,\omega}|$ para evitar el problema de denominador pequeño (como ATT vs.\ WATT).
+
+\subsection{Extensiones del enfoque}
+\begin{itemize}
+\item \textbf{Inferencia:} IC analíticos de dCDH (condicionales al diseño; asintóticos en $G$).
+\item \textbf{Tratamiento continuo:} se compara con grupos de tratamiento \emph{parecido} (condicionando en $D_{g,1}$), generalizando lo anterior.
+\item \textbf{Test de que los rezagos no afectan} el resultado (test conjunto, opción \texttt{effects\_equal}).
+\item \textbf{Controles, heterogeneidad por covariables} (\texttt{predict\_het}), \textbf{varios tratamientos} y \textbf{estimadores IV-DiD} (solo si se asume PT para el instrumento y los rezagos no afectan; con rezagos aún no hay estimadores robustos).
+\item \textbf{Problema de condiciones iniciales:} si $D_{g,1}$ varía, hubo cambios previos a $t=1$ que pueden afectar el resultado todo el período. Pretendencias ayudan; si solo importan los primeros $k$ rezagos, se re-estima con grupos de tratamiento estable de 1 a $k+1$ y períodos $k+1$ a $T$ (a costa de muestra).
+\end{itemize}
+\emph{Diarios, $\omega=1$:} estar expuesto un ciclo electoral a un número débilmente mayor de diarios aumenta la participación en 1,44 puntos porcentuales (significativo); contraste con el $\hat\beta^{dl}$ estático, que no mostraba efecto contemporáneo: una advertencia de que TWFE con rezagos puede dar conclusiones muy distintas.
+
+\subsection{Sin efectos dinámicos (cap.~8.4) y diseños sin stayers (cap.~8.5)}
+\begin{itemize}
+\item \textbf{Sin dinámica (ND):} el estimador de dCDH (2020) usa como controles los grupos cuyo tratamiento no cambió entre $t-1$ y $t$, con la misma $D_{g,t-1}$. Los placebos comparan $t-2\to t-1$ entre ``switchers'' y no switchers que ya eran estables antes. Hay además estimador de imputación (Borusyak et al.) y versiones robustas a dinámica de hasta un número prefijado de rezagos.
+\item \textbf{Casos sin stayers} (lluvia, temperatura; efecto del clima: Deschênes–Greenstone). De 12 regresiones TWFE replicables de artículos AER muy citados, 9 tienen stayers; así que los robustos cubren la mayoría, pero no todos. Alternativas: (i) \textbf{quasi-stayers}: considerar estables a los grupos con $|D_{g,2}-D_{g,1}|\le h$ (\texttt{threshold\_stable\_treatment}); el ancho óptimo debe elegirse condicional a una covariable continua (el tratamiento rezagado); los pretests deben calcularse en la submuestra de casi-estables previos; (ii) \textbf{redefinir} el tratamiento (p.\,ej.\ binarizarlo, Callaway–Sant'Anna como East et al.), cambiando el parámetro; (iii) \textbf{supuestos de forma funcional} sobre cómo el efecto depende del cambio.
+\end{itemize}
+
+\begin{cuando}[Mapa final: qué estimador usar]
+\begin{center}\small
+\begin{tabular}{p{4.4cm}p{9cm}}
+\toprule
+Diseño & Estimador recomendado \\
+\midrule
+Clásico (todos adoptan a la vez, binario) & DiD 2$\times$2 / event study TWFE (válido); imputación si hay muchos pre-períodos \\
+Binario, absorbente, escalonado & CS / SA / dCDH / imputación (BJS); nunca TWFE sin revisar pesos \\
+Dosis heterogénea (dos períodos) & WATT con stayers (2SLS); \texttt{did\_had} con quasi-stayers; test de linealidad \\
+No binario / no absorbente con stayers & \texttt{did\_multiplegt\_dyn} (AVSQ, normalizados) \\
+Sin stayers (clima) & quasi-stayers, redefinir tratamiento o forma funcional \\
+Rezagos distribuidos TWFE & evitar con efectos heterogéneos: contaminación \\
+Pocos grupos o PT dudoso & SC / SDID / IFE; HonestDiD; tendencias lineales \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{cuando}
+
+\section{Diseños generales, segunda parte: ACE, pretendencias, tratamiento continuo, varios tratamientos y sin dinámica (de Chaisemartin y D'Haultfœuille, cap.~8.3--8.4)}\label{sec:general2}
+
+\subsection{Evaluación costo-beneficio: el parámetro ACE}
+Si $D_{g,t}\ge D_{g,1}$ siempre (8.28), el \textbf{ACE} (average cumulative effect per unit) es
+\[
+ACE=\frac{\sum_{g:F_g\le T_g}\sum_{\omega=1}^{T_g-(F_g-1)}AVSQ_{g,\omega}}{\sum_{g:F_g\le T_g}\sum_{\omega=1}^{T_g-(F_g-1)}(D_{g,F_g-1+\omega}-D_{g,1})}.
+\]
+Es el efecto acumulado promedio \emph{por unidad de tratamiento}. Sirve para un planificador con costo lineal por dosis $c_{g,\omega}$ y tasa de descuento 1: el tratamiento real es beneficioso frente al status quo si $ACE>\bar c$, el costo medio por unidad. En BST, sin tratados en $t=1$ y con nunca tratados, el ACE \emph{es el ATT}. Ejemplo: grupo con $D=(0,1,1,0)$ recibe dos dosis (en $t=2$ y $t=3$); el ACE promedia los efectos de ambas, acumulados en los períodos posteriores a cada una.
+
+\subsection{Inferencia y pretendencias}
+\begin{itemize}
+\item \textbf{IC analíticos} para $AVSQ_\omega$, $AVSQ^n_\omega$ y ACE (grupos independientes, $G\to\infty$). Regla de de Chaisemartin y D'Haultfœuille: con menos de 40 grupos que cambian (switchers) o menos de 40 controles, simular. Son conservadores si algún valor de $(D_{g,1},F_g,D_{g,F_g})$ lo tiene un solo grupo: tratar la dosis como continua, agregar el tiempo (día a semana) o usar bootstrap.
+\item \textbf{Pretendencias $\widehat{AVSQ}_{-\omega}$:} $Y_{g,F_g-1-\omega}-Y_{g,F_g-1}$ de $g$ menos el promedio de los grupos de control \emph{del mismo $D_{g,1}$ y aún no cambiados}; espejo del efecto real. Esperanza cero bajo NA y PTNC (\texttt{placebo(\#)}).
+\end{itemize}
+
+\subsection{Tratamiento continuo}
+No hay switchers y not-yet-switchers con el mismo $D_{g,1}$. Se refuerza PTNC con una forma funcional (8.30): $E[Y_{g,t}(D_{g,1},\dots)-Y_{g,t-1}(\dots)]=\sum_{k=0}^K\theta_{k,t}D_{g,1}^k$; los $\theta$ se estiman regresando $Y_t-Y_{t-1}$ sobre un polinomio de $D_{g,1}$ entre los que aún no han cambiado, y se resta la evolución predicha (\texttt{continuous(K)}). Es como DiD con covariables, con $D_{g,1}$ de covariable; es paramétrico (un estimador no paramétrico queda como investigación futura).
+
+\subsection{¿Importan los rezagos? Tests}
+\begin{itemize}
+\item \textbf{Test conjunto} de «los rezagos no afectan» (ND) y «el efecto no cambia en el tiempo» (8.31): si valen, $AVSQ^{bal}_{\omega,\omega'}$ no depende de $\omega$; se testea con \texttt{effects\_equal} y \texttt{same\_switchers}.
+\item \textbf{Test de Liu et al.\ (2024)} solo de ND: con tratamiento binario y grupos que salen del tratamiento, el efecto promedio sobre quienes ya lo dejaron debe ser cero (\texttt{fect}).
+\end{itemize}
+
+\subsection{Controles, heterogeneidad y varios tratamientos}
+\begin{itemize}
+\item \textbf{Controles:} \texttt{controls} (PT condicional lineal), \texttt{trends\_nonparam} (solo variables fijas, más gruesas que el grupo; p.\,ej.\ industria), \texttt{trends\_lin} (tendencias lineales por grupo).
+\item \textbf{Heterogeneidad por covariables:} $\delta_{\omega,X}$ = coeficiente de $X_g$ en la regresión de $S_gAVSQ_{g,\omega}$ sobre $X_g$ e indicadores de $(F_g,D_{g,1},S_g)$; se estima con MCO de $S_g(Y_{g,F_g-1+\omega}-Y_{g,F_g-1})$; insesgado si la evolución status quo no se correlaciona con $X_g$ (placebo; \texttt{predict\_het}).
+\item \textbf{Dos tratamientos consecutivos} (el segundo refuerza al primero, p.\,ej.\ ley médica y luego recreativa de marihuana; voter ID; certificación de concesiones): (a) efecto del primero: restringir a celdas sin segundo tratamiento; (b) efecto de «al menos uno»: redefinir el tratamiento; (c) efecto \emph{incremental} del segundo: exige que el efecto de un período más del primero sea igual en todos los grupos (parcialmente testeable: grupos que adoptan el primero a la vez deben evolucionar igual hasta el segundo), restringiendo a tratados y controlando con \texttt{trends\_nonparam} (fecha de adopción del primero); si hay pocos grupos, \texttt{trends\_lin} (efecto lineal en la exposición, pendiente distinta por grupo) o \texttt{controls} con indicadores de exposición $\ge1,2,\dots$ (homogéneo entre grupos y en el tiempo).
+\item \textbf{Entrar y salir:} con $D_{g,t}=1\{E_g\le t\le F_g\}$ se estiman por separado como si fueran dos tratamientos. Con dos tratamientos no consecutivos: cinco submuestras (solo 1, solo 2, 1 y luego 2, 2 y luego 1, ambos a la vez) y se comparan.
+\item \textbf{Condiciones iniciales:} si $D_{g,1}$ varía hubo cambios previos que pueden afectar todo el panel; si solo importan los primeros $k$ rezagos, usar grupos con tratamiento estable de $1$ a $k+1$ y períodos $k+1$ a $T$ (menos muestra). \textbf{IV:} no existen aún estimadores robustos con PT solo para el instrumento si hay rezagos.
+\end{itemize}
+
+\subsection{Aplicación: diarios y participación (evento estudio)}
+Efecto de estar expuesto a un número débilmente mayor de diarios durante $\omega$ ciclos: $\widehat{AVSQ}_1=1{,}44$ pp (e.e. $0{,}43$), estimable en 1\,119 de 1\,195 condados (34 nunca cambian y 42 no tienen un par not-yet-switcher con igual nivel). Los efectos a $\omega=2,3,4$ también son significativos y crecen con la exposición, pero no se rechaza que todos sean iguales ($p=0{,}40$); el efecto a 4 ciclos aplica a 917 condados. Pretendencias pequeñas y conjuntamente no significativas pero con IC anchos (la primera aplica a 906 de los 1\,119 condados, la cuarta a 447 de 917), así que hay poco poder más allá de 4--5 ciclos.
+
+\subsection{Sin efectos dinámicos (cap.~8.4)}
+Si el test de rezagos sugiere que no afectan, conviene asumir ND: se estiman efectos más fáciles de interpretar (el de cada cambio por separado, y si el efecto cambia en el tiempo), bajo una PT mínima \emph{entre períodos consecutivos} y con más precisión.
+\begin{itemize}
+\item \textbf{Diseño STAY-C:} existen $t-1$ a $t$ switchers y stayers con el mismo tratamiento en $t-1$ (no necesitan la misma historia previa, a diferencia de STAY). Con $T=2$ equivale a STAY.
+\item \textbf{PTNC-C:} grupos con el mismo $D_{t-1}$ tienen la misma evolución esperada de $Y_{t}-Y_{t-1}$ si su tratamiento no cambia en ese par; no se puede «encadenar» entre pares. Junto con PT del no tratado, implica que la evolución del efecto $0\to d$ es igual para grupos con el mismo $D_{t-1}=d$: no impone efecto constante, a diferencia de (8.9).
+\item \textbf{Parámetros:} $ATS=E\big[\frac1{\#S}\sum_{(g,t)\in S}TE'_{g,t}\big]$ y $WATS=E\big[\sum\frac{|D_{g,t}-D_{g,t-1}|}{\sum|\cdot|}TE'_{g,t}\big]$ (pendientes ponderadas por el tamaño del cambio); con $D$ binario $ATS=WATS$; también $ATS^{\pm}$ para switchers que suben o bajan. En HAD con grupos iid, son el ATT y el WATT del capítulo 7.
+\item \textbf{Estimador:} $\widehat{TE}'_{g,t}=\dfrac{(Y_{g,t}-Y_{g,t-1})-\overline{(Y_{g',t}-Y_{g',t-1})}_{\text{stayers con igual }D_{t-1}}}{D_{g,t}-D_{g,t-1}}$ (\textbf{Teorema 23}: insesgado); $\widehat{WATS}$ coincide con el $DID_M$ de dCDH (2020), el $\widehat{ATS}_+$ con el estimador multi-período de Imai y Kim (2021), y el $\widehat{ATS}$ con el AS de dCDH et al.\ (2022).
+\item \textbf{Placebos y robustez:} $\widehat{ATS}^{pl}$ usa solo los que ya eran stayers en $t-2\to t-1$; si es pequeño frente a $\widehat{ATS}$, hay más tendencia diferencial después del cambio (lo que sugiere un efecto). Restringir la muestra a stayers en los períodos previos da robustez a efectos dinámicos hasta cierto número de rezagos (cada rezago reduce la muestra).
+\item \textbf{Inferencia:} IC analíticos; menos de 40 switchers o 40 stayers $\Rightarrow$ simular.
+\item \textbf{Imputación (BJS, Liu et al.):} válida con tratamiento binario no absorbente sin dinámica, pero estima un efecto sobre otro conjunto de celdas y exige PT sobre todo el panel; ATS$^+$ solo exige PT entre $t-1$ y $t$ para los no tratados en $t-1$.
+\item \textbf{Extensiones:} \emph{continuo:} regresión no paramétrica de $Y_2-Y_1$ sobre $D_1$ entre stayers, predicción para switchers, resta (como controles en DiD); ATS $\sqrt G$-consistente si no hay cambios arbitrariamente pequeños, WATS siempre $\sqrt G$-consistente y con menor varianza. \emph{Varios tratamientos:} switchers cuyo primer tratamiento cambia mientras los demás no cambian, contra controles con los mismos tratamientos en $t-1$ (la idea de Snow, 1856: cólera por agua y no por aire). \emph{IV:} IV-WATS = WATS de forma reducida / WATS de primera etapa, un promedio de pendientes entre «compliers-switchers»; se recomienda controlar por $(Z_1,D_1)$.
+\item \textbf{Comandos:} \texttt{did\_multiplegt\_stat} (incluye \texttt{estimator(iv-was)} y \texttt{placebo}); R: \texttt{didmultiplegt}; imputación: \texttt{did\_imputation}, \texttt{fect}.
+\end{itemize}
+\emph{Diarios, sin dinámica:} $\widehat{ATS}=0{,}0061$ (e.e. $0{,}0016$; 4\,423 celdas) y $\widehat{WATS}=0{,}0058$ (e.e. $0{,}0015$): un diario más sube la participación en unos 0,6 pp. Son menos de la mitad del $\widehat{AVSQ}^n_1$ (que promedia primeros switchers; 76,5\,\% partía sin diarios, frente al 23,2\,\% en $\widehat{ATS}$), lo que sugiere un efecto \emph{no lineal} mayor al pasar de 0 a 1 diario. Placebos: $\widehat{ATS}^{pl}=-0{,}0011$ (e.e. $0{,}0025$) y $\widehat{WATS}^{pl}=0{,}0000$.
+
+\subsection{Diseños sin stayers (cap.~8.5)}
+Hay stayers en la mayoría (9 de 12 regresiones TWFE replicadas de 26 artículos AER muy citados; entre las otras, Pierce--Schott es HAD con quasi-stayers). Sin stayers (lluvia, temperatura: Deschênes--Greenstone) el libro propone tres vías:
+\begin{enumerate}
+\item \textbf{Quasi-stayers:} tratar como estables a los grupos con $|D_{g,2}-D_{g,1}|\le h$ (\texttt{threshold\_stable\_treatment}); el $h$ óptimo debe elegirse condicional a $D_{g,1}$ (de Chaisemartin, D'Haultfœuille y Vazquez-Bare 2024; sin paquete aún) y los pretests se calculan solo entre quasi-estables previos.
+\item \textbf{Cambiar la definición del tratamiento:} \emph{redondearlo} (control = ubicaciones con el mismo valor redondeado), lo que supone $Y(d)=Y(d')$ si $r(d)=r(d')$ (p.\,ej.\ no hay efecto de 18,70 a 18,79 pero sí de 18,79 a 18,80), difícil de justificar; o una definición con \emph{respaldo científico} (días en que la temperatura supera un umbral que daña el cultivo), que devuelve un diseño con stayers. Puede no ser aplicable (p.\,ej.\ temperatura y PIB: no hay un rango «neutro» ex ante).
+\item \textbf{Forma funcional:} un estimador con efectos heterogéneos pero con supuestos paramétricos sobre la evolución contrafactual y sobre el efecto (de Chaisemartin, D'Haultfœuille y Vazquez-Bare 2024); \emph{no se pueden testear con pretendencias}.
+\end{enumerate}
+
+\section{Casos especiales según de Chaisemartin y D'Haultfœuille}\label{sec:casosesp}
+\paragraph{Covariables (cap.~4 del libro).} Si no se cree en tendencias paralelas incondicionales pero sí \emph{condicionales} (grupos con los mismos $X$ tendrían la misma evolución esperada sin tratamiento: $\E[Y_{g,2}(0)-Y_{g,1}(0)]=m(X_g)$; Heckman, Ichimura y Todd, 1997; Abadie, 2005; Sant'Anna y Zhao, 2020), se pueden usar controles. Pueden ir en \emph{niveles} (valor baseline $X_{g,1}$) o en \emph{primeras diferencias} ($X_{g,2}-X_{g,1}$); deben ser variables que el tratamiento no puede afectar. El estimador doblemente robusto (\texttt{drdid}/\texttt{csdid}) combina regresión y propensity score (cap.~\ref{cap:obs}). Con ponderaciones (p.\,ej. por población), usar pesos fijos en el tiempo y determinados \emph{antes} del tratamiento si estos pueden verse afectados por él.
+
+\paragraph{DiD no lineal: la forma funcional importa.} Las tendencias paralelas pueden valer en niveles y fallar en logs (o al revés). Qué hacer: testear pretendencias para cada forma funcional razonable; si solo una pasa, usar esa; si es un resultado estrictamente positivo y las pretendencias se cumplen en logs, usar DiD sobre el logaritmo (el parámetro es el ATT$_{ln}$, un efecto relativo). Con resultados binarios o de conteo, ver las propuestas de Wooldridge (2023) y de Athey e Imbens (2006) (CiC, cap.~\ref{cap:mas}); en modelos no lineales incluir efectos fijos de \emph{cohorte} y no de grupo, para evitar el problema de parámetros incidentales con $T$ chico.
+
+\paragraph{Variación en la dosis (cap.~7 del libro).} Con dos períodos, todos sin tratar en $t=1$ y algunos con dosis estrictamente positiva en $t=2$ que \emph{varía} entre tratados: es un \emph{diseño de adopción heterogénea} (HAD). Con \emph{stayers} (grupos con dosis cero) o \emph{cuasi-stayers} (dosis muy cercanas a cero) se pueden estimar efectos por unidad de dosis (pendientes de «tratado real vs.\ sin tratamiento»); el estimador de pendiente promedio ponderado (WATT) es un cociente de esperanzas y no sufre el problema de denominador pequeño. Hay un test de linealidad (Stute) para ver si el efecto es lineal en la dosis. Software de los autores: \texttt{didhad} (Stata y R, para HAD sin stayers pero con cuasi-stayers) y \texttt{stute\_test}.
+
+\paragraph{Diseños generales (cap.~8 del libro).} Con tratamiento no binario o no absorbente, el TWFE puede ser \emph{todavía menos} robusto: ni siquiera suponer asignación aleatoria asegura que estime una combinación convexa. Se usan los estimadores de event study de dCDH (2025) (\texttt{did\_multiplegt\_dyn}), que comparan los cambios en quienes cambian de tratamiento con los de quienes lo mantienen (\emph{stayers}) bajo un supuesto de tendencias paralelas entre períodos consecutivos. Antes hay que testear si los rezagos del tratamiento importan (supuesto de \emph{no efectos dinámicos}): si no importan, se pueden estimar efectos simples de interpretar; si importan, efectos normalizados de event study, que son promedios ponderados de los efectos del tratamiento actual y de los rezagados. Para ver qué rezagos pesan más, reportar los pesos $w_{\omega,k}$.
+
+\paragraph{Instrumentos en DiD.} A veces es más plausible suponer tendencias paralelas respecto de un \emph{instrumento} que respecto del tratamiento (DiD con variable instrumental; de Chaisemartin, 2010; de Chaisemartin y D'Haultfœuille, 2018; Hudson, Hull y Liebersohn, 2015). Hay también extensiones a DiD con aleatorización del momento o de la dosis, que \emph{sí} aseguran combinaciones convexas con TWFE, pero no deben darse por sentadas sin chequeos de balance.
+
+\section{Checklist para quien aplica DiD}\label{sec:checklist}
+Resumen del capítulo final de de Chaisemartin y D'Haultfœuille (2025), adaptado:
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Definir el efecto causal} que se quiere estimar.
+\item \textbf{Explicitar los supuestos}: sin anticipación y tendencias paralelas (o un modelo de factores).
+\item \textbf{Testear y argumentar el supuesto:} reportar estimadores de pretendencias/placebo (más chicos que los efectos y, ojalá, que descarten tendencias diferenciales pequeñas pero relevantes); si son pequeños y precisos con un DiD simple, no hay que complicarse; reconocer que son solo sugerentes y discutir shocks y políticas simultáneas; si se invoca «como aleatorio», chequear balance.
+\item \textbf{Estimar:} identificar el diseño (¿binario? ¿absorbente? ¿variación en el momento?) y usar un estimador robusto a heterogeneidad apropiado (en el diseño clásico el TWFE ya lo es). No hace falta reportar todos los robustos. Con tratamientos no binarios o no absorbentes, testear si los rezagos del tratamiento afectan el resultado.
+\item \textbf{Hacer inferencia:} agrupar errores; con $\ge40$ tratados y $\ge40$ controles, ICs de muestras grandes; con menos, simular la cobertura y usar los procedimientos alternativos (sec.~\ref{sec:inferencia}).
+\end{enumerate}

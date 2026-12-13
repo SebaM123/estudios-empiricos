@@ -1,0 +1,485 @@
+\chapter{Adopción escalonada, event study y control sintético}\label{cap:did2}
+
+\section{Adopción escalonada: lo que aprendimos desde 2019}\label{sec:stagger}
+\subsection{Tratamiento que varía en el tiempo}
+Cuando distintas unidades se tratan en distintos momentos, se escribe
+\[
+Y_{i,t}=\gamma_i+\lambda_t+\tau^{\mathrm{twfe}}W_{i,t}+\varepsilon_{i,t},\qquad W_{i,t}=\ind{t\ge G_i},\tag{4.TWFE}
+\]
+con $G_i$ la fecha de adopción ($G_i=\infty$ si nunca se trata). Los dos casos «seguros»: (i) \textbf{2$\times$2} y (ii) \textbf{adopción en bloque} (varias unidades tratadas en la misma fecha, otras nunca). El caso problemático es el \textbf{staggered adoption} con tratamiento \emph{absorbente} (una vez tratado, siempre tratado). Aproximadamente el 20\% de los papers del AER 2010--12 usaba este modelo (de Chaisemartin y D'Haultfœuille, 2020).
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.9\linewidth]{fig_escalonado.png}
+\caption{Adopción escalonada con tres grupos (estilizado). Las comparaciones contra el nunca tratado son limpias; comparar a quien entra al tratamiento con quien ya está tratado es una «comparación prohibida».}
+\end{figure}
+
+\subsection{Diagnóstico: qué hace realmente el TWFE}
+Con adopción escalonada, la identificación en (4.TWFE) viene del momento en que las unidades cambian de estado. Pero OLS ve una unidad ya tratada, con $W$ constante en 1, como un \textbf{control}.
+
+\paragraph{Descomposición de Goodman-Bacon (2021).} $\hat\tau^{\mathrm{twfe}}$ es un promedio ponderado de \emph{todos los DiD 2$\times$2 posibles}. Con tres grupos (temprano $k$, tardío $\ell$, nunca tratado $U$):
+\[
+\hat\tau^{\mathrm{twfe}}=\sum_{g\ne U}\omega_{gU}\,\hat\tau^{2\times2}_{gU}
++\sum_{g\ne U}\sum_{\ell>g}\Big[\omega^{g}_{g\ell}\,\hat\tau^{2\times2,g}_{g\ell}+\omega^{\ell}_{g\ell}\,\hat\tau^{2\times2,\ell}_{g\ell}\Big],
+\]
+con comparaciones:
+\begin{itemize}[leftmargin=*]
+\item \textbf{Temprano vs.\ nunca tratado} y \textbf{tardío vs.\ nunca tratado}: comparaciones limpias.
+\item \textbf{Temprano vs.\ tardío, antes de que el tardío se trate} (el temprano es «tratado» y el tardío, aún no tratado, es el control): comparación limpia.
+\item \textbf{Tardío vs.\ temprano, después de que el temprano se trató} (``\emph{late vs early after tEarly}''): el grupo temprano, \emph{ya tratado}, actúa como \textbf{control} del tardío que recién se trata. Es la \textbf{«comparación prohibida»} (\emph{forbidden comparison}).
+\end{itemize}
+Los pesos son $\omega\propto(\text{tamaño relativo})^2\times\text{varianza del tratamiento en la comparación}$. Son mayores cuando los grupos son de tamaño parecido y cuando el tratamiento se adopta hacia el \emph{medio} del período. Es decir: los pesos son una propiedad mecánica de OLS, \emph{no} un criterio lógico del estimador causal que se busca.
+
+\begin{ojo}[Por qué esto importa]
+Si el efecto cambia con el tiempo desde el tratamiento (crece, decae), el cambio en el resultado del grupo ya tratado se cuela en el «control» de la comparación prohibida. Con efectos crecientes, el 2$\times$2 puede salir \emph{negativo} aun cuando todos los efectos individuales son positivos: el TWFE puede subestimar el efecto o incluso tener el \textbf{signo equivocado}. De Chaisemartin y D'Haultfœuille (2020) lo ven desde otro ángulo: el TWFE es un promedio ponderado de efectos celda (grupo$\times$período) cuyos \textbf{pesos pueden ser negativos}. Athey e Imbens (2022) y Borusyak y Jaravel (2018) llegan a conclusiones afines.
+\end{ojo}
+
+\begin{cuando}[¿Cuándo el TWFE «escalonado» sigue siendo aceptable?]
+(i) Todos se tratan en la misma fecha; (ii) el control está formado exclusivamente por \emph{never-treated} y los efectos son relativamente estables; o (iii) hay buenas razones para suponer efectos homogéneos en el tiempo y entre cohortes. \textbf{Diagnóstico:} \texttt{bacondecomp} (Stata) / \texttt{bacondecomp} (R) muestra cuánto peso cae sobre comparaciones contaminadas; \texttt{twowayfeweights} (dCDH) reporta cuántos pesos son negativos.
+\end{cuando}
+
+\subsection{Soluciones: cuatro ideas de construcción}
+Todas permiten heterogeneidad de efectos en el tiempo y mantienen algún supuesto de tendencias paralelas.
+
+\subsubsection{Construir explícitamente el grupo de control}
+\paragraph{de Chaisemartin y D'Haultfœuille (DID$_M$).} Para cada período $t$ compara el cambio $Y_t-Y_{t-1}$ de quienes \emph{cambian de estado} (switchers) con el de quienes no cambian:
+\[
+DID_{+,t}=\sum_{g:W_{g,t}=1,W_{g,t-1}=0}\frac{N_{g,t}}{N_{1,0,t}}(Y_{g,t}-Y_{g,t-1})-\sum_{g:W_{g,t}=W_{g,t-1}=0}\frac{N_{g,t}}{N_{0,0,t}}(Y_{g,t}-Y_{g,t-1}),
+\]
+y promedia $DID_{+,t}$ (y, si hay salidas, $DID_{-,t}$) sobre $t$. Con panel balanceado y algún grupo no tratado, es insesgado para el efecto promedio sobre los switchers bajo tendencias paralelas y sin anticipación. Se extiende a efectos dinámicos comparando $Y_{t+\ell}-Y_{t-1}$ (y a placebos con $Y_{t-\ell}-Y_{t-1}$). Imai y Kim (2021) proponen algo similar.
+
+\paragraph{Callaway y Sant'Anna (CS).} Se parte de las \emph{cohortes} $G_i=g$ y de
+\[
+ATT(g,t)=\E[Y_t(1)-Y_t(0)\mid G_i=g].
+\]
+Bajo tendencias paralelas y sin anticipación, comparando con \emph{never-treated} ($C=1$):
+\[
+ATT^{nev}(g,t)=\E[Y_t-Y_{g-1}\mid G_g=1]-\E[Y_t-Y_{g-1}\mid C=1],
+\]
+o con \emph{not-yet-treated} ($W_t=0$), que incluye a los que se tratarán más adelante. Luego se agregan en lo que interese:
+\[
+\tau^{CS}=\sum_{g}\sum_{t}w(g,t)\,ATT(g,t),
+\]
+por ejemplo un promedio ponderado por tamaño de cohorte en todos los períodos post, o por tiempo desde el tratamiento. Permite covariables (IPW, regresión o doblemente robusto) y tiene bootstrap eficiente. Si se promedia $ATT(g,g)$ se obtiene el $DID_M$.
+
+\paragraph{Por qué los estimadores robustos sí funcionan (intuición).} El TWFE falla porque usa DiD que comparan un grupo que \emph{pasa} de no tratado a tratado con otro que ya estaba tratado en ambos períodos. Los estimadores robustos solo comparan con grupos \emph{sin tratar} en ambos períodos. El bloque básico (Callaway y Sant'Anna; Sun y Abraham), para la cohorte $c$ y $\omega$ períodos de exposición, es
+\[
+\widehat{TE}^{did}_{c,\omega}=\bar Y_{c,c-1+\omega}-\bar Y_{c,c-1}-\big(\bar Y_{n,c-1+\omega}-\bar Y_{n,c-1}\big),
+\]
+con $n$ los \emph{never-treated}; es insesgado para el efecto de esa cohorte bajo sin-anticipación y tendencias paralelas, aunque los efectos varíen entre grupos o en el tiempo. Se agrega con pesos por número de grupos: $\widehat{ATT}_\omega=\sum_c\frac{G_c}{G_\omega}\widehat{TE}^{did}_{c,\omega}$ y $\widehat{ATT}=\sum_\omega\frac{G_\omega}{N_1}\widehat{ATT}_\omega$. El \emph{placebo} análogo, $\widehat{TE}^{did}_{c,-\omega}=\bar Y_{c,c-1-\omega}-\bar Y_{c,c-1}-(\bar Y_{n,c-1-\omega}-\bar Y_{n,c-1})$, tiene esperanza cero bajo los supuestos: es un test de pretendencias \emph{robusto a heterogeneidad}, a diferencia de los coeficientes de los leads del event study por TWFE.
+
+\paragraph{¿Never-treated o not-yet-treated como control?} \emph{Not-yet-treated} (Callaway y Sant'Anna; es lo que usa dCDH): sirve cuando \emph{no hay} never-treated (Sun y Abraham proponen usar la última cohorte, pero queda impreciso si es chica); es un grupo de control más grande y puede dar estimadores más precisos. Su única desventaja es que podrían ser más propensos a efectos de anticipación. \emph{Solo not-yet-treated} (descartando los never-treated) puede hacer más creíble el supuesto si estos son poco comparables, pero pierde precisión si son gran parte de la muestra: el libro recomienda hacerlo solo cuando quitar los never-treated \textbf{reduce sustancialmente} las estimaciones de pretendencias.
+
+\subsubsection{Estimadores de imputación}
+\paragraph{Borusyak, Jaravel y Spiess (BJS).} Aprovechan que el supuesto de tendencias paralelas es $\E[Y_{i,t}(0)\mid i,t]=\alpha_i+\beta_t$:
+\begin{enumerate}[leftmargin=*]
+\item Estimar $\hat Y_{i,t}(0)=\hat\gamma_i+\hat\mu_t$ \textbf{solo con observaciones no tratadas} (o aún no tratadas).
+\item Para cada observación tratada: $\hat\tau_{i,t}=Y_{i,t}-\hat Y_{i,t}(0)$.
+\item Agregar con pesos $\omega_{i,t}$: $\hat\tau=\sum_{W_{i,t}=1}\omega_{i,t}\hat\tau_{i,t}$.
+\end{enumerate}
+No hay contaminación porque los efectos fijos se estiman sin observaciones tratadas. Requiere que $\gamma_i$ y $\mu_t$ estén identificados (nadie tratado siempre; no todos tratados al final). Es \emph{eficiente} bajo homocedasticidad, pero exige tendencias paralelas en \emph{todos} los períodos, no solo en los que se usan en cada comparación. Está relacionado con el DiD en dos etapas de Gardner (2022) y con los contrafactuales de Liu, Wang y Xu (2024).
+
+\paragraph{Wooldridge (2021): regresión de Mundlak.} El TWFE es numéricamente equivalente a $Y_{g,t}=\alpha+\tau W_{g,t}+\gamma\bar W_g+\lambda\bar W_t+\varepsilon$. La implicación es que se puede estimar la heterogeneidad completa incluyendo un indicador de tratamiento por \emph{cohorte$\times$período} post (extended TWFE, \texttt{jwdid} en Stata, \texttt{etwfe} en R); también sirve para modelos no lineales (logit, probit, Poisson).
+
+\subsubsection{Diseños apilados (stacked)}
+Se «alinean» los eventos: para cada fecha de adopción se arma un sub-panel con las unidades que se tratan ahí y las \emph{todavía no tratadas}/nunca tratadas en la ventana alrededor; se apilan y se estima un TWFE con efectos fijos de unidad y de tiempo \emph{específicos de cada apilamiento}. Evita comparaciones prohibidas, pero pondera los ATT por tamaño y varianza del tratamiento en cada pila (Gardner, 2022). Stata: \texttt{stackedev}.
+
+\section{Dinámica y event study}\label{sec:es}
+\begin{figure}[h]\centering
+\includegraphics[width=0.92\linewidth]{fig_timeline.png}
+\caption{Anatomía de un event study (estilizado). Arriba, cómo se lee cada coeficiente según el tiempo relativo $\ell$ (con $\ell=-1$ como período base omitido y los extremos agrupados). Abajo, cómo dos cohortes que adoptan en fechas distintas se alinean en $\ell$. En el libro de de Chaisemartin y D'Haultfœuille el tiempo se cuenta en períodos de exposición $\omega$, con $\omega=1$ el primer período tratado y $\omega=0$ el período base.}
+\end{figure}
+
+\subsection{El modelo básico}
+Definiendo $E_i=\min\{t:W_{i,t}=1\}$ (fecha del evento; faltante si nunca se trata) y el tiempo relativo $\ell=t-E_i$:
+\[
+Y_{i,t}=\alpha_i+\beta_t+\sum_{\ell=-L,\ \ell\ne-1}^{K}\tau_\ell\,\ind{t-E_i=\ell}+\varepsilon_{i,t}.\tag{ES}
+\]
+Es una versión \emph{totalmente interactuada} del TWFE: en lugar de un solo $W_{i,t}$ hay un indicador por cada rezago ($\ell\ge 0$, \emph{lags}) y adelanto ($\ell\le-2$, \emph{leads}). Se omite el período base ($\ell=-1$ por defecto) para evitar multicolinealidad. En un diseño de bloque, $\hat\tau_\ell$ es el \emph{doble diferencial} del período $\ell$ contra el período base:
+\[
+\hat\tau_\ell=\big(\E[Y_{E+\ell}\mid D=1]-\E[Y_{E+\ell}\mid D=0]\big)-\big(\E[Y_{E-1}\mid D=1]-\E[Y_{E-1}\mid D=0]\big).
+\]
+Los \textbf{leads} ($\ell<-1$) son los \emph{placebos pre-tratamiento}: deberían ser cercanos a cero. Los \textbf{lags} ($\ell\ge 0$) describen la dinámica del efecto: si crece, decae o se estabiliza.
+
+\paragraph{Decisiones prácticas.}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Período base:} $-1$ es el estándar. Usar varios períodos como referencia (promedio de leads constreñido a cero) puede mejorar precisión (G.\,Miller, 2008). Usar un base más temprano permite relajar sin-anticipación.
+\item \textbf{Binning de extremos:} agrupar en un solo indicador $\ell\le-L$ y otro $\ell\ge K$ (Schmidheiny y Siegloch, 2023). Supone efectos estables más allá de $K$. \emph{No} es lo mismo que omitir los extremos: omitirlos los manda al grupo base y supone que el efecto cae a cero fuera de la ventana. Si todas las unidades terminan tratadas, el modelo está sub-identificado (solo hasta una tendencia lineal) y el binning es necesario.
+\item \textbf{Inferencia:} errores agrupados por unidad (o wild bootstrap con pocos clusters), bandas puntuales o \emph{sup-t} para evaluar pretendencias conjuntamente.
+\end{itemize}
+
+\begin{stata}
+* leads y lags con binning (ejemplo: 4 leads, 4 lags; base = -1)
+gen ttt = year - E_i
+forvalues k = 2/3 {
+    gen lead`k' = (ttt == -`k')
+}
+gen lead4 = (ttt <= -4)
+forvalues k = 0/3 {
+    gen lag`k' = (ttt == `k')
+}
+gen lag4 = (ttt >= 4)
+reghdfe y lead4 lead3 lead2 lag0 lag1 lag2 lag3 lag4, absorb(id year) vce(cluster id)
+\end{stata}
+
+\subsection{Cómo leer las pretendencias (y qué no te dicen)}
+\begin{figure}[h]\centering
+\includegraphics[width=0.92\linewidth]{fig_eventstudy.png}
+\caption{Dos event studies simulados. A la izquierda, las pretendencias son planas y el efecto posterior es creíble; a la derecha, la tendencia previa se prolonga hacia el período posterior y contamina las estimaciones.}
+\end{figure}
+
+
+\begin{itemize}[leftmargin=*]
+\item Leads planos y cercanos a cero apoyan que tratados y controles seguían trayectorias paralelas \emph{antes}. Leads con pendiente indican tendencias diferenciales.
+\item \textbf{No} prueban tendencias paralelas post: el supuesto es sobre $Y(0)$ \emph{después} del tratamiento, que no se observa (Kahn-Lang y Lang, 2019). Aun así, si no eran paralelas antes, es poco creíble que lo sean después.
+\item \textbf{Poder:} Roth (2022) muestra que, en 12 estudios de revistas top, los tests de pretendencias suelen tener poco poder: tendencias lineales importantes pasan el test en el 80\% de las simulaciones y generan sesgos comparables o mayores que el efecto estimado. Además, condicionar en «haber pasado» el test induce sesgo de pre-test.
+\item \textbf{Ashenfelter dip:} en programas de capacitación, los participantes suelen venir de una caída previa en ingresos (autoselección). Viola sin-anticipación y se ve como un hundimiento de los leads cercanos a $-1$.
+\end{itemize}
+
+\subsection{Event study con efectos heterogéneos: Sun y Abraham (2021)}
+Con adopción escalonada, el event study por TWFE tiene su propio problema. Se define el \textbf{CATT} (\emph{Cohort Average Treatment Effect on the Treated}):
+\[
+CATT_{e,\ell}=\E\big[Y_{i,e+\ell}-Y_{i,e+\ell}(0)\mid E_i=e\big].
+\]
+Sun y Abraham muestran que, incluso con tendencias paralelas y sin anticipación, el coeficiente $\hat\tau_\ell$ de (ES) no es un promedio ponderado de los CATT de ese $\ell$:
+\[
+\tau_\ell=\sum_e\omega_{e,\ell}CATT_{e,\ell}+\sum_{\ell'\ne\ell}\sum_e\omega_{e,\ell'}CATT_{e,\ell'},
+\]
+donde los primeros pesos suman 1 y los segundos suman 0 pero \emph{no se cancelan} si los efectos son heterogéneos. Es decir, cada rezago/adelanto queda \textbf{contaminado por efectos de otros períodos}, incluso los coeficientes de los \emph{leads}. Interesantemente, si los efectos varían en el tiempo pero todas las cohortes tienen la \emph{misma trayectoria}, no hay problema: el problema aparece cuando hay efectos dinámicos \textbf{y} heterogeneidad entre cohortes. La consecuencia: los leads «planos» del TWFE podrían ser planos porque los sesgos se compensan, no porque las tendencias sean paralelas.
+
+\paragraph{Estimador Interaction-Weighted (IW).} (1) Estimar $CATT_{e,\ell}$ con un TWFE saturado en interacciones cohorte$\times$tiempo relativo (usando como control never-treated o las últimas cohortes tratadas); (2) estimar los pesos como la participación de cada cohorte en cada $\ell$; (3) promediar. Es consistente y asintóticamente normal, con inferencia analítica estándar.
+\begin{stata}
+eventstudyinteract y lead* lag*, cohort(first_treat) control_cohort(never_treated) ///
+    absorb(id year) vce(cluster id)
+\end{stata}
+\begin{rcode}
+library(fixest)
+feols(y ~ sunab(first_treat, year) | id + year, data = df, cluster = ~id)
+\end{rcode}
+
+\subsection{Otros estimadores dinámicos}
+Los demás estimadores robustos tienen su versión de event study:
+\begin{itemize}[leftmargin=*]
+\item \textbf{dCDH:} $DID_{\ell}$ compara $Y_{t+\ell}-Y_{t-1}$ entre switchers y no-switchers; los placebos usan $Y_{t-\ell}-Y_{t-1}$.
+\item \textbf{CS:} $\displaystyle\tau^{CS}_\ell=\sum_{g}\ind{g+\ell\le T}\,ATT(g,g+\ell)\,\Pr(G=g\mid G+\ell\le T)$; ojo con que la \emph{composición} de cohortes cambia con $\ell$.
+\item \textbf{BJS:} los lags son promedios de $\hat\tau_{i,t}$ a distancia $\ell$ del evento; como no existe $\hat\tau$ pre-tratamiento, el \emph{pretest} es otra regresión (en las observaciones no tratadas, con indicadores de $K$ períodos pre-tratamiento) cuya significancia conjunta se testea. No hay regla para elegir $K$.
+\end{itemize}
+
+\section{Extensiones de DiD}
+\subsection{Triple diferencia (DDD)}
+Se agrega un grupo \emph{no afectado} por la política para restar su cambio. Con $T_g$ (estado tratado), $B_b$ (grupo beneficiario) y $Post_t$:
+\[
+y=\beta_0+\beta_1T+\beta_2B+\beta_3Post+\beta_4TB+\beta_5T\,Post+\beta_6B\,Post+\tau^{DDD}\,T\,B\,Post+\varepsilon .
+\]
+$\tau^{DDD}$ es la diferencia entre el DiD del grupo $B=1$ y el DiD del grupo $B=0$. Si hay tendencias no paralelas entre estados tratados y no tratados, pero \emph{las mismas} en $B=1$ y $B=0$, el DDD las elimina. Si hay paralelas en ambos, el DDD incluye al DiD. Pero puede fallar si las paralelas valen para $B=1$ y no para $B=0$. Equivalentemente: tomar la diferencia $y_{B=1}-y_{B=0}$ por grupo y período y estimar un DiD sobre eso.
+
+\subsection{Tratamientos continuos}
+Para dosis $D_{it}\ge 0$, correr $Y=\alpha_i+\theta_t+\tau D_{it}$ no identifica en general un efecto marginal interpretable. Callaway, Goodman-Bacon y Sant'Anna (2021) muestran que identificar $ATE(d)=\E[Y_t(d)-Y_t(0)]$ requiere \textbf{tendencias paralelas fuertes}: el cambio medio de quienes recibieron la dosis $d$ representa el de cualquier otro si lo hubiera recibido (se descarta la selección en ganancias). De Chaisemartin et al.\ (2024) proponen estimar un \emph{promedio de pendientes} comparando switchers con stayers (o pseudo-stayers).
+
+\subsection{Tratamientos no absorbentes y efectos intertemporales}
+Si el tratamiento se prende y se apaga, los resultados dependen de toda la historia $Y_{g,t}(d_1,\ldots,d_t)$. De Chaisemartin y D'Haultfœuille (2024) construyen $DID_{g,\ell}$: comparan el resultado $\ell$ períodos después de que $g$ cambia por primera vez con el período anterior, y lo diferencian con unidades que mantuvieron su estado inicial («status quo»). Es el único estimador pensado para este caso (\texttt{did\_multiplegt\_dyn}).
+
+\subsection{Paneles desbalanceados}
+Con cortes transversales repetidos se pueden usar agregados por grupo si las muestras son aleatorias en cada período. Con un panel \emph{desbalanceado}, la composición cambiante puede contaminar el estimador salvo que el desbalance sea aleatorio. Opciones: restringir a unidades observadas en todos los períodos (pierde datos) o el DiD encadenado de Bellégo, Benatia y Dortet-Bernadet (2024).
+
+\subsection{Relajando tendencias paralelas: identificación parcial}
+Rambachan y Roth (2023) («HonestDiD»): en vez de suponer que la violación de tendencias paralelas es exactamente cero, se acota cuán grande puede ser en el post (p.\,ej., a lo más $M$ veces la violación máxima observada en el pre, o con curvatura acotada). El resultado son \emph{conjuntos de identificación} para el efecto. Se aplica a event studies de TWFE, CS y SA. Stata: \texttt{honestdid}; R: \texttt{HonestDiD}.
+
+\section{Control sintético y métodos relacionados}\label{sec:sc}
+\subsection{Control sintético «clásico»}
+Pensado para \emph{estudios de caso comparativos}: una unidad tratada (California con la Proposición~99 de 1989) y muchas unidades no tratadas (los otros estados, el \emph{donor pool}). Se construye una unidad \emph{sintética} como combinación ponderada de controles que replique la trayectoria pre-tratamiento de la tratada. Sirve cuando la tratada es distinta de los controles y no se cumplen tendencias paralelas con el promedio (en el ejemplo de tabaco, California diverge del resto de EE.UU.\ antes de 1989).
+
+\paragraph{Definición.} $J+1$ unidades; la 1 es tratada; $T_0$ períodos pre. Se busca
+\[
+\hat\tau^{SC}_t=Y_{1,t}-\sum_{j=2}^{J+1}w_j^*Y_{j,t},\qquad t>T_0,
+\]
+con pesos $w_j\ge 0$, $\sum_jw_j=1$, que minimizan $\|X_1-X_0W\|_V=\sqrt{(X_1-X_0W)'V(X_1-X_0W)}$ (el RMSPE). $X$ son los predictores (típicamente todos los resultados pre-tratamiento, y a veces covariables). La matriz $V$ pondera la importancia relativa de los predictores: identidad, varianzas, o la solución del problema anidado de Abadie y Gardeazabal (2003) que minimiza el error pre-tratamiento. Conviene mostrar que los resultados no cambian mucho con $V$.
+
+\paragraph{Supuestos y propiedades.} (i) Sin anticipación; (ii) SUTVA; (iii) \textbf{casco convexo}: los predictores de la tratada deben estar dentro del casco convexo de los donantes (en la práctica, $X_0W^*\approx X_1$; no se puede sintetizar una unidad extrema); (iv) \textbf{buen ajuste pre-tratamiento}. Con un modelo de factores lineales $Y_{j,t}(0)=\delta_t+\theta_tZ_j+\lambda_t\mu_j+\varepsilon_{j,t}$, Abadie, Diamond y Hainmueller (2010) acotan el sesgo y muestran que tiende a cero cuando $T_0$ es grande respecto del ruido. Pero si el ajuste pre es malo, el método no sirve (Ferman y Pinto, 2021).
+
+\paragraph{Inferencia: placebos.} Se reasigna el tratamiento a cada donante, se construye su sintético y se compara el efecto de la tratada con la distribución de efectos placebo. Para no dar peso a donantes mal ajustados se usa la razón
+\[
+r_j=\frac{\mathrm{RMSPE}^{post}_j}{\mathrm{RMSPE}^{pre}_j},\qquad p=\frac{\sum_{j=1}^{J+1}\ind{r_j\ge r_1}}{J+1}.
+\]
+Hay alternativas recientes (Chernozhukov et al., 2021; Cattaneo, Feng y Titiunik, 2021).
+
+\paragraph{Prácticas recomendadas (Ferman, Pinto y Possebom, 2020; Abadie, 2021).} Usar \emph{todos} los períodos pre como predictores (y documentar esa especificación base siempre); preferir $T_0$ largo (aunque se ha visto sobreajuste incluso con 20 períodos si hay muchos donantes); \emph{backdating}: ajustar con una ventana más corta y usar los períodos pre restantes como validación.
+
+\paragraph{Extensiones.} Demeaning previo (Ferman y Pinto), permitir diferencias de nivel y extrapolación (Doudchenko e Imbens, 2016), corrección de sesgo (\emph{augmented SC}, Ben-Michael, Feller y Rothstein, 2021) y varias unidades tratadas.
+
+\subsection{SC vs.\ DiD vs.\ unconfoundedness}
+\begin{itemize}[leftmargin=*]
+\item DiD funciona con matrices «\textbf{altas}» (muchas unidades, pocos períodos): se apoya en tendencias paralelas.
+\item SC funciona con matrices «\textbf{anchas}» (pocas unidades, muchos períodos): apuesta a que «\emph{unidades similares se comportan de modo similar}» (regresión vertical).
+\item Unconfoundedness apuesta a que «\emph{la historia es una guía del futuro}» (regresión horizontal) (Athey et al., 2021; Shen et al., 2022).
+\end{itemize}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.82\linewidth]{fig_sintetico.png}
+\caption{Control sintético vs.\ DiD (datos simulados, ilustrativo). El sintético reproduce la trayectoria previa del tratado; el promedio simple de controles, con solo un ajuste de nivel, deja una brecha previa.}
+\end{figure}
+
+\subsection{Diferencias en diferencias sintético (SDID)}
+Arkhangelsky et al.\ (2021) combinan lo mejor de ambos: ponderan unidades \emph{y} períodos, y permiten diferencias de nivel.
+\[
+(\hat\tau^{sdid},\hat\mu,\hat\alpha,\hat\beta)=\arg\min\sum_{i=1}^N\sum_{t=1}^T(Y_{it}-\mu-\alpha_i-\beta_t-W_{it}\tau)^2\,\hat\omega_i\hat\lambda_t .
+\]
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+ & Pesos de unidad & Pesos de tiempo & Efectos fijos de unidad \\
+\midrule
+DiD & iguales & iguales & sí \\
+SC & óptimos & iguales & \textbf{no} (igualan niveles) \\
+SDID & óptimos & óptimos & sí (permiten diferencias de nivel) \\
+\bottomrule
+\end{tabular}
+\end{center}
+Los pesos de unidad $\hat\omega$ buscan controles con tendencias pre parecidas a las del grupo tratado (con un intercepto $\omega_0$ que absorbe la diferencia de nivel); los pesos de tiempo $\hat\lambda$ dan más peso a los períodos pre que se parecen al post. Inferencia por bootstrap, jackknife o placebo. Stata: \texttt{sdid}; R: \texttt{synthdid}. Requiere bloque de adopción (hay extensión a escalonado), al menos dos períodos pre y ningún siempre-tratado.
+
+\begin{idea}[Ejemplo aplicado: Proposición 99]
+Con datos de Abadie et al.\ (39 estados, 1970--2000) el DiD da el efecto más grande en magnitud (del orden de $-27$ paquetes per cápita; California ya divergía antes de 1989), el SC da algo menor ($\approx-20$) y el SDID el menor ($\approx-16$) (cifras de la versión Stata del capítulo; conviene verificarlas en la página). El libro recomienda \emph{no usar DiD} aquí por la divergencia pre-tratamiento.
+\end{idea}
+
+\section{Situaciones de datos: «¿qué hago si\ldots?»}\label{sec:situaciones}
+
+Los casos del mundo real rara vez calzan con el diseño de libro. Esta sección reúne las situaciones de datos más frecuentes, qué problema crean y qué se hace (según Clarke y de Chaisemartin y D'Haultfœuille).
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{5.0cm}@{}}
+\toprule
+\textbf{Situación} & \textbf{Qué problema crea} & \textbf{Qué hacer} \\
+\midrule
+\endhead
+Tengo microdatos (individuos, empresas) o cortes transversales repetidos & El DiD se piensa a nivel de grupo; los individuos no son el nivel de variación del tratamiento & Agregar a nivel $(g,t)$ y tratar los supuestos como referidos a promedios de grupo (Clarke; dCDH cap.~2). Exige muestras aleatorias en pre y post. Con panel de individuos el ATT es más eficiente que con cortes repetidos (Sant'Anna y Zhao 2020); lo mejor es tamaños de muestra iguales pre y post \\
+Panel desbalanceado (atrición, entradas y salidas, paneles rotativos) & El promedio entre períodos mezcla tendencias con efectos de composición; el TWFE ES ingenuo estima un contraste cuya PT es difícil de justificar & Estimar el efecto a $\omega$ períodos solo con grupos observados en el período base y en $T_0+\omega$ (dCDH 3.9.1; es la opción por defecto en \texttt{did\_imputation}, \texttt{did\_multiplegt\_dyn}, \texttt{eventstudyinteract}). Alternativas: usar solo unidades observadas siempre (pierde datos) o el DiD encadenado (Bellégo et al.) \\
+Falta el tratamiento en algunas celdas $(g,t)$ & No se sabe si el grupo estaba tratado & En BST se puede imputar por monotonía: si $D_{g,t'}=1$ para algún $t'\le t$, entonces $D_{g,t}=1$; si $D_{g,t'}=0$ para algún $t'\ge t$, entonces $D_{g,t}=0$. Si la fecha de adopción sigue desconocida, descartar al grupo (o sus observaciones tras el último $D=0$) en vez de fijar $F_g$ en el primer 1 observado \\
+Anticipación (los agentes reaccionan antes) & Viola NA; las pretendencias lo detectan solo en parte & Redefinir la fecha de inicio como la de \emph{anuncio}. La imputación es menos sesgada que el TWFE ES si la anticipación ocurre justo antes del tratamiento (usa menos el último período previo); pero más sesgada si las tendencias divergen con el tiempo \\
+Pocos pre-períodos & Pretendencias con poco poder; SC, SDID e IFE no son confiables & Quedarse con DiD y cuantificar con HonestDiD (sec.~\ref{sec:alternativas}); simular el poder de las pretendencias (\texttt{pretrends}, Roth 2022) \\
+Resultado observado menos seguido que el tratamiento (p.\,ej.\ elecciones cada 2 años, tratamiento anual) & Restringir a años con resultado mezcla 1 y 2 años de exposición en $ATT_1$ & Estimar por separado grupos que adoptan en años pares e impares y combinar en un gráfico (dCDH 6.6.2) \\
+Los controles son siempre tratados, o no hay nunca tratados & Comparaciones que dependen de efectos constantes en el tiempo; event study TWFE completo no identificado & Secs.~\ref{sec:bstextra} y~\ref{sec:robustos}: controles aún no tratados; siempre tratados solo si llevan tratados mucho tiempo \\
+Pocos tratados o pocos controles & Los IC asintóticos subcubren & Sec.~\ref{sec:inferencia}: HC2 con Bell--McCaffrey, wild bootstrap, Conley--Taber, Ferman--Pinto, permutación; con un solo tratado, control sintético \\
+Las unidades tienen pesos (población, tamaño) & Con pesos variantes en el tiempo, PT del promedio ponderado no es una PT razonable & Pesos invariantes fijados antes del tratamiento ($W_{g,1}$ o $W_{g,T_0}$); medir el tamaño efectivo de muestra $G^*$ (\texttt{clusteff}; confiar en aproximaciones si $G^*>50$) \\
+Covariables que el tratamiento podría afectar & «Bad controls»: sesgan en vez de ayudar & Controlar por el \emph{nivel base} $X_{g,1}$ y no por cambios $X_{g,2}-X_{g,1}$, salvo que se pueda descartar el efecto sobre $X$ (sec.~\ref{sec:covariables}) \\
+Resultado binario, de conteo o con ceros & PT en niveles no equivale a PT en logs o en la escala del modelo & DiD no lineal con efectos fijos de cohorte (probit/logit/Poisson) y chequear sensibilidad a la forma funcional (secs.~\ref{sec:noline}, \ref{sec:bstextra}) \\
+Derrames entre grupos cercanos & Los controles están contaminados (SUTVA falla) & Estimar efecto total e indirecto (Butts 2021) con un radio $x$ y análisis de sensibilidad en $x$ \\
+El tratamiento se enciende y se apaga & Los rezagos pueden afectar; TWFE no es confiable & \texttt{did\_multiplegt\_dyn} y test de si los rezagos importan (sec.~\ref{sec:general2}) \\
+Hay dosis pero casi nadie está sin tratar & No hay controles «no tratados» & Quasi-stayers o forma funcional; sin stayers, CELD (secs.~\ref{sec:had}, \ref{sec:general2}) \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\section{¿Qué estimador uso? Tabla y árbol de decisión}\label{sec:decision}
+\subsection{Tabla resumen}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.7cm}@{}}
+\toprule
+\textbf{Estimador} & \textbf{Cuándo usarlo} & \textbf{Ventaja / limitación} & \textbf{Stata (R)} \\
+\midrule
+TWFE (2$\times$2 o bloque) & Un solo evento simultáneo; o staggered con never-treated y efectos estables & Simple. En staggered con efectos heterogéneos: pesos negativos & \texttt{reghdfe} (\texttt{fixest}) \\
+Sun y Abraham (2021) & Staggered, absorbente, efectos heterogéneos entre cohortes, event study & Corrige la contaminación del event study; necesita never-treated o últimas cohortes & \texttt{eventstudyinteract} (\texttt{fixest::sunab}) \\
+Callaway y Sant'Anna (2021) & Staggered, absorbente; quiero $ATT(g,t)$ y agregaciones flexibles; covariables (DR) & Pesos transparentes; control never o not-yet-treated & \texttt{csdid} (\texttt{did}) \\
+Borusyak, Jaravel y Spiess (2024) & Staggered, absorbente, panel grande; busco eficiencia & Imputa $Y(0)$; eficiente; exige paralelas en todos los períodos & \texttt{did\_imputation} (\texttt{didimputation}) \\
+Gardner (2022) / Wooldridge (2021) & Imputación en dos etapas / TWFE extendido; modelos no lineales & Fácil de implementar; coincide con BJS en casos básicos & \texttt{did2s}, \texttt{jwdid} (\texttt{did2s}, \texttt{etwfe}) \\
+Stacked & Quiero ventanas por evento; control limpio & Pondera por tamaño/varianza del tratamiento por pila & \texttt{stackedev} \\
+de Chaisemartin y D'Haultfœuille (2020, 2024) & Tratamiento \textbf{no absorbente} (on/off), múltiples switches; efectos intertemporales & Único válido para tratamientos reversibles; poca potencia si hay pocos switchers & \texttt{did\_multiplegt\_dyn} (\texttt{DIDmultiplegtDYN}) \\
+DDD & Dudo de paralelas, pero tengo un grupo no afectado en los mismos estados & Corrige tendencias comunes; falla si el grupo B=0 tiene otras tendencias & regresión con triples interacciones \\
+Rambachan y Roth (2023) & Pretendencias dudosas: quiero cotas de sensibilidad & Resultado en intervalos, no puntual & \texttt{honestdid} (\texttt{HonestDiD}) \\
+SC / SDID & Una o pocas unidades tratadas, $T_0$ largo, paralelas con el promedio de los controles dudosas & No requiere paralelas; exige buen ajuste pre; inferencia por placebo & \texttt{synth}, \texttt{sdid} (\texttt{Synth}, \texttt{synthdid}) \\
+Wild cluster bootstrap & Pocos clusters (Clarke, siguiendo a Cameron y Miller: $<50$; de Chaisemartin y D'Haultfœuille: $<40$ tratados o $<40$ controles, y simular la cobertura) o pocos tratados & Inferencia confiable; se combina con cualquiera de los anteriores (si es posible) & \texttt{boottest} (\texttt{fwildclusterboot}) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Árbol de decisión}
+\begin{enumerate}[leftmargin=*]
+\item \textbf{¿Hay una o muy pocas unidades tratadas y muchos períodos pre?} Sí $\Rightarrow$ SC o SDID (sec.~\ref{sec:sc}); inferencia por placebo. No $\Rightarrow$ siga.
+\item \textbf{¿El tratamiento es reversible (se enciende y apaga) o hay múltiples episodios por unidad?} Sí $\Rightarrow$ \textbf{dCDH} (\texttt{did\_multiplegt\_dyn}). No (absorbente) $\Rightarrow$ siga.
+\item \textbf{¿Es una sola fecha de tratamiento para todos los tratados?} Sí (2$\times$2 o bloque) $\Rightarrow$ \textbf{TWFE clásico} (y event study por TWFE, que es seguro en ese caso). No (staggered) $\Rightarrow$ siga.
+\item \textbf{¿El grupo de control es solo never-treated y espero efectos más o menos estables?} Sí $\Rightarrow$ el TWFE con never-treated es razonablemente seguro; por rigor, reportar además \textbf{Sun y Abraham} o \textbf{CS}. No (los controles son otros ya tratados/aún no tratados) $\Rightarrow$ \textbf{CS} (con \texttt{notyet}), \textbf{BJS} o \textbf{Sun y Abraham}; confirmar con \texttt{bacondecomp}.
+\item \textbf{¿Necesito covariables?} Usar CS o Sant'Anna--Zhao (doblemente robustos), no controles lineales en el TWFE.
+\item \textbf{¿El tratamiento es continuo?} Tendencias paralelas fuertes (Callaway, Goodman-Bacon y Sant'Anna) o dCDH para pendientes.
+\item \textbf{¿Dudo de paralelas?} Mirar leads con cuidado (y su poder; Roth 2022), probar DDD si hay un grupo no afectado, y reportar sensibilidad con \textbf{HonestDiD}.
+\item \textbf{¿Pocos clusters o pocos tratados?} \textbf{Wild cluster bootstrap} (\texttt{boottest}); en un solo tratado, mejor SC/SDID con placebos.
+\end{enumerate}
+
+\subsection{Comparar estimadores en un mismo gráfico}
+Es buena práctica mostrar TWFE, SA, CS, BJS y dCDH juntos, con bandas, en una misma figura. Hay que \textbf{normalizar la referencia}: TWFE, Sun--Abraham, CS y BJS usan $t=-1$ como período omitido; \texttt{did\_multiplegt\_dyn} usa por defecto $t=0$ como último período pre-tratamiento, de modo que su primer efecto post queda en $t=1$.
+
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Convención} & \textbf{Referencia} & \textbf{1er efecto post} \\
+\midrule
+TWFE / Sun--Abraham / CS / BJS & $t=-1$ & $t=0$ \\
+\texttt{did\_multiplegt\_dyn} (nativo) & $t=0$ & $t=1$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Para superponerlos, restar 1 al tiempo relativo de dCDH antes de graficar (así $Effect_1$ queda en $t=0$, $Placebo_1$ en $t=-2$ y la referencia en $t=-1$). El código de Clarke apila las matrices de coeficientes de los cuatro estimadores (de $-6$ a $15$), calcula IC al 95\% como $b\pm1.96\sqrt{v}$ y los desplaza horizontalmente para que no se tapen.
+
+\section{Los ejemplos con código de Clarke, paso a paso}\label{sec:callouts}
+La versión web del capítulo 4 acompaña la teoría con cuatro \emph{code call-outs} en Stata. Sirven para entender qué hace cada método «por dentro». Los resumo con los datos y resultados que reporta.
+
+\begin{ojo}[Verificación de estas cifras]
+Las cifras de los call-outs (p.\,ej.\ $\hat\beta_3=0.0801$, p-valor del wild bootstrap $0.0881$, ATT de SDID $\approx-15.6$, SE $8.05$, RMSPE) las transcribí de la versión web de Clarke, que ya no está disponible, así que \textbf{no pude volver a contrastarlas}. Parte de esas lecturas venían de un resumen, con advertencias de «verificar» (en particular el SE de SDID, 8.05 en el texto frente a 7.64 en la salida, el código 4.2 y el código 4.4). Si las vas a citar, vuelve a correr el código. Las cifras del capítulo de Clarke en PDF y del libro de de Chaisemartin y D'Haultfœuille (resultados de Moser--Voena, Roth, etc.) sí las verifiqué.
+\end{ojo}
+
+\subsection{Call-out 4.1: wild cluster bootstrap «a mano»}
+\textbf{Datos.} Porter y Serra (2020): experimento de campo sobre si la exposición a profesoras exitosas en los primeros cursos de economía aumenta la probabilidad de que las alumnas elijan la carrera. Se trata de un DiD a nivel de clase con \textbf{12 clusters}, mujeres solamente ($N=627$). El tratamiento se aplicó al azar por clase en 2016; en 2015 existían las mismas clases sin tratamiento.
+
+\textbf{Modelo (LPM).} $Y_i=\beta_0+\beta_1dt_i+\beta_2dT_i+\beta_3\,dt_i\times dT_i+\delta X_i+\varepsilon_i$, donde $Y_i$ indica si estudia economía, $dt_i$ si cursó en 2016, $dT_i$ si estaba en una clase tratada, y $\beta_3$ (\texttt{treat2016}) es el parámetro de interés. Controles: profesora mujer, estudiante del estado, primer año, estadounidense, GPA acumulado, nota en Principios y clase pequeña.
+
+\textbf{Resultado con SE agrupados:} $\hat\beta_3=0.0801$, $\mathrm{se}=0.0365$, $t=2.197$, $p=0.050$ (IC95\% $[-0.0002,\,0.1604]$).
+
+\textbf{Algoritmo en el código.}
+\begin{enumerate}[leftmargin=*]
+\item Estimar el modelo completo, guardar $\hat\beta_3$, su SE, el estadístico $t$ y los residuos.
+\item \textbf{Imponer la nula}: re-estimar sin \texttt{treat2016} y guardar los residuos restringidos $\tilde\varepsilon$ y los coeficientes.
+\item Para cada una de $B=999$ réplicas: sortear $a_g\in\{-1,+1\}$ por cluster (con \texttt{runiform()}), formar $\tilde\varepsilon\cdot a_g$, generar un nuevo $Y^*$ con los coeficientes restringidos, re-estimar el modelo completo y guardar $t^*$.
+\item El p-valor es la proporción de $|t^*|>|t|$.
+\end{enumerate}
+Con \texttt{frames} se guarda cada muestra bootstrap; el bucle es \texttt{forvalues b = 2/\$B \{ quietly \{ \ldots \} \}}. Los $t^*$ se centran en cero (es lo que impone la nula) pero con colas más pesadas que una $t$.
+
+\begin{stata}
+* Wild cluster bootstrap empaquetado (mismo resultado, más rápido)
+reg econmajor yr_2016 treatment_class treat2016 female_prof instate freshman ///
+    american acumgpa gradeprinciples small_class, cluster(class_fe2)
+boottest treat2016, reps(999) weight(webb) bootcluster(class_fe2) nograph
+\end{stata}
+
+\textbf{Resultados.} A mano: $p\approx0.091$ (los autores reportan $0.089$; la diferencia es solo variación de los pesos aleatorios). Con \texttt{boottest} y pesos de Webb: $t(11)=2.1967$, $p=0.0881$, IC95\% $[-0.0159,\,0.1575]$, muy cercano al IC del paper $[-0.015;\,0.160]$. Con el bootstrap de clusters estándar (\texttt{vce(bootstrap, reps(999) cluster(class\_fe2))}) el IC es algo más angosto, $[-0.0039,\,0.1642]$, y en 7 de las 999 réplicas el modelo no se pudo estimar (por eso quedan 992): justo el problema de un bootstrap de pares con pocos clusters y un tratamiento binario.
+
+\begin{cuando}[Qué aprender de este ejemplo]
+Con 12 clusters, el SE agrupado entrega $p=0.050$ (justo en el borde); el wild cluster bootstrap entrega $p\approx0.09$. La conclusión sustantiva puede cambiar. Es la razón para reportar siempre inferencia robusta a pocos clusters.
+\end{cuando}
+
+\subsection{Call-out 4.2: TWFE y descomposiciones (ejemplo simulado)}
+\textbf{Diseño.} Tres unidades, diez años (2000--2009): la unidad 1 \emph{nunca} se trata ($U$); la unidad 3 se trata \emph{temprano}, en 2003 (grupo $k$); la unidad 2 se trata \emph{tarde}, en 2006 (grupo $\ell$). Proceso generador conocido:
+\[
+y_{u,t}=2+0.2\,(t-2000)+1\cdot u+\beta_1\,post\cdot u+\beta_2\,post\cdot u\cdot(t-\text{treat}).
+\]
+$\beta_1$ da un salto inmediato y estable específico a cada unidad; $\beta_2$ es un quiebre de tendencia posterior al tratamiento. \textbf{Caso 1:} $\beta_1=1,\ \beta_2=0$ (efecto constante: 2 para la unidad 2 y 3 para la unidad 3). \textbf{Caso 2:} $\beta_1=1,\ \beta_2=0.45$ (efectos dinámicos).
+
+\textbf{TWFE} (\texttt{reg y i.unit i.year post}): caso 1 $\Rightarrow\hat\tau=2.4545$; caso 2 $\Rightarrow\hat\tau=3.8045$. En el caso 1, 2.4545 queda entre los saltos 2 y 3: es un promedio ponderado; la pregunta es qué pesos.
+
+\paragraph{(a) Descomposición de Goodman-Bacon.} Los cuatro DiD 2$\times$2 (caso 1) y sus pesos:
+\begin{center}
+\begin{tabular}{llcc}
+\toprule
+Comparación & Notación & DiD 2$\times$2 & Peso \\
+\midrule
+A. Temprano vs.\ nunca tratado & $\hat\beta^{2\times2}_{kU}$ & 3 & 0.318 \\
+B. Tardío vs.\ nunca tratado & $\hat\beta^{2\times2}_{\ell U}$ & 2 & 0.364 \\
+C. Temprano vs.\ tardío (antes de 2006) & $\hat\beta^{2\times2,k}_{k\ell}$ & (limpia) & 0.136 \\
+D. Tardío vs.\ temprano (después de 2003) & $\hat\beta^{2\times2,\ell}_{k\ell}$ & 2 & 0.182 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Los pesos salen de $W_{kU}=\frac{(n_k+n_U)^2\hat V^D_{kU}}{\hat V^D}$, $W_{\ell U}=\frac{(n_\ell+n_U)^2\hat V^D_{\ell U}}{\hat V^D}$, $W^k_{k\ell}=\frac{[(n_k+n_\ell)(1-\bar D_\ell)]^2\hat V^{D,k}_{k\ell}}{\hat V^D}$ y $W^\ell_{k\ell}=\frac{[(n_k+n_\ell)\bar D_k]^2\hat V^{D,\ell}_{k\ell}}{\hat V^D}$, con $n$ las participaciones muestrales (aquí $1/3$ cada una), $\bar D$ la fracción de tiempo tratado y $\hat V$ cuánto varía el tratamiento (la varianza residual de $post$ sobre efectos fijos). Al sumar $\sum W\cdot\hat\beta^{2\times2}=2.4545$ se recupera exactamente el TWFE.
+
+\textbf{Caso 2 (efectos dinámicos).} Los mismos pesos, pero ahora el 2$\times$2 de la comparación prohibida (D, tardío vs.\ temprano) es \textbf{negativo} ($-1.375$) aunque \emph{todos} los efectos individuales son positivos: el grupo temprano, ya tratado, crece más rápido y su cambio contamina el «control». Aquí el valor negativo no alcanza para volver negativo el TWFE agregado ($3.8045$), pero con $\beta_1$ y $\beta_2$ más grandes sí podría.
+
+\paragraph{(b) Procedimiento de de Chaisemartin y D'Haultfœuille.} Ven el TWFE como suma ponderada de efectos por celda (unidad$\times$período) tratada: $\beta_{fe}=\E\Big[\sum_{s,t:D_{s,t}=1}\frac{N_{s,t}}{N_1}w_{s,t}\Delta_{s,t}\Big]$ con $\Delta_{s,t}=\frac1{N_{s,t}}\sum_i[Y_{i,s,t}(1)-Y_{i,s,t}(0)]$ y pesos
+\[
+w_{s,t}=\frac{\varepsilon_{s,t}}{\sum_{s,t:D_{s,t}=1}\frac{N_{s,t}}{N_1}\varepsilon_{s,t}},
+\]
+donde $\varepsilon_{s,t}$ es el residuo de regresar $D_{s,t}$ sobre efectos fijos de unidad y tiempo. Como conocemos el proceso generador, se construye el contrafactual $y_c$ sin efectos de tratamiento y $\Delta_{s,t}=y-y_c$ (es 2 para la unidad 2 y 3 para la unidad 3 en el caso 1). Resultado llamativo: \textbf{cuatro celdas reciben peso 0}, y justamente los períodos posteriores de la unidad 3 (donde el efecto es mayor) quedan con peso cero. Multiplicando $\Delta_{s,t}\cdot w_{s,t}$ y sumando se recupera de nuevo $2.4545$ (caso 1) y $3.8045$ (caso 2). Según el diseño, los pesos pueden incluso ser negativos.
+
+\begin{idea}[Goodman-Bacon vs.\ de Chaisemartin y D'Haultfœuille]
+Hablan del \emph{mismo} estimador, con caminos distintos: Goodman-Bacon (y Athey e Imbens, 2022) es «mecánico» (todos los DiD 2$\times$2 entre grupos); dCDH usa resultados potenciales y contrafactuales bajo tendencias paralelas (un efecto por celda y su peso). Ambos recuperan exactamente $\hat\tau^{twfe}$.
+\end{idea}
+
+\subsection{Call-out 4.3(a): event study y estimador Interaction-Weighted}
+\textbf{Datos.} Stevenson y Wolfers (2006): adopción escalonada del divorcio sin culpa (\texttt{\_nfd}) y suicidio femenino (\texttt{asmrs}) en 49 estados, 1964--1996 (33 años, panel balanceado). Hay 12 cohortes de adopción (1969, 1970, 1971, 1972, 1973, 1974, 1975, 1976, 1977, 1980, 1984, 1985) y estados nunca tratados (\texttt{\_nfd} faltante). Tiempo al tratamiento: \texttt{gen timeToTreat = year - \_nfd}, con $J=21$ leads y $K=27$ lags.
+
+\textbf{Event study estándar} (se omite el lead 1): 
+\[
+asmrs_{st}=\alpha+\sum_{j=2}^J\beta_j(Lead\,j)_{st}+\sum_{k=0}^K\gamma_k(Lag\,k)_{st}+\mu_s+\lambda_t+X_{st}'\Gamma+\varepsilon_{st},
+\]
+con covariables de ingreso per cápita, homicidios y la tasa AFDC. Las dummies se crean en un bucle (\texttt{foreach i of local RelTimes}) y se estima con \texttt{reghdfe asmrs Lead21-Lead2 Lag* pcinc asmrh cases, absorb(stfips year) vce(cluster stfips)}. Se grafica con \texttt{serrbar}. Resultado: tendencias relativamente planas antes y una baja en el suicidio femenino tras las leyes.
+
+\textbf{IW de Sun y Abraham «a mano».} Se estima $\hat v_g=\frac1{|g|}\sum_{\ell\in g}\sum_e\hat\delta_{e,\ell}\widehat{\Pr}\{E_i=e\mid E_i\in[-\ell,T-\ell]\}$:
+\begin{enumerate}[leftmargin=*]
+\item Crear dummies de cohorte $E_e=\ind{\_nfd=e}$ (12) y todas las interacciones cohorte$\times$tiempo relativo (576 posibles; quedan \textbf{384} tras eliminar las vacías: p.\,ej., las cohortes tempranas no tienen leads largos y las tardías no tienen lags largos).
+\item Estimar los $CATT_{e,\ell}$ con \texttt{reghdfe asmrs CATT* pcinc asmrh cases, absorb(stfips year) vce(cluster stfips)}; el grupo de control es el de nunca tratados (conjunto $C$).
+\item Obtener los pesos como la proporción de cada cohorte en cada $\ell$: regresar cada indicador de cohorte sobre las dummies de tiempo relativo, sin constante.
+\item Combinar: $\hat v_\ell=\sum_e\hat\delta_{e,\ell}\,\hat w_{e,\ell}$.
+\end{enumerate}
+La varianza es $V(\hat v_\ell)=\sum_e\hat w_{e,\ell}^2V(\hat\delta_{e,\ell})+\sum_{e_j\ne e_k}2\hat w_{e_j}\hat w_{e_k}\Cov(\hat\delta_{e_j},\hat\delta_{e_k})+\sum_e\hat\delta_{e,\ell}^2V(\hat w_{e,\ell})+\sum_{e_j\ne e_k}2\hat\delta_{e_j}\hat\delta_{e_k}\Cov(\hat w_{e_j},\hat w_{e_k})$. En la práctica se usa el comando empaquetado, que calcula todo (requiere \texttt{avar}):
+\begin{stata}
+gen control = (_nfd == .)
+eventstudyinteract asmrs Lead21-Lead2 Lag*, cohort(_nfd) control_cohort(control) ///
+    absorb(i.stfips i.year) covariates(pcinc asmrh cases) vce(cluster stfips)
+\end{stata}
+\textbf{Resultado:} los coeficientes del IW manual coinciden con los de \texttt{eventstudyinteract}. Frente al event study TWFE, casi todos los coeficientes conservan el signo (solo cambian algunos que no eran significativos).
+
+\subsection{Call-out 4.3(b): los demás estimadores sobre los mismos datos}
+Con 6 leads y 15 lags (extremos agrupados), todos con el efecto de \emph{divorcio sin culpa}:
+\begin{itemize}[leftmargin=*]
+\item \textbf{Sun--Abraham:} \texttt{eventstudyinteract} con $\ell\le-6$ y $\ell\ge15$ agrupados.
+\item \textbf{dCDH:} \texttt{did\_multiplegt\_dyn asmrs stfips year post, effects(15) placebo(6) cluster(stfips)}: no se indican cohortes, solo la variable de grupo (estado), de período y el indicador de encendido del tratamiento.
+\item \textbf{Callaway--Sant'Anna:} \texttt{csdid asmrs, ivar(stfips) time(year) gvar(\_nfd2) notyet} y luego \texttt{estat event, window(-6 15)}; hay que crear \texttt{\_nfd2} con 0 para los nunca tratados.
+\item \textbf{Borusyak--Jaravel--Spiess:} \texttt{did\_imputation asmrs stfips year \_nfd, horizons(0/15) pretrends(6)} (usa la variable de adopción con faltantes para los nunca tratados).
+\end{itemize}
+Se guardan las matrices de coeficientes y varianzas de cada uno (22 filas: de $-6$ a $15$), se construyen ICs $b\pm1.96\sqrt v$ y se grafican juntos, desplazando levemente el eje horizontal. \textbf{Resultado:} las estimaciones y bandas son muy parecidas, es decir, en este caso las diferencias de supuestos y agregaciones importan poco en la práctica; no tiene por qué ocurrir siempre, pero es tranquilizador que las conclusiones sean robustas a estimadores alternativos razonables.
+
+\subsection{Call-out 4.4: control sintético, DiD y SDID}
+\textbf{Datos.} Abadie, Diamond y Hainmueller (2010): 39 estados, 1970--2000; la Proposición 99 (alza del impuesto a los cigarrillos en California, estado 3) se aprobó en 1989, así que 1970--1988 es el período pre. Resultado: \texttt{cigsale} (cajetillas per cápita).
+\begin{stata}
+tsset state year
+synth cigsale cigsale(1970) cigsale(1971) ... cigsale(1988), trunit(3) trperiod(1989) ///
+      keep(synth_results) replace
+\end{stata}
+Aviso práctico: para emparejar en \emph{cada} período pre hay que listarlos uno por uno; \texttt{cigsale(1970(1)1988)} emparejaría en el \emph{promedio} del período, que no es lo que se busca. El sintético de California se construye con Colorado, Connecticut, Montana, Nevada, New Hampshire y Utah. Sigue la misma tendencia pre-tratamiento y luego se separa, con una caída mucho mayor en California.
+\begin{stata}
+gen treated = (state==3 & year>=1989)
+sdid cigsale statename year treated, vce(placebo) method(sdid) graph
+sdid cigsale statename year treated, vce(placebo) method(sc)
+sdid cigsale statename year treated, vce(placebo) method(did)
+\end{stata}
+\begin{itemize}[leftmargin=*]
+\item \textbf{SDID:} ATT $\approx-15.6$ (SE placebo del texto $\approx 8.05$). Muestra los pesos de tiempo $\hat\lambda_t$ (concentrados en pocos años justo antes del tratamiento) y de unidad $\hat\omega$ (varios estados con peso positivo).
+\item \textbf{SC} (\texttt{method(sc)}): replica \texttt{synth}; la gran mayoría de los estados recibe peso cero (más esparcidad).
+\item \textbf{DiD} (\texttt{method(did)}): efecto mucho mayor en magnitud porque California ya venía cayendo más que el promedio de los controles desde los primeros años del panel. El supuesto de tendencias paralelas no es razonable acá; se prefieren métodos sintéticos u otra estrategia que no dependa de él.
+\end{itemize}
+La inferencia con \texttt{vce(placebo)} recalcula el ATT para cada unidad no tratada y toma la desviación estándar de esos ATT como error estándar (50 réplicas en el ejemplo).
+
+\section{Código mínimo (Stata)}
+\begin{stata}
+* --- Diagnóstico del TWFE ---
+reghdfe y D, absorb(id year) vce(cluster id)
+bacondecomp y D, ddetail          // pesos de Goodman-Bacon
+twowayfeweights y id year D, type(feTR)   // pesos negativos (dCDH)
+
+* --- Sun & Abraham ---
+eventstudyinteract y lead* lag*, cohort(g) control_cohort(never_treated) ///
+    absorb(id year) vce(cluster id)
+
+* --- Callaway & Sant'Anna (g = 0 para nunca tratados) ---
+csdid y, ivar(id) time(year) gvar(g) notyet
+estat event, window(-6 15)
+
+* --- Borusyak, Jaravel & Spiess ---
+did_imputation y id year g, horizons(0/15) pretrends(6)
+
+* --- de Chaisemartin & D'Haultfoeuille (no absorbente o absorbente) ---
+did_multiplegt_dyn y id year D, effects(15) placebo(6) cluster(id)
+
+* --- Pocos clusters ---
+boottest D, cluster(id) weight(webb) reps(9999)
+
+* --- SC y SDID ---
+synth y y(1970) y(1975) y(1980) y(1985), trunit(3) trperiod(1989) fig
+sdid y state year treat, vce(placebo) method(sdid)
+\end{stata}
+
+\begin{ojo}[Tres errores clásicos]
+(1) Usar TWFE con staggered y efectos dinámicos sin chequear la descomposición de Bacon. (2) Interpretar «leads planos» como prueba de tendencias paralelas. (3) Omitir (en vez de agrupar) los rezagos/adelantos extremos del event study. Además: en \texttt{csdid} el control por defecto es \emph{never-treated}; \texttt{notyet} activa not-yet-treated, y los nunca tratados deben codificarse $g=0$.
+\end{ojo}
+
+\section{Ejercicio guiado (Deryugina 2017)}
+Impacto de los huracanes en transferencias del gobierno por condado (1979--2002). (a) TWFE con efectos fijos de condado y año; (b) comparar SE usuales, robustos, agrupados por condado y wild cluster bootstrap; (c) efectos de corto, mediano y largo plazo; (d) event study completo con 10 leads y lags (extremos agrupados); (e) pesos de dCDH del TWFE; (f) estimador dCDH con placebos y comparar con el event study; (g) descomposición de Goodman-Bacon (\texttt{bacondecomp}) y gráfico de estimados y pesos.

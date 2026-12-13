@@ -245,11 +245,18 @@ window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],proc
     'cap:mas':[["Intuición con números", ["primero-la-intuición-con-números-7"]], ["Heterogeneidad y derrames", ["introducción-1", "heterogeneidad-y-efectos-cuantílicos", "relajando-sutva-derrames-e-interferencia"]], ["Validez externa y MTE", ["sec:validext", "sec:mte"]]],
   'cap:did':[
     ['Empezar aquí',['primero-la-intuición-con-números-3','introducción-confusores-no-observados-que-no-cambian-en-el-tiempo','sec:intuicion','sec:diseno','sec:guia','sec:quien','sec:adn']],
-    ['Diseño clásico y supuestos',['sec:supuestos','sec:did22','sec:clasico','sec:inferencia','sec:limites']],
-    ['Adopción escalonada',['sec:stagger','sec:twfefuera','sec:bst','sec:robustos','sec:bstextra','sec:es','extensiones-de-did']],
-    ['Dosis y diseños generales',['sec:had','sec:twfe81','sec:general','sec:general2','sec:casosesp','sec:noline']],
-    ['Si PT no se cumple',['sec:covariables','sec:alternativas','sec:sc']],
-    ['Elegir y aplicar',['sec:situaciones','sec:decision','sec:checklist','sec:callouts','código-mínimo-stata','ejercicio-guiado-deryugina-2017']]
+    ['Diseño clásico y supuestos',['sec:supuestos','sec:did22','sec:clasico','sec:inferencia','sec:limites']]
+  ],
+  'cap:did2':[
+    ['Escalonado y event study',['sec:stagger','sec:es','extensiones-de-did']],
+    ['Control sintético',['sec:sc']],
+    ['Elegir y aplicar',['sec:situaciones','sec:decision','sec:callouts','código-mínimo-stata','ejercicio-guiado-deryugina-2017']]
+  ],
+  'cap:did3':[
+    ['No lineal y covariables',['sec:noline','sec:covariables','sec:alternativas']],
+    ['TWFE y escalonado en detalle',['sec:twfefuera','sec:bst','sec:robustos','sec:bstextra']],
+    ['Dosis y diseños generales',['sec:had','sec:twfe81','sec:general','sec:general2','sec:casosesp']],
+    ['Checklist',['sec:checklist']]
   ]};
   function trunc(s){if(s.length<=48)return s;var c=s.slice(0,48),k=c.lastIndexOf(' ');return (k>20?c.slice(0,k):c)+'…';}
   function plain(h){var c=h.cloneNode(true);[].forEach.call(c.querySelectorAll('.secnum'),function(x){x.remove();});return c.textContent.trim();}
