@@ -136,7 +136,13 @@
         const pmax = p1s + 8; let pimax = 0;
         for (let i = 0; i <= 100; i++) { const q = c + (pmax - c) * i / 100; g.push([q, pi(q)]); pimax = Math.max(pimax, pi(q)); }
         const ymax = Math.max(...f1.map(v => v[1]), ...f2.map(v => v[1])) * 1.05;
+        const N1 = Math.max(2, Math.round(x * 60)), N2 = Math.max(2, Math.round((1 - x) * 60)), u1 = i => x * i / N1, u2 = i => x + (1 - x) * i / N2;
+        const A1 = [], A2 = [];
+        for (let i = 0; i <= N1; i++) A1.push([u1(i), p1 + t * (u1(i) - a) ** 2]); A1.push([x, p1], [0, p1]);
+        A2.push([x, p2]); for (let i = 0; i <= N2; i++) A2.push([u2(i), p2 + t * (u2(i) - (1 - b)) ** 2]); A2.push([1, p2]);
+        const transp = t * (((x - a) ** 3 + a ** 3) / 3 + (b ** 3 + (1 - b - x) ** 3) / 3);
         D.bindPlotOnce(cv1, () => D.plot(cv1, { xmax: 1, ymax, xlabel: 'ubicación del consumidor', ylabel: 'precio + transporte',
+          areas: [{ pts: A1, color: '--c1', label: 'Transporte de clientes de 1', tag: 'Transp. 1' }, { pts: A2, color: '--c2', label: 'Transporte de clientes de 2', tag: 'Transp. 2' }],
           lines: [{ pts: f1, color: '--c1', label: 'Comprar a la firma 1' }, { pts: f2, color: '--c2', label: 'Comprar a la firma 2' }],
           points: [{ x, y: p1 + t * (x - a) ** 2, color: '--c4', label: 'Indiferente' }] }));
         D.bindPlotOnce(cv2, () => D.plot(cv2, { xmax: pmax, ymax: pimax * 1.15 || 1, xlabel: 'precio de la firma 1', ylabel: 'beneficio',
@@ -145,8 +151,8 @@
         out.replaceChildren(el('div', { class: 'stats' },
           D.stat('Precio de equilibrio firma 1', D.fmt(p1s)), D.stat('Precio de equilibrio firma 2', D.fmt(p2s)),
           D.stat('Indiferente x̂ (con el precio elegido)', D.fmt(x, 3)), D.stat('Demanda firma 1 en equilibrio', D.fmt(x1, 3)),
-          D.stat('Beneficio firma 1 en equilibrio', D.fmt(pi(p1s))), D.stat('Beneficio con el precio elegido', D.fmt(pi(Math.max(p1, c))), pi(Math.max(p1, c)) <= pi(p1s) + 1e-9 ? 'no supera al equilibrio' : '')),
-          el('div', { class: 'note', html: '<b>Lectura:</b> subir el precio hace perder consumidores del lado de la firma 1 (el indiferente se corre a la izquierda); bajarlo gana demanda pero resta margen. El óptimo equilibra ambos efectos: $p_1^*=c+tL(1+d/3)$. Con $t\\to0$ el margen desaparece (Bertrand).' }));
+          D.stat('Beneficio firma 1 en equilibrio', D.fmt(pi(p1s))), D.stat('Costo total de transporte (área sombreada)', D.fmt(transp), 'lo paga el consumidor'), D.stat('Beneficio con el precio elegido', D.fmt(pi(Math.max(p1, c))), pi(Math.max(p1, c)) <= pi(p1s) + 1e-9 ? 'no supera al equilibrio' : '')),
+          el('div', { class: 'note', html: '<b>Lectura:</b> subir el precio hace perder consumidores del lado de la firma 1 (el indiferente se corre a la izquierda); bajarlo gana demanda pero resta margen. El óptimo equilibra ambos efectos: $p_1^*=c+tL(1+d/3)$. Con $t\\to0$ el margen desaparece (Bertrand). <b>Áreas:</b> lo sombreado entre cada curva y su precio es el costo de transporte de los clientes de cada firma; cuanto más lejos están las firmas de los clientes, mayor el área.' }));
         D.mate(out);
       }
       upd();
