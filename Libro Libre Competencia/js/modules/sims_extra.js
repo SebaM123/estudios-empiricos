@@ -406,6 +406,43 @@
     }
   });
 
+
+  // ---------- Estudios FNE: "cohete y pluma" (gas licuado) ----------
+  D.register({
+    id: 'sim_pluma', seccion: 'Simuladores', titulo: 'Sube como cohete, baja como pluma',
+    render(root) {
+      root.append(el('h2', { class: 't' }, 'Precios que suben como cohete y bajan como pluma'),
+        el('p', { class: 'lead', html: 'Es el patrón que el estudio de gas licuado de la FNE interpreta como baja intensidad competitiva. El precio competitivo es el costo más un margen fijo; el precio observado se ajusta hacia él con velocidad $\\lambda_{\\uparrow}$ cuando el costo sube y $\\lambda_{\\downarrow}$ cuando baja. Si $\\lambda_{\\downarrow}<\\lambda_{\\uparrow}$, los consumidores pagan de más mientras el costo cae.' }));
+      D.mate(root);
+      const S = {
+        u: D.slider({ label: 'Velocidad de ajuste al alza <i>λ↑</i>', min: 0.1, max: 1, step: 0.05, value: 0.9, dec: 2, onChange: upd }),
+        d: D.slider({ label: 'Velocidad de ajuste a la baja <i>λ↓</i>', min: 0.05, max: 1, step: 0.05, value: 0.15, dec: 2, onChange: upd }),
+        m: D.slider({ label: 'Margen competitivo ($/kg)', min: 100, max: 500, step: 10, value: 350, onChange: upd })
+      };
+      const cv = el('canvas'), out = el('div');
+      root.append(el('div', { class: 'grid' }, el('div', { class: 'card' }, el('h3', {}, 'Parámetros'), ...Object.values(S).map(s => s.el)),
+        el('div', { class: 'card' }, el('h3', {}, 'Costo, precio competitivo y precio observado'), cv)), out);
+      function upd() {
+        const lu = S.u.get(), ld = S.d.get(), m = S.m.get(), T = 50;
+        const cost = t => t < 5 ? 600 : t < 15 ? 600 - 30 * (t - 5) : t < 30 ? 300 : t < 36 ? 300 + 50 * (t - 30) : 600;
+        const C = [], Pc = [], Po = []; let p = 600 + m;
+        for (let t = 0; t <= T; t++) { const c = cost(t), pc = c + m; p += (pc > p ? lu : ld) * (pc - p); C.push([t, c]); Pc.push([t, pc]); Po.push([t, p]); }
+        const up = Po.map((q, i) => [q[0], Math.max(q[1], Pc[i][1])]);
+        const poly = [...up, ...Pc.slice().reverse()];
+        const over = Po.reduce((a, q, i) => a + Math.max(0, q[1] - Pc[i][1]), 0), maxm = Math.max(...Po.map((q, i) => q[1] - C[i][1]));
+        D.bindPlotOnce(cv, () => D.plot(cv, { xmax: T, ymax: 1100, xlabel: 'período', ylabel: 'pesos por kg',
+          areas: [{ pts: poly, color: '--c4', alpha: 0.4, label: 'Sobreprecio pagado por los consumidores', tag: 'sobreprecio' }],
+          lines: [{ pts: C, color: '--c2', label: 'Costo' }, { pts: Pc, color: '--c3', label: 'Precio competitivo (costo + margen)' }, { pts: Po, color: '--c1', label: 'Precio observado' }] }));
+        out.replaceChildren(el('div', { class: 'stats' },
+          D.stat('Sobreprecio acumulado', D.fmt(over, 0), 'pesos/kg sumados en 50 períodos'), D.stat('Margen máximo observado', D.fmt(maxm, 0), 'competitivo: ' + D.fmt(m, 0)),
+          D.stat('Asimetría', D.fmt(lu / ld, 1) + ' ×', 'λ↑ / λ↓'), D.stat('Precio al período 20', D.fmt(Po[20][1], 0), 'competitivo ' + D.fmt(Pc[20][1], 0))),
+          el('div', { class: 'note', html: '<b>Lectura:</b> con $\\lambda_{\\uparrow}=\\lambda_{\\downarrow}$ el precio observado sigue al competitivo con rezago simétrico y el sobreprecio al bajar el costo es solo transitorio; con ajuste asimétrico el margen se ensancha justo cuando el costo cae, como en el estudio (costo de unos 600 a 300 pesos por kg y precio de 950 a 750). Esto es un test de comportamiento, no una prueba de colusión: Borenstein y Shepard (1996) lo usan como evidencia consistente con baja intensidad competitiva, y la asimetría también puede venir de inventarios, contratos o costos de ajuste. La curva es una ilustración con la trayectoria de costos estilizada del texto, no los datos de la FNE.' }));
+        D.mate(out);
+      }
+      upd();
+    }
+  });
+
   // vínculo con los capítulos
   const add = (id, nombre, modulo) => { const c = D.caps.find(x => x.id === id); if (c) { c.sims = c.sims || []; if (!c.sims.some(s => s.modulo === modulo)) c.sims.push({ nombre, modulo }); } };
   add('durables', 'Conjetura de Coase', 'sim_coase');
@@ -417,5 +454,6 @@
   add('condif', 'Margen y conducta (logit)', 'sim_condif');
   add('aplicaciones', 'Pass-through y conducta', 'sim_pass');
   add('produccion', 'Sesgo de MCO y proxies', 'sim_prod');
+  add('estudios', 'Cohete y pluma (gas licuado)', 'sim_pluma');
   add('comercio', 'Arancel a la importación', 'sim_arancel');
 })();
