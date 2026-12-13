@@ -204,5 +204,7 @@ if marker in raw:
 else:
     print("WARN: marcador del diagrama no encontrado")
 page = page.replace("{{TOC}}", toc_html).replace("{{BODY}}", raw)
+sims = (HERE / "sims_ic.js").read_text()
+page = page.replace("</body>", "<script>\n" + sims + "\n</script>\n</body>", 1)
 OUT.write_text(page)
 print("OK ->", OUT, f"({len(page)//1024} KB)")
